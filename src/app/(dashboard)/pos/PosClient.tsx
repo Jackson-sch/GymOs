@@ -36,7 +36,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { EmptyState, PageHeader, Section, StatCard } from "@/components/app";
+import { EmptyState, NumberTicker, PageHeader, Section, StatCard } from "@/components/app";
 import {
   adjustStockAction,
   createPosSaleAction,
@@ -74,6 +74,7 @@ export function PosClient({
 }: PosClientProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("ALL");
   const [cart, setCart] = useState<CartLine[]>([]);
   const [method, setMethod] = useState("CASH");
   const [memberId, setMemberId] = useState("none");
@@ -97,16 +98,31 @@ export function PosClient({
   const [adjustReason, setAdjustReason] = useState("");
   const [adjusting, setAdjusting] = useState(false);
 
+  const categories = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          initialProducts
+            .map((p) => String(p.category || "GENERAL").toUpperCase())
+            .filter(Boolean)
+        )
+      ),
+    [initialProducts]
+  );
+
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return initialProducts;
-    return initialProducts.filter(
-      (p) =>
+    return initialProducts.filter((p) => {
+      const cat = String(p.category || "GENERAL").toUpperCase();
+      if (selectedCategory !== "ALL" && cat !== selectedCategory) return false;
+      if (!q) return true;
+      return (
         (p.name || "").toLowerCase().includes(q) ||
         (p.category || "").toLowerCase().includes(q) ||
         (p.sku || "").toLowerCase().includes(q)
-    );
-  }, [initialProducts, search]);
+      );
+    });
+  }, [initialProducts, search, selectedCategory]);
 
   const cartSummary = useMemo(
     () =>
@@ -253,28 +269,34 @@ export function PosClient({
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 stagger">
         <StatCard
           label="Productos activos"
-          value={kpis.productCount}
+          value={<NumberTicker value={kpis.productCount} />}
           icon={Package}
         />
         <StatCard
           label="Stock bajo"
-          value={kpis.lowStockCount}
+          value={<NumberTicker value={kpis.lowStockCount} />}
           icon={AlertTriangle}
           deltaTone={kpis.lowStockCount > 0 ? "warning" : "success"}
           hint="Por debajo del mínimo"
         />
         <StatCard
           label="Ventas hoy"
-          value={kpis.todaySalesCount}
+          value={<NumberTicker value={kpis.todaySalesCount} />}
           icon={Receipt}
           deltaTone="info"
         />
         <StatCard
           label="Recaudación POS hoy"
-          value={formatCurrency(kpis.todayTotal)}
+          value={
+            <NumberTicker
+              value={kpis.todayTotal}
+              decimals={2}
+              format={formatCurrency}
+            />
+          }
           icon={Banknote}
           deltaTone="success"
         />
@@ -297,6 +319,7 @@ export function PosClient({
             <Section
               title="Catálogo disponible"
               description="Haz clic en un producto para agregarlo al carrito"
+              icon={ShoppingBag}
               className="lg:col-span-7"
               action={
                 <div className="relative w-56">
@@ -310,6 +333,38 @@ export function PosClient({
                 </div>
               }
             >
+              {categories.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 mb-4">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCategory("ALL")}
+                    className={cn(
+                      "px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer",
+                      selectedCategory === "ALL"
+                        ? "bg-primary text-primary-foreground border-primary shadow-glow"
+                        : "bg-surface-2 border-border text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    Todos
+                  </button>
+                  {categories.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setSelectedCategory(cat)}
+                      className={cn(
+                        "px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer",
+                        selectedCategory === cat
+                          ? "bg-primary text-primary-foreground border-primary shadow-glow"
+                          : "bg-surface-2 border-border text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               {filteredProducts.length === 0 ? (
                 <EmptyState
                   icon={ShoppingBag}
@@ -317,10 +372,12 @@ export function PosClient({
                   description="Crea productos con 'Nuevo producto' para empezar a vender en recepción."
                 />
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 stagger">
                   {filteredProducts.map((product) => {
                     const low = product.stock <= product.minStock;
                     const out = product.stock <= 0;
+                    const inCartQty =
+                      cart.find((c) => c.productId === product.id)?.quantity || 0;
                     return (
                       <button
                         key={product.id}
@@ -328,33 +385,44 @@ export function PosClient({
                         disabled={out}
                         onClick={() => addToCart(product)}
                         className={cn(
-                          "text-left rounded-xl border p-3.5 transition-colors space-y-2",
+                          "relative text-left rounded-xl border p-4 transition-all duration-200 space-y-2.5",
                           out
                             ? "border-border bg-surface/40 opacity-60 cursor-not-allowed"
-                            : "border-border bg-surface hover:border-primary/50 hover:bg-surface-2 cursor-pointer"
+                            : inCartQty > 0
+                              ? "border-primary/60 bg-primary/5 ring-highlight shadow-1 cursor-pointer"
+                              : "border-border bg-surface-2/60 hover:border-primary/40 hover:bg-surface-2 ring-highlight cursor-pointer"
                         )}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="text-xs text-muted-foreground">{product.category}</p>
-                            <p className="text-sm font-semibold text-foreground truncate">
+                            <p className="text-xs text-muted-foreground uppercase tracking-wider">
+                              {product.category}
+                            </p>
+                            <p className="text-sm font-semibold text-foreground truncate mt-0.5">
                               {product.name}
                             </p>
                           </div>
-                          <span className="text-sm font-mono font-semibold text-primary tabular-nums shrink-0">
+                          <span className="font-display text-lg font-semibold text-primary tabular-nums shrink-0">
                             {formatCurrency(product.price)}
                           </span>
                         </div>
-                        <div className="flex items-center justify-between text-xs">
+                        <div className="flex items-center justify-between text-xs gap-2">
                           <Badge
                             variant={out ? "destructive" : low ? "warning" : "neutral"}
                             className="font-mono tabular-nums"
                           >
                             Stock: {product.stock}
                           </Badge>
-                          {product.sku && (
-                            <span className="font-mono text-muted-foreground">{product.sku}</span>
-                          )}
+                          <div className="flex items-center gap-2">
+                            {inCartQty > 0 && (
+                              <Badge variant="default" className="font-mono tabular-nums">
+                                ×{inCartQty}
+                              </Badge>
+                            )}
+                            {product.sku && (
+                              <span className="font-mono text-muted-foreground">{product.sku}</span>
+                            )}
+                          </div>
                         </div>
                       </button>
                     );
@@ -366,6 +434,7 @@ export function PosClient({
             <Section
               title="Ticket de venta"
               description="Resumen del carrito y método de cobro"
+              icon={ShoppingCart}
               className="lg:col-span-5"
             >
               <div className="space-y-4">

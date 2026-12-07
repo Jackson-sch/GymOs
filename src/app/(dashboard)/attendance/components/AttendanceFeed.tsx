@@ -3,7 +3,7 @@
 import React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { UserCheck, QrCode, ArrowRight } from "lucide-react";
+import { UserCheck, QrCode, ArrowRight, LogOut, Loader2 } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
 import { es } from "date-fns/locale";
 import Link from "next/link";
@@ -12,9 +12,13 @@ import { EmptyState } from "@/components/app";
 export default function AttendanceFeed({
   history,
   mounted,
+  onCheckout,
+  checkingOutId,
 }: {
   history: any[];
   mounted: boolean;
+  onCheckout?: (attendanceId: string) => void;
+  checkingOutId?: string | null;
 }) {
   if (!history || history.length === 0) {
     return (
@@ -31,8 +35,10 @@ export default function AttendanceFeed({
       {history.map((entry: any) => {
         const isQr = (entry.method || "").toUpperCase() === "QR";
         const memberName = entry.member?.fullName || "Socio Registrado";
-        const planName = entry.member?.memberships?.[0]?.plan?.name || "Membresía Activa";
+        const planName =
+          entry.member?.memberships?.[0]?.plan?.name || "Pase Diario / Visita";
         const initials = memberName.substring(0, 2).toUpperCase();
+        const isInGym = !entry.checkOut;
 
         return (
           <div
@@ -51,6 +57,11 @@ export default function AttendanceFeed({
                   <Badge variant="success" className="text-xs font-medium">
                     {planName}
                   </Badge>
+                  {isInGym && (
+                    <Badge variant="info" className="text-xs font-medium">
+                      En sala
+                    </Badge>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs font-mono tabular-nums text-muted-foreground">
                   <span className="inline-flex items-center gap-1 font-medium text-primary">
@@ -79,22 +90,50 @@ export default function AttendanceFeed({
                   <span className="text-foreground font-medium">
                     {mounted ? format(new Date(entry.checkIn), "HH:mm:ss") : "--:--"}
                   </span>
+                  {entry.checkOut && (
+                    <>
+                      <span aria-hidden="true">&bull;</span>
+                      <span>
+                        Salió {mounted ? format(new Date(entry.checkOut), "HH:mm") : "--:--"}
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
 
-            {entry.member?.id && (
-              <Button
-                asChild
-                variant="ghost"
-                size="sm"
-                className="h-8 text-xs font-medium text-primary shrink-0"
-              >
-                <Link href={`/members/${entry.member.id}`}>
-                  Expediente <ArrowRight className="size-3.5 ml-1" />
-                </Link>
-              </Button>
-            )}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {isInGym && onCheckout && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={checkingOutId === entry.id}
+                  onClick={() => onCheckout(entry.id)}
+                  className="h-8 text-xs font-medium gap-1.5"
+                >
+                  {checkingOutId === entry.id ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <LogOut className="size-3.5 text-muted-foreground" />
+                  )}
+                  Salida
+                </Button>
+              )}
+
+              {entry.member?.id && (
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 text-xs font-medium text-primary shrink-0"
+                >
+                  <Link href={`/members/${entry.member.id}`}>
+                    Expediente <ArrowRight className="size-3.5 ml-1" />
+                  </Link>
+                </Button>
+              )}
+            </div>
           </div>
         );
       })}

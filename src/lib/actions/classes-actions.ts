@@ -7,6 +7,10 @@ import { serialize } from "@/lib/utils";
 import { createAuditLog } from "@/lib/audit";
 import { createNotification } from "@/lib/actions/notification-actions";
 import { generateClassOccurrences, isLateCancellation } from "@/lib/class-recurrence";
+import {
+  evaluateClassBookingEligibility,
+  hasScheduleOverlap,
+} from "@/lib/class-booking-rules";
 import type { Prisma, ClassStatus, BookingStatus } from "@prisma/client";
 
 // --- CLASES ---
@@ -66,18 +70,66 @@ export async function createClassAction(data: ClassInput) {
       return { success: false, error: "Fecha y hora inválida" };
     }
 
-    if (data.isRecurring && (data.recurrenceWeeks || data.recurrenceDays?.length)) {
-      const weeks =
-        typeof data.recurrenceWeeks === "string"
-          ? parseInt(data.recurrenceWeeks || "1", 10)
-          : (data.recurrenceWeeks ?? 1);
-      const occurrences = generateClassOccurrences({
-        startTime: startDate,
-        durationMins: duration,
-        recurrenceWeeks: Number.isFinite(weeks) ? weeks : 1,
-        recurrenceDays: data.recurrenceDays,
-      });
+    const isRecurring = Boolean(
+      data.isRecurring && (data.recurrenceWeeks || data.recurrenceDays?.length)
+    );
+    const weeks =
+      typeof data.recurrenceWeeks === "string"
+        ? parseInt(data.recurrenceWeeks || "1", 10)
+        : (data.recurrenceWeeks ?? 1);
 
+    const occurrences = isRecurring
+      ? generateClassOccurrences({
+          startTime: startDate,
+          durationMins: duration,
+          recurrenceWeeks: Number.isFinite(weeks) ? weeks : 1,
+          recurrenceDays: data.recurrenceDays,
+        })
+      : [
+          {
+            startTime: startDate,
+            endTime: new Date(startDate.getTime() + duration * 60000),
+            index: 0,
+            total: 1,
+          },
+        ];
+
+    if (occurrences.length === 0) {
+      return { success: false, error: "No se generaron sesiones válidas para las fechas indicadas" };
+    }
+
+    const minStart = occurrences.reduce(
+      (min, o) => (o.startTime < min ? o.startTime : min),
+      occurrences[0].startTime
+    );
+    const maxEnd = occurrences.reduce(
+      (max, o) => (o.endTime > max ? o.endTime : max),
+      occurrences[0].endTime
+    );
+
+    const existingTrainerClasses = await prisma.class.findMany({
+      where: {
+        trainerId: data.trainerId,
+        status: { not: "CANCELLED" },
+        startTime: { lt: maxEnd },
+        endTime: { gt: minStart },
+      },
+      select: { id: true, name: true, startTime: true, endTime: true },
+    });
+
+    for (const occ of occurrences) {
+      const conflict = existingTrainerClasses.find((cls) =>
+        hasScheduleOverlap(occ.startTime, occ.endTime, cls.startTime, cls.endTime)
+      );
+      if (conflict) {
+        return {
+          success: false,
+          error: `El entrenador ya tiene la clase "${conflict.name}" en ese horario`,
+        };
+      }
+    }
+
+    if (isRecurring) {
       const createdClasses = await prisma.$transaction(
         occurrences.map((occ) =>
           prisma.class.create({
@@ -113,7 +165,7 @@ export async function createClassAction(data: ClassInput) {
     }
 
     // Creación Individual (Estándar)
-    const endTime = new Date(startDate.getTime() + duration * 60000);
+    const endTime = occurrences[0].endTime;
     const newClass = await prisma.class.create({
       data: {
         name: data.name,
@@ -341,12 +393,44 @@ export async function createBookingAction(classId: string, memberId: string) {
       }),
       prisma.member.findFirst({
         where: { id: memberId, ...orgFilter },
-        select: { id: true },
+        select: {
+          id: true,
+          status: true,
+          memberships: {
+            where: { status: "ACTIVE" },
+            orderBy: { endDate: "desc" },
+            take: 1,
+            include: { plan: { select: { allowedClasses: true, totalSessions: true } } },
+          },
+        },
       }),
     ]);
 
     if (!gymClass) return { success: false, error: "Clase no encontrada" };
     if (!member) return { success: false, error: "Socio no encontrado en tu organización" };
+
+    const activeMembership = member.memberships[0] ?? null;
+    const eligibility = evaluateClassBookingEligibility({
+      classStatus: gymClass.status,
+      classStartTime: gymClass.startTime,
+      now: new Date(),
+      memberStatus: member.status,
+      membership: activeMembership
+        ? {
+            status: activeMembership.status,
+            endDate: activeMembership.endDate,
+            remainingSessions: activeMembership.remainingSessions,
+            plan: {
+              allowedClasses: activeMembership.plan.allowedClasses,
+              totalSessions: activeMembership.plan.totalSessions,
+            },
+          }
+        : null,
+    });
+
+    if (!eligibility.allowed) {
+      return { success: false, error: eligibility.reason };
+    }
 
     const existing = await prisma.classBooking.findUnique({
       where: { classId_memberId: { classId, memberId } },

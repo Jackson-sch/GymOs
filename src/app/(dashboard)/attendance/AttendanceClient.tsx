@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState, useReducer, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import {
   Check,
   ChevronsUpDown,
@@ -8,8 +9,11 @@ import {
   UserCheck,
   Download,
   RotateCcw,
+  Ticket,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -32,7 +36,18 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { registerAttendanceAction } from "@/lib/actions/attendance-actions";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  registerAttendanceAction,
+  registerCheckoutAction,
+  registerDayPassAction,
+} from "@/lib/actions/attendance-actions";
 import { toast } from "sonner";
 import { QRScanner } from "@/components/shared/QRScanner";
 import { Label } from "@/components/ui/label";
@@ -89,6 +104,7 @@ export function AttendanceClient({
   occupancy: number;
   stats: any;
 }) {
+  const router = useRouter();
   const [state, dispatch] = useReducer(attendanceReducer, initialState);
   const { isCheckInOpen, isQRScannerOpen, loading, selectedMember, open } = state;
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
@@ -97,6 +113,15 @@ export function AttendanceClient({
   const [onlyToday, setOnlyToday] = useState(false);
   const [dateFrom, setDateFrom] = useState<string | null>(null);
   const [dateTo, setDateTo] = useState<string | null>(null);
+  const [checkingOutId, setCheckingOutId] = useState<string | null>(null);
+
+  const [isDayPassOpen, setIsDayPassOpen] = useState(false);
+  const [dayPassName, setDayPassName] = useState("");
+  const [dayPassDni, setDayPassDni] = useState("");
+  const [dayPassPhone, setDayPassPhone] = useState("");
+  const [dayPassAmount, setDayPassAmount] = useState("15");
+  const [dayPassMethod, setDayPassMethod] = useState("CASH");
+  const [dayPassLoading, setDayPassLoading] = useState(false);
 
   const handleCheckIn = async (
     memberId: string,
@@ -107,11 +132,52 @@ export function AttendanceClient({
     if (result.success) {
       toast.success("Check-in exitoso");
       dispatch({ type: "RESET_FORMS" });
-      window.location.reload();
+      router.refresh();
     } else {
       toast.error(result.error);
     }
     dispatch({ type: "SET_LOADING", payload: false });
+  };
+
+  const handleCheckout = async (attendanceId: string) => {
+    setCheckingOutId(attendanceId);
+    const res = await registerCheckoutAction(attendanceId);
+    if (res.success) {
+      toast.success("Salida registrada");
+      router.refresh();
+    } else {
+      toast.error(res.error || "No se pudo registrar la salida");
+    }
+    setCheckingOutId(null);
+  };
+
+  const handleDayPassSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (dayPassLoading) return;
+    setDayPassLoading(true);
+    try {
+      const res = await registerDayPassAction({
+        fullName: dayPassName,
+        dni: dayPassDni || undefined,
+        phone: dayPassPhone || undefined,
+        amount: Number(dayPassAmount),
+        method: dayPassMethod,
+      });
+      if (res.success) {
+        toast.success(`Pase diario registrado (${res.data?.invoiceNumber || "OK"})`, {
+          description: `${res.data?.memberName} ya ingresó a sala`,
+        });
+        setIsDayPassOpen(false);
+        setDayPassName("");
+        setDayPassDni("");
+        setDayPassPhone("");
+        router.refresh();
+      } else {
+        toast.error(res.error || "No se pudo registrar el pase diario");
+      }
+    } finally {
+      setDayPassLoading(false);
+    }
   };
 
   // Pagination state
@@ -226,6 +292,100 @@ export function AttendanceClient({
               <Download className="size-4 text-muted-foreground" />
               <span>Exportar CSV</span>
             </Button>
+
+            <Dialog open={isDayPassOpen} onOpenChange={setIsDayPassOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-1.5">
+                  <Ticket className="size-4 text-primary" />
+                  <span>Pase del día</span>
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="bg-popover border-border w-[95vw] max-w-md rounded-2xl">
+                <DialogHeader>
+                  <DialogTitle className="text-lg font-semibold text-foreground">
+                    Pase diario (Full Day)
+                  </DialogTitle>
+                  <DialogDescription className="text-xs text-muted-foreground">
+                    Registra visitante, cobra el pase y marca su ingreso a sala en 1 paso.
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleDayPassSubmit} className="space-y-4 pt-2">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-medium text-muted-foreground">
+                      Nombre completo *
+                    </Label>
+                    <Input
+                      value={dayPassName}
+                      onChange={(e) => setDayPassName(e.target.value)}
+                      placeholder="Ej. Luis Paredes"
+                      required
+                      className="h-10"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-muted-foreground">
+                        DNI (opcional)
+                      </Label>
+                      <Input
+                        value={dayPassDni}
+                        onChange={(e) => setDayPassDni(e.target.value)}
+                        placeholder="87654321"
+                        className="h-10 font-mono"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-muted-foreground">
+                        Teléfono (opcional)
+                      </Label>
+                      <Input
+                        value={dayPassPhone}
+                        onChange={(e) => setDayPassPhone(e.target.value)}
+                        placeholder="999888777"
+                        className="h-10"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-muted-foreground">
+                        Monto S/ *
+                      </Label>
+                      <Input
+                        type="number"
+                        min="1"
+                        step="0.01"
+                        value={dayPassAmount}
+                        onChange={(e) => setDayPassAmount(e.target.value)}
+                        required
+                        className="h-10 font-mono"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-muted-foreground">
+                        Método de pago
+                      </Label>
+                      <Select value={dayPassMethod} onValueChange={setDayPassMethod}>
+                        <SelectTrigger className="h-10 w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="bg-popover border-border">
+                          <SelectItem value="CASH">Efectivo</SelectItem>
+                          <SelectItem value="YAPE">Yape</SelectItem>
+                          <SelectItem value="PLIN">Plin</SelectItem>
+                          <SelectItem value="CARD">Tarjeta</SelectItem>
+                          <SelectItem value="TRANSFER">Transferencia</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <Button type="submit" disabled={dayPassLoading} className="w-full h-10 gap-2">
+                    {dayPassLoading && <Loader2 className="size-4 animate-spin" />}
+                    Cobrar e Ingresar
+                  </Button>
+                </form>
+              </DialogContent>
+            </Dialog>
 
             <Dialog
               open={isCheckInOpen}
@@ -442,7 +602,12 @@ export function AttendanceClient({
             }
           >
             <div className="space-y-5">
-              <AttendanceFeed history={paginatedHistory} mounted={mounted} />
+              <AttendanceFeed
+                history={paginatedHistory}
+                mounted={mounted}
+                onCheckout={handleCheckout}
+                checkingOutId={checkingOutId}
+              />
 
               <PaginationBar
                 currentPage={page || 1}

@@ -33,6 +33,9 @@ export async function renewMembershipAction(data: {
   memberId: string;
   planId: string;
   paymentMethod?: string;
+  startMode?: "AUTO" | "TODAY";
+  discount?: number;
+  amountPaid?: number;
   notes?: string;
 }) {
   try {
@@ -69,14 +72,18 @@ export async function renewMembershipAction(data: {
       });
 
       const now = new Date();
-      let startDate = new Date();
+      const startMode = data.startMode ?? "AUTO";
+      let startDate = new Date(now);
 
-      if (activeMembership && activeMembership.endDate > now) {
+      if (startMode === "AUTO" && activeMembership && activeMembership.endDate > now) {
         // Start exactly when the current active membership ends
         startDate = new Date(activeMembership.endDate);
       }
 
       const endDate = new Date(startDate.getTime() + plan.durationDays * 24 * 60 * 60 * 1000);
+      const rawPrice = Number(plan.price);
+      const discount = Math.max(0, Number(data.discount || 0));
+      const netPrice = Math.max(0, Number((rawPrice - discount).toFixed(2)));
 
       // Expire any active memberships for this member before creating the new one
       await tx.membership.updateMany({
@@ -97,7 +104,7 @@ export async function renewMembershipAction(data: {
           startDate,
           endDate,
           status: "ACTIVE",
-          price: plan.price,
+          price: netPrice,
           remainingSessions: plan.totalSessions ?? null,
           notes: data.notes || null,
         },
@@ -110,16 +117,22 @@ export async function renewMembershipAction(data: {
       // 4. Register payment if method is provided
       if (data.paymentMethod) {
         const invoiceNumber = await nextInvoiceNumber(tx, orgId);
+        const paid =
+          data.amountPaid !== undefined
+            ? Math.min(netPrice, Math.max(0, Number(data.amountPaid)))
+            : netPrice;
+        const balanceRemaining = Math.max(0, Number((netPrice - paid).toFixed(2)));
+        const paymentStatus = balanceRemaining > 0 ? "PARTIAL" : "COMPLETED";
 
         await tx.payment.create({
           data: {
             memberId: data.memberId,
             membershipId: newMembership.id,
-            amount: plan.price,
-            amountDue: plan.price,
-            balanceRemaining: 0,
+            amount: paid,
+            amountDue: netPrice,
+            balanceRemaining,
             method: toPaymentMethod(data.paymentMethod),
-            status: "COMPLETED",
+            status: paymentStatus,
             invoiceNumber,
             paidAt: new Date(),
             createdById: tenant.user.id,

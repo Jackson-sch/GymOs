@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2, RotateCcw, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -50,6 +51,7 @@ export function PaymentsClient({
   trainers: any[];
   defaultReceiptFormat?: string;
 }) {
+  const router = useRouter();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [cashCloseOpen, setCashCloseOpen] = useState(false);
   const [settlePayment, setSettlePayment] = useState<any | null>(null);
@@ -65,8 +67,8 @@ export function PaymentsClient({
 
   const handlePaymentSuccess = useCallback(() => {
     setIsCreateOpen(false);
-    window.location.reload();
-  }, []);
+    router.refresh();
+  }, [router]);
 
   const handleConfirmRefund = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,7 +83,7 @@ export function PaymentsClient({
         toast.success("Pago marcado como reembolsado");
         setRefundTarget(null);
         setRefundReason("");
-        window.location.reload();
+        router.refresh();
       } else {
         toast.error(res.error || "No se pudo reembolsar el pago");
       }
@@ -223,13 +225,13 @@ export function PaymentsClient({
         onOpenChange={(open) => {
           if (!open) setSettlePayment(null);
         }}
-        onSuccess={() => window.location.reload()}
+        onSuccess={() => router.refresh()}
       />
 
       <CashCloseModal
         open={cashCloseOpen}
         onOpenChange={setCashCloseOpen}
-        onSuccess={() => window.location.reload()}
+        onSuccess={() => router.refresh()}
       />
 
       <SunatDocumentModal
@@ -238,7 +240,7 @@ export function PaymentsClient({
         onOpenChange={(open) => {
           if (!open) setSunatPayment(null);
         }}
-        onSuccess={() => window.location.reload()}
+        onSuccess={() => router.refresh()}
       />
 
       <Dialog

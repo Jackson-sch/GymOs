@@ -18,16 +18,26 @@ const useSsl =
   connectionString.includes("sslmode=require") ||
   (!isLocalDb && !connectionString.includes("sslmode=disable"));
 
-const pool = new pg.Pool({
-  connectionString: cleanConnectionString,
-  ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
-});
-const adapter = new PrismaPg(pool, { schema: "public" });
+const globalForPrisma = globalThis as unknown as {
+  prisma?: PrismaClient;
+  pgPool?: pg.Pool;
+};
 
-const globalForPrisma = globalThis as unknown as { prisma: PrismaClient };
+const pool =
+  globalForPrisma.pgPool ||
+  new pg.Pool({
+    connectionString: cleanConnectionString,
+    max: process.env.NODE_ENV === "production" ? 5 : 10,
+    idleTimeoutMillis: 20_000,
+    ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
+  });
+
+const adapter = new PrismaPg(pool, { schema: "public" });
 
 export const prisma =
   globalForPrisma.prisma || new PrismaClient({ adapter });
 
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+globalForPrisma.pgPool = pool;
+globalForPrisma.prisma = prisma;
+
 export { Prisma };

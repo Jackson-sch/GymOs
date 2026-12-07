@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import {
   CreditCard,
   Plus,
@@ -42,6 +43,7 @@ export function MembershipsClient({
   data: any[];
   stats?: MembershipsStats;
 }) {
+  const router = useRouter();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState<any>(null);
   const [membersPlan, setMembersPlan] = useState<any>(null);
@@ -60,7 +62,7 @@ export function MembershipsClient({
       if (result.success) {
         toast.success("Plan eliminado con éxito");
         setDeletingId(null);
-        window.location.reload();
+        router.refresh();
       } else {
         toast.error(result.error);
       }

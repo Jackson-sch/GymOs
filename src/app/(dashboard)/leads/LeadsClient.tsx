@@ -4,6 +4,8 @@ import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
+  LayoutGrid,
+  List,
   Loader2,
   Phone,
   Plus,
@@ -36,6 +38,7 @@ import {
 } from "@/components/ui/select";
 import {
   EmptyState,
+  NumberTicker,
   PageHeader,
   Section,
   StatCard,
@@ -79,8 +82,20 @@ interface LeadsClientProps {
   };
 }
 
+const KANBAN_COLUMNS = [
+  { id: "NEW", title: "Nuevo", stages: ["NEW"] },
+  { id: "CONTACTED", title: "Contactado", stages: ["CONTACTED"] },
+  {
+    id: "TRIAL",
+    title: "En Prueba / Cierre",
+    stages: ["TRIAL_SCHEDULED", "NEGOTIATION"],
+  },
+  { id: "CONVERTED", title: "Convertido", stages: ["CONVERTED"] },
+] as const;
+
 export function LeadsClient({ initialLeads, stats }: LeadsClientProps) {
   const router = useRouter();
+  const [viewMode, setViewMode] = useState<"list" | "kanban">("list");
   const [stageFilter, setStageFilter] = useState("ALL");
   const [search, setSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -197,30 +212,35 @@ export function LeadsClient({ initialLeads, stats }: LeadsClientProps) {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 stagger">
         <StatCard
           label="En seguimiento"
-          value={stats.activePipeline}
+          value={<NumberTicker value={stats.activePipeline} />}
           icon={Users}
           hint="Pipeline abierto"
         />
         <StatCard
           label="Pases de prueba"
-          value={stats.trialCount}
+          value={<NumberTicker value={stats.trialCount} />}
           icon={Ticket}
           deltaTone="info"
           hint="Invitados activos"
         />
         <StatCard
           label="Convertidos"
-          value={stats.convertedCount}
+          value={<NumberTicker value={stats.convertedCount} />}
           icon={CheckCircle2}
           deltaTone="success"
           hint="Altas cerradas"
         />
         <StatCard
           label="Tasa de conversión"
-          value={`${stats.conversionRate}%`}
+          value={
+            <NumberTicker
+              value={stats.conversionRate}
+              format={(n) => `${n}%`}
+            />
+          }
           icon={UserPlus}
           deltaTone={stats.conversionRate >= 25 ? "success" : "neutral"}
           hint="Sobre total histórico"
@@ -230,6 +250,37 @@ export function LeadsClient({ initialLeads, stats }: LeadsClientProps) {
       <Section
         title="Embudo comercial"
         description="Filtra por etapa, emite pases de prueba o convierte directamente a socio"
+        icon={Users}
+        action={
+          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-surface-2 border border-border">
+            <button
+              type="button"
+              onClick={() => setViewMode("list")}
+              className={cn(
+                "px-2.5 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer",
+                viewMode === "list"
+                  ? "bg-card text-foreground shadow-1 ring-highlight"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <List className="size-3.5" />
+              Lista
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("kanban")}
+              className={cn(
+                "px-2.5 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer",
+                viewMode === "kanban"
+                  ? "bg-card text-foreground shadow-1 ring-highlight"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <LayoutGrid className="size-3.5" />
+              Kanban
+            </button>
+          </div>
+        }
       >
         <div className="space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -268,6 +319,114 @@ export function LeadsClient({ initialLeads, stats }: LeadsClientProps) {
               title="Sin prospectos en esta vista"
               description="Registra un nuevo prospecto o ajusta los filtros del embudo."
             />
+          ) : viewMode === "kanban" ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+              {KANBAN_COLUMNS.map((col) => {
+                const colLeads = filteredLeads.filter((l) =>
+                  (col.stages as readonly string[]).includes(l.stage)
+                );
+                return (
+                  <div
+                    key={col.id}
+                    className="rounded-xl border border-border bg-surface-2/50 p-3 space-y-3"
+                  >
+                    <div className="flex items-center justify-between px-1">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        {col.title}
+                      </span>
+                      <Badge variant="neutral" className="font-mono tabular-nums">
+                        {colLeads.length}
+                      </Badge>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {colLeads.length === 0 ? (
+                        <p className="text-xs text-muted-foreground text-center py-6">
+                          Sin prospectos
+                        </p>
+                      ) : (
+                        colLeads.map((lead) => {
+                          const isBusy = busyId === lead.id;
+                          const isConverted =
+                            lead.stage === "CONVERTED" ||
+                            Boolean(lead.convertedMemberId);
+                          return (
+                            <div
+                              key={lead.id}
+                              className="rounded-xl border border-border bg-card p-3.5 ring-highlight space-y-2.5 hover:border-border-strong transition-colors"
+                            >
+                              <div className="space-y-1">
+                                <div className="flex items-start justify-between gap-2">
+                                  <p className="text-sm font-semibold text-foreground leading-tight">
+                                    {lead.fullName}
+                                  </p>
+                                  <Badge variant="neutral" className="text-xs shrink-0">
+                                    {SOURCE_LABELS[lead.source] || lead.source}
+                                  </Badge>
+                                </div>
+                                <p className="text-xs font-mono text-muted-foreground flex items-center gap-1">
+                                  <Phone className="size-3" />
+                                  {lead.phone}
+                                </p>
+                              </div>
+
+                              <Select
+                                value={lead.stage}
+                                disabled={isBusy || isConverted}
+                                onValueChange={(val) =>
+                                  handleStageChange(lead.id, val as LeadStage)
+                                }
+                              >
+                                <SelectTrigger className="h-8 w-full text-xs">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {STAGE_OPTIONS.filter((s) => s.value !== "ALL").map((s) => (
+                                    <SelectItem key={s.value} value={s.value}>
+                                      {s.label}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+
+                              {!isConverted && (
+                                <div className="flex items-center gap-1.5 pt-1">
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={isBusy}
+                                    onClick={() => handleIssueTrial(lead.id)}
+                                    className="flex-1 h-7 text-xs gap-1 px-2"
+                                  >
+                                    <Ticket className="size-3 text-info" />
+                                    Prueba 3d
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    disabled={isBusy}
+                                    onClick={() => handleConvert(lead.id)}
+                                    className="flex-1 h-7 text-xs gap-1 px-2"
+                                  >
+                                    {isBusy ? (
+                                      <Loader2 className="size-3 animate-spin" />
+                                    ) : (
+                                      <UserPlus className="size-3" />
+                                    )}
+                                    Convertir
+                                  </Button>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           ) : (
             <div className="space-y-2.5">
               {filteredLeads.map((lead) => {
@@ -276,7 +435,7 @@ export function LeadsClient({ initialLeads, stats }: LeadsClientProps) {
                 return (
                   <div
                     key={lead.id}
-                    className="rounded-xl border border-border bg-surface p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                    className="surface-elevated rounded-xl hover:border-border-strong transition-colors p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                   >
                     <div className="space-y-1.5 min-w-0">
                       <div className="flex items-center gap-2.5 flex-wrap">
@@ -365,7 +524,7 @@ export function LeadsClient({ initialLeads, stats }: LeadsClientProps) {
       </Section>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="bg-card border border-border rounded-xl max-w-md">
+        <DialogContent className="bg-card border border-border rounded-2xl max-w-md">
           <DialogHeader>
             <DialogTitle className="text-lg font-semibold text-foreground">
               Nuevo prospecto

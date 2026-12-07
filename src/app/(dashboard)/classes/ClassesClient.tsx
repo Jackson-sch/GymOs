@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useReducer, useEffect, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight, Dumbbell } from "lucide-react";
@@ -45,6 +46,7 @@ const classesReducer = (state: any, action: any) => {
 };
 
 export function ClassesClient({ classes, trainers }: { classes: any[]; trainers: any[] }) {
+  const router = useRouter();
   const [state, dispatch] = useReducer(classesReducer, {
     isCreateClassOpen: false,
     isCreateTrainerOpen: false,
@@ -121,7 +123,7 @@ export function ClassesClient({ classes, trainers }: { classes: any[]; trainers:
       if (result.success) {
         toast.success("Clase cancelada con éxito");
         setDeletingId(null);
-        window.location.reload();
+        router.refresh();
       } else {
         toast.error(result.error);
       }

@@ -20,6 +20,7 @@ import {
   Clock,
   Users,
 } from "lucide-react";
+import { SpotlightCard } from "@/components/app";
 import { formatCurrency } from "@/lib/formats";
 import { cn } from "@/lib/utils";
 
@@ -48,16 +49,18 @@ export function MembershipPlanCard({
       : 0;
 
   return (
-    <div
+    <SpotlightCard
       className={cn(
-        "flex flex-col p-6 rounded-xl border bg-card text-card-foreground shadow-xs transition-colors",
-        isBestValue
-          ? "border-primary/50 ring-1 ring-primary/15"
-          : "border-border hover:border-primary/30",
+        "relative overflow-hidden flex flex-col p-6 text-card-foreground",
+        isBestValue && "border-primary/50 ring-1 ring-primary/20"
       )}
     >
+      {isBestValue && (
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-mesh opacity-55" />
+      )}
+
       {/* Top Bar: Category, Highlights & Actions */}
-      <div className="flex items-center justify-between gap-2 mb-4">
+      <div className="relative flex items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-2 flex-wrap">
           <Badge variant="neutral" className="uppercase">
             {plan.category || "GENERAL"}
@@ -67,9 +70,7 @@ export function MembershipPlanCard({
               <Sparkles className="size-3" /> Destacado
             </Badge>
           )}
-          {discountPct > 0 && (
-            <Badge variant="success">Ahorro {discountPct}%</Badge>
-          )}
+          {discountPct > 0 && <Badge variant="success">Ahorro {discountPct}%</Badge>}
         </div>
 
         <DropdownMenu>
@@ -101,19 +102,17 @@ export function MembershipPlanCard({
       </div>
 
       {/* Name & Short Description */}
-      <div className="space-y-1.5 mb-5">
-        <h3 className="text-xl font-semibold tracking-tight text-foreground">
-          {plan.name}
-        </h3>
+      <div className="relative space-y-1.5 mb-5">
+        <h3 className="font-display text-xl font-semibold text-foreground">{plan.name}</h3>
         <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2 min-h-8">
           {plan.description || "Acceso completo a las instalaciones de entrenamiento."}
         </p>
       </div>
 
       {/* Pricing & Monthly Equivalence Breakdown */}
-      <div className="p-4 rounded-xl bg-surface border border-border space-y-2 mb-5">
-        <div className="flex items-baseline gap-1.5 flex-wrap">
-          <span className="text-3xl font-semibold font-mono tabular-nums tracking-tight text-foreground">
+      <div className="relative p-4 rounded-xl bg-surface-2/80 border border-border ring-highlight space-y-2 mb-5">
+        <div className="flex items-baseline gap-2 flex-wrap">
+          <span className="font-display text-4xl font-semibold tabular-nums text-foreground leading-none">
             {formatCurrency(price)}
           </span>
           <span className="text-xs text-muted-foreground font-mono font-medium whitespace-nowrap">
@@ -131,7 +130,7 @@ export function MembershipPlanCard({
       </div>
 
       {/* Explicit Tier Feature Checklist */}
-      <div className="space-y-2.5 mb-6 flex-1">
+      <div className="relative space-y-2.5 mb-6 flex-1">
         <div className="flex items-center gap-2.5 text-xs font-medium text-foreground">
           <CheckCircle2 className="size-4 text-success shrink-0" />
           <span>Acceso a Zona de Pesas & Cardio</span>
@@ -141,14 +140,12 @@ export function MembershipPlanCard({
           <CheckCircle2
             className={cn(
               "size-4 shrink-0",
-              plan.allowedClasses ? "text-success" : "text-muted-foreground/40",
+              plan.allowedClasses ? "text-success" : "text-muted-foreground/40"
             )}
           />
           <span
             className={cn(
-              plan.allowedClasses
-                ? "text-foreground"
-                : "text-muted-foreground line-through",
+              plan.allowedClasses ? "text-foreground" : "text-muted-foreground line-through"
             )}
           >
             {plan.allowedClasses
@@ -161,14 +158,12 @@ export function MembershipPlanCard({
           <ShieldCheck
             className={cn(
               "size-4 shrink-0",
-              plan.maxFreezeDays > 0 ? "text-success" : "text-muted-foreground/40",
+              plan.maxFreezeDays > 0 ? "text-success" : "text-muted-foreground/40"
             )}
           />
           <span
             className={cn(
-              plan.maxFreezeDays > 0
-                ? "text-foreground"
-                : "text-muted-foreground line-through",
+              plan.maxFreezeDays > 0 ? "text-foreground" : "text-muted-foreground line-through"
             )}
           >
             {plan.maxFreezeDays > 0
@@ -199,9 +194,9 @@ export function MembershipPlanCard({
       </div>
 
       {/* Card Footer: Active Members Count & View List Button */}
-      <div className="flex items-center justify-between pt-4 border-t border-border mt-auto">
+      <div className="relative flex items-center justify-between pt-4 border-t border-border mt-auto">
         <div className="flex items-center gap-2.5">
-          <div className="size-9 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
+          <div className="size-9 rounded-xl bg-primary/10 border border-primary/20 ring-highlight flex items-center justify-center text-primary">
             <Users className="size-4" />
           </div>
           <div>
@@ -221,6 +216,6 @@ export function MembershipPlanCard({
           Ver Lista
         </Button>
       </div>
-    </div>
+    </SpotlightCard>
   );
 }

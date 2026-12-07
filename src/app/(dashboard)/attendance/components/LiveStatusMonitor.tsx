@@ -3,28 +3,37 @@
 import React from "react";
 import { Users, Cake, Zap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { StatCard, Section } from "@/components/app";
-import { cn } from "@/lib/utils";
+import {
+  ActivityRing,
+  LivePulse,
+  NumberTicker,
+  Section,
+  SpotlightCard,
+  StatCard,
+} from "@/components/app";
 
 const getOccupancyLevel = (pct: number) => {
   if (pct >= 85) {
     return {
       label: "Aforo Concurrido",
       badgeVariant: "destructive" as const,
-      barColor: "bg-danger",
+      ringTone: "text-danger",
+      pulseTone: "danger" as const,
     };
   }
   if (pct >= 50) {
     return {
       label: "Aforo Moderado",
       badgeVariant: "warning" as const,
-      barColor: "bg-warning",
+      ringTone: "text-warning",
+      pulseTone: "warning" as const,
     };
   }
   return {
     label: "Aforo Óptimo",
     badgeVariant: "success" as const,
-    barColor: "bg-success",
+    ringTone: "text-primary",
+    pulseTone: "primary" as const,
   };
 };
 
@@ -41,52 +50,58 @@ export function LiveStatusMonitor({
 
   return (
     <div className="lg:col-span-4 space-y-5">
-      {/* Live Room Occupancy Meter Card */}
-      <Section
-        title="Aforo en Vivo"
-        action={<Badge variant={level.badgeVariant}>{level.label}</Badge>}
-      >
-        <div className="space-y-4">
-          <div>
-            <div className="flex items-baseline gap-2.5">
-              <span className="text-4xl font-semibold font-mono tabular-nums tracking-tight text-foreground">
-                {occupancy}
-              </span>
-              <span className="text-xs font-mono tabular-nums font-medium text-muted-foreground">
-                / {maxCapacity} máx.
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
+      {/* Live Room Occupancy Ring Card */}
+      <SpotlightCard className="relative overflow-hidden p-5 space-y-5 text-card-foreground">
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-mesh opacity-60" />
+
+        <div className="relative flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <LivePulse tone={level.pulseTone} />
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Aforo en Vivo
+            </span>
+          </div>
+          <Badge variant={level.badgeVariant}>{level.label}</Badge>
+        </div>
+
+        <div className="relative flex items-center justify-between gap-4">
+          <ActivityRing
+            value={occupancyPct / 100}
+            size={108}
+            stroke={9}
+            toneClassName={level.ringTone}
+            className="shrink-0"
+          >
+            <NumberTicker
+              value={occupancy}
+              className="font-display text-3xl font-semibold text-foreground leading-none"
+            />
+            <span className="text-xs font-mono text-muted-foreground mt-0.5">
+              / {maxCapacity}
+            </span>
+          </ActivityRing>
+
+          <div className="space-y-1.5 min-w-0 text-right">
+            <p className="font-display text-2xl font-semibold tabular-nums text-foreground">
+              {occupancyPct}%
+            </p>
+            <p className="text-xs text-muted-foreground leading-snug">
               Socios activos entrenando en sala
             </p>
           </div>
-
-          <div className="space-y-1.5 pt-1">
-            <div className="w-full h-2.5 bg-surface-2 rounded-full overflow-hidden border border-border">
-              <div
-                className={cn("h-full rounded-full transition-all duration-500", level.barColor)}
-                style={{ width: `${occupancyPct}%` }}
-              />
-            </div>
-            <div className="flex justify-between text-xs font-mono tabular-nums text-muted-foreground">
-              <span>0%</span>
-              <span className="font-medium text-foreground">{occupancyPct}% lleno</span>
-              <span>100%</span>
-            </div>
-          </div>
         </div>
-      </Section>
+      </SpotlightCard>
 
       {/* Quick Access Stats */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-4 stagger">
         <StatCard
           label="Ingresos Hoy"
-          value={stats.totalToday || 0}
+          value={<NumberTicker value={stats.totalToday || 0} />}
           icon={Users}
         />
         <StatCard
           label="Cumpleaños"
-          value={stats.birthdaysToday || 0}
+          value={<NumberTicker value={stats.birthdaysToday || 0} />}
           icon={Cake}
           deltaTone="info"
         />
@@ -95,12 +110,8 @@ export function LiveStatusMonitor({
       {/* Distribution by Plan */}
       <Section
         title="Distribución de Socios"
-        action={
-          <Badge variant="neutral" className="gap-1">
-            <Zap className="size-3 text-primary" />
-            Por plan
-          </Badge>
-        }
+        icon={Zap}
+        action={<Badge variant="neutral">Por plan</Badge>}
       >
         <div className="space-y-3">
           {stats.planDistribution && stats.planDistribution.length > 0 ? (

@@ -12,7 +12,7 @@ import {
 import { Users, Clock, MapPin, MoreVertical, Edit2, Trash2, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDate, formatTime } from "@/lib/formats";
-import { StatusBadge } from "@/components/app";
+import { ActivityRing, LivePulse, SpotlightCard, StatusBadge } from "@/components/app";
 
 interface ClassSessionCardProps {
   session: any;
@@ -32,6 +32,8 @@ export function ClassSessionCard({
   const bookingsCount = session._count?.bookings || 0;
   const maxCap = session.maxCapacity || 1;
   const pct = Math.min(100, Math.round((bookingsCount / maxCap) * 100));
+  const ringTone =
+    pct >= 90 ? "text-danger" : pct >= 70 ? "text-warning" : "text-primary";
 
   const statusLabel =
     session.status === "COMPLETED"
@@ -41,7 +43,7 @@ export function ClassSessionCard({
         : "Programada";
 
   return (
-    <div
+    <SpotlightCard
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
@@ -51,7 +53,7 @@ export function ClassSessionCard({
         }
       }}
       onClick={() => onSelect(session.id)}
-      className="group overflow-hidden bg-card text-card-foreground border border-border hover:border-primary/40 rounded-xl flex flex-col md:flex-row relative cursor-pointer transition-colors shadow-xs"
+      className="group overflow-hidden flex flex-col md:flex-row relative cursor-pointer text-card-foreground"
     >
       {/* Actions Dropdown */}
       <div className="absolute top-3 right-3 z-10">
@@ -91,26 +93,24 @@ export function ClassSessionCard({
       </div>
 
       {/* Time Column */}
-      <div className="bg-surface p-5 md:w-32 flex flex-col items-center justify-center border-b md:border-b-0 md:border-r border-border shrink-0">
-        <p className="text-2xl font-semibold font-mono tabular-nums text-foreground leading-none mb-1">
+      <div className="bg-surface-2/60 p-5 md:w-36 flex flex-col items-center justify-center border-b md:border-b-0 md:border-r border-border shrink-0 gap-1.5">
+        <p className="font-display text-3xl font-semibold tabular-nums text-foreground leading-none">
           {mounted ? formatTime(new Date(session.startTime), "HH:mm") : "--:--"}
         </p>
         <p className="text-xs uppercase tracking-wider text-primary font-mono font-medium">
           {mounted ? formatDate(new Date(session.startTime), "aaaa") : "..."}
         </p>
+        {session.status === "IN_PROGRESS" && <LivePulse tone="primary" label="En curso" />}
       </div>
 
       {/* Session Details Column */}
       <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
         <div className="space-y-2">
           <div className="flex items-center gap-2.5 pr-8 flex-wrap">
-            <h3 className="text-base font-semibold text-foreground group-hover:text-primary transition-colors">
+            <h3 className="font-display text-base font-semibold text-foreground group-hover:text-primary transition-colors">
               {session.name}
             </h3>
-            <StatusBadge
-              status={session.status || "SCHEDULED"}
-              label={statusLabel}
-            />
+            <StatusBadge status={session.status || "SCHEDULED"} label={statusLabel} />
           </div>
 
           {/* Technical Indicators */}
@@ -132,31 +132,41 @@ export function ClassSessionCard({
           </div>
         </div>
 
-        {/* Capacity Meter Bar */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Aforo Reservado</span>
-            <span
-              className={cn(
-                "font-mono tabular-nums font-semibold",
-                pct >= 90 ? "text-danger" : pct >= 70 ? "text-warning" : "text-success",
-              )}
-            >
-              {pct}% ({bookingsCount}/{maxCap})
+        {/* Capacity Meter Bar + Compact ActivityRing */}
+        <div className="flex items-center gap-3.5">
+          <ActivityRing
+            value={pct / 100}
+            size={44}
+            stroke={4}
+            toneClassName={ringTone}
+            className="shrink-0"
+          >
+            <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
+              {pct}
             </span>
-          </div>
-          <div className="h-2 w-full bg-surface-2 rounded-full overflow-hidden border border-border">
-            <div
-              className={cn(
-                "h-full rounded-full transition-all duration-300",
-                pct >= 90
-                  ? "bg-danger"
-                  : pct >= 70
-                    ? "bg-warning"
-                    : "bg-primary",
-              )}
-              style={{ width: `${pct}%` }}
-            />
+          </ActivityRing>
+
+          <div className="flex-1 space-y-1.5">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>Aforo Reservado</span>
+              <span
+                className={cn(
+                  "font-mono tabular-nums font-semibold",
+                  pct >= 90 ? "text-danger" : pct >= 70 ? "text-warning" : "text-success"
+                )}
+              >
+                {pct}% ({bookingsCount}/{maxCap})
+              </span>
+            </div>
+            <div className="h-2 w-full bg-surface-2 rounded-full overflow-hidden border border-border">
+              <div
+                className={cn(
+                  "h-full rounded-full transition-all duration-300",
+                  pct >= 90 ? "bg-danger" : pct >= 70 ? "bg-warning" : "bg-primary"
+                )}
+                style={{ width: `${pct}%` }}
+              />
+            </div>
           </div>
         </div>
 
@@ -190,6 +200,6 @@ export function ClassSessionCard({
           </div>
         </div>
       </div>
-    </div>
+    </SpotlightCard>
   );
 }

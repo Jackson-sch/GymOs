@@ -9,10 +9,26 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createAuditLog } from "@/lib/audit";
 import { verifySession } from "@/lib/security";
 import { memberSchema, type MemberInput } from "@/lib/validations/members";
+import { nextInvoiceNumber } from "@/lib/invoice-sequence";
 import { parseISO } from "date-fns";
 import { z } from "zod";
 import crypto from "crypto";
-import { type MemberStatus } from "@prisma/client";
+import { type MemberStatus, type PaymentMethod } from "@prisma/client";
+
+const VALID_PAYMENT_METHODS: ReadonlySet<string> = new Set([
+  "CASH",
+  "CARD",
+  "TRANSFER",
+  "YAPE",
+  "PLIN",
+  "CULQI",
+  "MERCADOPAGO",
+]);
+
+function toPaymentMethod(raw: string): PaymentMethod {
+  const upper = raw.trim().toUpperCase();
+  return (VALID_PAYMENT_METHODS.has(upper) ? upper : "CASH") as PaymentMethod;
+}
 
 function handlePrismaUniqueError(error: any, fallbackMessage: string): string {
   if (error.code === 'P2002') {
@@ -123,23 +139,91 @@ export async function createMemberAction(data: MemberInput) {
 
     const validated = memberSchema.parse(data);
 
-    const member = await prisma.member.create({
-      data: {
-        organizationId: dbUser?.organizationId || null,
-        branchId: dbUser?.branchId || null,
-        fullName: validated.fullName,
-        email: validated.email,
-        phone: validated.phone,
-        dni: validated.dni,
-        address: validated.address,
-        photo: validated.photo,
-        photoPosition: validated.photoPosition || 50,
-        pin: validated.pin || null,
-        birthDate: validated.birthDate ? parseISO(validated.birthDate) : null,
-        status: validated.status as MemberStatus
+    const member = await prisma.$transaction(async (tx) => {
+      const orgId = dbUser?.organizationId || null;
+      const branchId = dbUser?.branchId || null;
+
+      const createdMember = await tx.member.create({
+        data: {
+          organizationId: orgId,
+          branchId,
+          fullName: validated.fullName,
+          email: validated.email ?? null,
+          phone: validated.phone,
+          dni: validated.dni ?? null,
+          address: validated.address,
+          photo: validated.photo,
+          photoPosition: validated.photoPosition || 50,
+          pin: validated.pin || null,
+          birthDate: validated.birthDate ? parseISO(validated.birthDate) : null,
+          status: validated.status as MemberStatus,
+        },
+      });
+
+      if (validated.initialPlanId) {
+        const plan = await tx.plan.findFirst({
+          where: {
+            id: validated.initialPlanId,
+            ...(orgId ? { organizationId: orgId } : {}),
+          },
+        });
+        if (!plan) {
+          throw new Error("Plan seleccionado no encontrado en tu organización");
+        }
+
+        const startDate = new Date();
+        const endDate = new Date(
+          startDate.getTime() + plan.durationDays * 24 * 60 * 60 * 1000
+        );
+        const discount = Math.max(0, Number(validated.initialDiscount ?? 0));
+        const netPrice = Math.max(0, Number((Number(plan.price) - discount).toFixed(2)));
+
+        const membership = await tx.membership.create({
+          data: {
+            memberId: createdMember.id,
+            planId: plan.id,
+            startDate,
+            endDate,
+            status: "ACTIVE",
+            price: netPrice,
+            remainingSessions: plan.totalSessions ?? null,
+          },
+        });
+
+        if (validated.initialPaymentMethod) {
+          const invoiceNumber = await nextInvoiceNumber(tx, orgId);
+          const paid =
+            validated.initialAmountPaid !== undefined
+              ? Math.min(netPrice, Math.max(0, Number(validated.initialAmountPaid)))
+              : netPrice;
+          const balanceRemaining = Math.max(0, Number((netPrice - paid).toFixed(2)));
+          const paymentStatus = balanceRemaining > 0 ? "PARTIAL" : "COMPLETED";
+
+          await tx.payment.create({
+            data: {
+              memberId: createdMember.id,
+              membershipId: membership.id,
+              amount: paid,
+              amountDue: netPrice,
+              balanceRemaining,
+              method: toPaymentMethod(validated.initialPaymentMethod),
+              status: paymentStatus,
+              invoiceNumber,
+              paidAt: new Date(),
+              createdById: session.user.id,
+              organizationId: orgId,
+              branchId,
+            },
+          });
+        }
       }
+
+      return createdMember;
     });
+
     revalidatePath("/members");
+    revalidatePath("/payments");
+    revalidatePath("/");
 
     await createAuditLog({
       action: "CREATE",

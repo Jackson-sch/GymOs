@@ -8,6 +8,24 @@ import { startOfDay } from "date-fns";
 import { evaluateAccessRules } from "@/lib/access-control";
 import { getConfigMap } from "@/lib/config";
 import { createAuditLog } from "@/lib/audit";
+import { capitalizeProperName } from "@/lib/formats";
+import { nextInvoiceNumber } from "@/lib/invoice-sequence";
+import type { PaymentMethod } from "@prisma/client";
+
+const DAY_PASS_METHODS: ReadonlySet<string> = new Set([
+  "CASH",
+  "CARD",
+  "TRANSFER",
+  "YAPE",
+  "PLIN",
+  "CULQI",
+  "MERCADOPAGO",
+]);
+
+function toDayPassPaymentMethod(raw: string): PaymentMethod {
+  const upper = raw.trim().toUpperCase();
+  return (DAY_PASS_METHODS.has(upper) ? upper : "CASH") as PaymentMethod;
+}
 
 
 
@@ -450,5 +468,141 @@ export async function markClassAttendanceAction(data: {
   } catch (error: any) {
     console.error("Error marking class attendance:", error);
     return { success: false, error: "Error al registrar asistencia" };
+  }
+}
+
+export async function registerCheckoutAction(attendanceId: string) {
+  try {
+    const tenant = await requireTenant([
+      "ADMIN",
+      "SUPER_ADMIN",
+      "TRAINER",
+      "RECEPTIONIST",
+    ]);
+    const existing = await prisma.attendance.findFirst({
+      where: {
+        id: attendanceId,
+        checkOut: null,
+        member: tenantWhere(tenant),
+      },
+      select: { id: true, memberId: true },
+    });
+
+    if (!existing) {
+      return {
+        success: false,
+        error: "Registro activo no encontrado o ya tiene salida marcada",
+      };
+    }
+
+    await prisma.attendance.update({
+      where: { id: existing.id },
+      data: { checkOut: new Date() },
+    });
+
+    revalidatePath("/attendance");
+    revalidatePath(`/members/${existing.memberId}`);
+    revalidatePath("/");
+    return { success: true };
+  } catch (error) {
+    console.error("Error registering checkout:", error);
+    return { success: false, error: "No se pudo registrar la salida" };
+  }
+}
+
+export async function registerDayPassAction(input: {
+  fullName: string;
+  dni?: string;
+  phone?: string;
+  amount: number;
+  method: string;
+  notes?: string;
+}) {
+  try {
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "RECEPTIONIST"]);
+    const orgFilter = tenantWhere(tenant);
+    const cleanName = capitalizeProperName(input.fullName || "");
+    const amount = Number(input.amount);
+
+    if (cleanName.length < 2) {
+      return { success: false, error: "Ingresa el nombre completo del visitante" };
+    }
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return { success: false, error: "El monto del pase diario debe ser mayor a 0" };
+    }
+
+    const cleanDni = input.dni?.trim() || undefined;
+    const cleanPhone = input.phone?.trim() || "000000000";
+    const now = new Date();
+    const orgId = tenant.organizationId ?? null;
+    const branchId = tenant.branchId ?? null;
+
+    const result = await prisma.$transaction(async (tx) => {
+      let member = cleanDni
+        ? await tx.member.findFirst({
+            where: { dni: cleanDni, ...orgFilter },
+          })
+        : null;
+
+      if (!member) {
+        member = await tx.member.create({
+          data: {
+            fullName: cleanName,
+            dni: cleanDni || null,
+            phone: cleanPhone,
+            status: "ACTIVE",
+            organizationId: orgId,
+            branchId,
+            notes: "Visitante - Pase diario",
+          },
+        });
+      }
+
+      const invoiceNumber = await nextInvoiceNumber(tx, orgId);
+      await tx.payment.create({
+        data: {
+          memberId: member.id,
+          amount,
+          amountDue: amount,
+          balanceRemaining: 0,
+          method: toDayPassPaymentMethod(input.method || "CASH"),
+          status: "COMPLETED",
+          invoiceNumber,
+          notes: input.notes?.trim() || "Pase diario (Full Day)",
+          paidAt: now,
+          createdById: tenant.user.id,
+          organizationId: orgId,
+          branchId: member.branchId ?? branchId,
+        },
+      });
+
+      await tx.attendance.create({
+        data: {
+          memberId: member.id,
+          method: "MANUAL",
+          checkIn: now,
+          branchId: member.branchId ?? branchId,
+          notes: `Pase diario (${invoiceNumber})`,
+        },
+      });
+
+      return { memberName: member.fullName, invoiceNumber };
+    });
+
+    revalidatePath("/attendance");
+    revalidatePath("/payments");
+    revalidatePath("/members");
+    revalidatePath("/");
+
+    return { success: true, data: result };
+  } catch (error) {
+    console.error("Error registering day pass:", error);
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "No se pudo registrar el pase diario",
+    };
   }
 }

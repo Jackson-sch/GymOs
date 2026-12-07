@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { DataTable } from "@/components/shared/DataTable";
 import {
   Dialog,
@@ -31,6 +32,7 @@ interface MembersClientProps {
 }
 
 export function MembersClient({ data, plans, serverStats }: MembersClientProps) {
+  const router = useRouter();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<any | null>(null);
   const [renewingMember, setRenewingMember] = useState<any | null>(null);
@@ -51,7 +53,7 @@ export function MembersClient({ data, plans, serverStats }: MembersClientProps) 
       if (result.success) {
         toast.success("Socio eliminado con éxito");
         setDeletingId(null);
-        window.location.reload();
+        router.refresh();
       } else {
         toast.error(result.error);
       }
@@ -66,7 +68,7 @@ export function MembersClient({ data, plans, serverStats }: MembersClientProps) 
     const result = await toggleMemberStatusAction(id, status);
     if (result.success) {
       toast.success(`Socio ${status === "ACTIVE" ? "reactivado" : "suspendido"} exitosamente`);
-      window.location.reload();
+      router.refresh();
     } else {
       toast.error(result.error);
     }
@@ -195,6 +197,8 @@ export function MembersClient({ data, plans, serverStats }: MembersClientProps) 
         exportDisabled={filteredData.length === 0}
         isCreateOpen={isCreateOpen}
         setIsCreateOpen={setIsCreateOpen}
+        plans={plans}
+        onMemberCreated={() => router.refresh()}
       />
 
       <DataTable
@@ -214,7 +218,13 @@ export function MembersClient({ data, plans, serverStats }: MembersClientProps) 
                 Modifica la información personal o de contacto de {editingMember?.fullName}.
               </DialogDescription>
             </DialogHeader>
-            <MemberForm initialData={editingMember} onSuccess={() => setEditingMember(null)} />
+            <MemberForm
+              initialData={editingMember}
+              onSuccess={() => {
+                setEditingMember(null);
+                router.refresh();
+              }}
+            />
           </DialogContent>
         </Dialog>
       )}
@@ -233,7 +243,10 @@ export function MembersClient({ data, plans, serverStats }: MembersClientProps) 
             <RenewalForm
               member={renewingMember}
               plans={plans}
-              onSuccess={() => setRenewingMember(null)}
+              onSuccess={() => {
+                setRenewingMember(null);
+                router.refresh();
+              }}
             />
           </DialogContent>
         </Dialog>

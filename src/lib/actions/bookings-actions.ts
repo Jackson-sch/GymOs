@@ -13,6 +13,7 @@ import { getConfig } from "@/lib/config";
 import React from "react";
 import { serialize } from "@/lib/utils";
 import { requireTenant, tenantWhere } from "@/lib/security";
+import { evaluateClassBookingEligibility } from "@/lib/class-booking-rules";
 
 export async function getBookings(classId?: string, memberId?: string) {
   const tenant = await requireTenant();
@@ -45,34 +46,90 @@ export async function createBooking(data: { classId: string; memberId: string })
     }
   }
 
-  const existing = await prisma.classBooking.findFirst({
-    where: { classId: data.classId, memberId: data.memberId, status: "CONFIRMED", class: orgFilter },
-  });
-  
-  if (existing) {
-    return { success: false, error: "Ya tienes una reserva confirmada para esta clase" };
-  }
-  
-  const classData = await prisma.class.findFirst({
-    where: { id: data.classId, ...orgFilter },
-    include: { 
-      _count: { select: { bookings: { where: { status: "CONFIRMED" } } } } 
-    },
-  });
-  
+  const [classData, member] = await Promise.all([
+    prisma.class.findFirst({
+      where: { id: data.classId, ...orgFilter },
+      include: {
+        _count: { select: { bookings: { where: { status: "CONFIRMED" } } } },
+      },
+    }),
+    prisma.member.findFirst({
+      where: { id: data.memberId, ...orgFilter },
+      include: {
+        memberships: {
+          where: { status: "ACTIVE" },
+          orderBy: { endDate: "desc" },
+          take: 1,
+          include: { plan: { select: { allowedClasses: true, totalSessions: true } } },
+        },
+      },
+    }),
+  ]);
+
   if (!classData) {
     return { success: false, error: "Clase no encontrada" };
   }
-  
-  if (classData._count.bookings >= classData.maxCapacity) {
+
+  if (!member) {
+    return { success: false, error: "Socio no encontrado en tu organización" };
+  }
+
+  const activeMembership = member.memberships[0] ?? null;
+  const eligibility = evaluateClassBookingEligibility({
+    classStatus: classData.status,
+    classStartTime: classData.startTime,
+    now: new Date(),
+    memberStatus: member.status,
+    membership: activeMembership
+      ? {
+          status: activeMembership.status,
+          endDate: activeMembership.endDate,
+          remainingSessions: activeMembership.remainingSessions,
+          plan: {
+            allowedClasses: activeMembership.plan.allowedClasses,
+            totalSessions: activeMembership.plan.totalSessions,
+          },
+        }
+      : null,
+  });
+
+  if (!eligibility.allowed) {
+    return { success: false, error: eligibility.reason };
+  }
+
+  const existing = await prisma.classBooking.findUnique({
+    where: { classId_memberId: { classId: data.classId, memberId: data.memberId } },
+  });
+
+  if (existing && existing.status !== "CANCELLED") {
+    return {
+      success: false,
+      error:
+        existing.status === "WAITLISTED"
+          ? "Ya estás en lista de espera para esta clase"
+          : "Ya tienes una reserva confirmada para esta clase",
+    };
+  }
+
+  const isWaitlist = classData._count.bookings >= classData.maxCapacity;
+  const nextStatus = isWaitlist ? "WAITLISTED" : "CONFIRMED";
+
+  if (existing) {
+    await prisma.classBooking.update({
+      where: { id: existing.id },
+      data: { status: nextStatus, bookedAt: new Date() },
+    });
+  } else {
     await prisma.classBooking.create({
       data: {
         classId: data.classId,
         memberId: data.memberId,
-        status: "WAITLISTED",
+        status: nextStatus,
       },
     });
-    
+  }
+
+  if (isWaitlist) {
     await createNotification(
       data.memberId,
       "Lista de Espera",
@@ -81,19 +138,9 @@ export async function createBooking(data: { classId: string; memberId: string })
     );
 
     revalidatePath("/classes");
+    revalidatePath("/portal/classes");
     return { success: true, message: "Te has unido a la lista de espera" };
   }
-  
-  const member = await prisma.member.findFirst({
-    where: { id: data.memberId, ...orgFilter },
-    include: { memberships: { where: { status: "ACTIVE" }, take: 1 } },
-  });
-  
-  if (!member || member.memberships.length === 0) {
-    return { success: false, error: "El miembro no tiene membresía activa" };
-  }
-  
-  await prisma.classBooking.create({ data });
 
   // 4. Enviar Confirmación (Email y SMS)
   try {

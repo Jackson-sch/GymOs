@@ -23,6 +23,8 @@ interface MemberControlBarProps {
   exportDisabled?: boolean;
   isCreateOpen: boolean;
   setIsCreateOpen: (open: boolean) => void;
+  plans?: any[];
+  onMemberCreated?: () => void;
 }
 
 const FILTER_OPTIONS = [
@@ -42,6 +44,8 @@ export function MemberControlBar({
   exportDisabled,
   isCreateOpen,
   setIsCreateOpen,
+  plans = [],
+  onMemberCreated,
 }: MemberControlBarProps) {
   return (
     <FilterBar
@@ -99,7 +103,15 @@ export function MemberControlBar({
                   Completa los datos personales y de contacto para incorporar un miembro a GymOS.
                 </DialogDescription>
               </DialogHeader>
-              {isCreateOpen && <MemberForm onSuccess={() => setIsCreateOpen(false)} />}
+              {isCreateOpen && (
+                <MemberForm
+                  plans={plans}
+                  onSuccess={() => {
+                    setIsCreateOpen(false);
+                    onMemberCreated?.();
+                  }}
+                />
+              )}
             </DialogContent>
           </Dialog>
         </>

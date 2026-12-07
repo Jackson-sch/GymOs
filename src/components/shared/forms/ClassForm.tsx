@@ -18,8 +18,18 @@ import {
 import { createClassAction, updateClassAction } from "@/lib/actions/classes-actions";
 import { toast } from "sonner";
 import { Loader2, Save } from "lucide-react";
-import { format } from "date-fns";
-import { es } from "date-fns/locale";
+import { generateClassOccurrences } from "@/lib/class-recurrence";
+import { cn } from "@/lib/utils";
+
+const WEEK_DAYS = [
+  { day: 1, label: "L" },
+  { day: 2, label: "M" },
+  { day: 3, label: "X" },
+  { day: 4, label: "J" },
+  { day: 5, label: "V" },
+  { day: 6, label: "S" },
+  { day: 0, label: "D" },
+] as const;
 
 const classSchema = z.object({
   name: z.string().min(3, "Mínimo 3 caracteres"),
@@ -32,6 +42,7 @@ const classSchema = z.object({
   status: z.string().optional(),
   isRecurring: z.boolean(),
   recurrenceWeeks: z.string().optional().refine((val) => !val || !isNaN(parseInt(val)), "Número inválido"),
+  recurrenceDays: z.array(z.number()).optional(),
 });
 
 type ClassFormValues = z.infer<typeof classSchema>;
@@ -57,17 +68,45 @@ export function ClassForm({ initialData, trainers, onSuccess }: ClassFormProps) 
       location: initialData.location || "Sala Principal",
       status: initialData.status || "ACTIVE",
       isRecurring: Boolean(initialData.isRecurring),
-      recurrenceWeeks: "4"
+      recurrenceWeeks: "4",
+      recurrenceDays: []
     } : {
       location: "Sala Principal",
       durationMins: "60",
       maxCapacity: "20",
       isRecurring: false,
-      recurrenceWeeks: "4"
+      recurrenceWeeks: "4",
+      recurrenceDays: []
     }
   });
 
   const isRecurring = watch("isRecurring");
+  const recurrenceWeeks = watch("recurrenceWeeks");
+  const startTimeVal = watch("startTime");
+  const durationVal = watch("durationMins");
+  const recurrenceDays = watch("recurrenceDays") || [];
+
+  const toggleDay = (day: number) => {
+    const exists = recurrenceDays.includes(day);
+    const next = exists
+      ? recurrenceDays.filter((d) => d !== day)
+      : [...recurrenceDays, day];
+    setValue("recurrenceDays", next);
+  };
+
+  const previewCount = React.useMemo(() => {
+    if (!isRecurring) return 1;
+    const start = startTimeVal ? new Date(startTimeVal) : new Date();
+    const safeStart = isNaN(start.getTime()) ? new Date() : start;
+    const weeks = parseInt(recurrenceWeeks || "1", 10);
+    const dur = parseInt(durationVal || "60", 10);
+    return generateClassOccurrences({
+      startTime: safeStart,
+      durationMins: Number.isFinite(dur) ? dur : 60,
+      recurrenceWeeks: Number.isFinite(weeks) ? weeks : 1,
+      recurrenceDays,
+    }).length;
+  }, [isRecurring, startTimeVal, recurrenceWeeks, durationVal, recurrenceDays]);
 
   const onSubmit = async (values: ClassFormValues) => {
     setLoading(true);
@@ -156,21 +195,51 @@ export function ClassForm({ initialData, trainers, onSuccess }: ClassFormProps) 
           </div>
 
           {isRecurring && (
-            <div className="pt-2">
+            <div className="pt-2 space-y-4">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-muted-foreground">
+                  Días de la semana (opcional: si no eliges, repite el mismo día)
+                </Label>
+                <div className="flex flex-wrap gap-1.5">
+                  {WEEK_DAYS.map((item) => {
+                    const selected = recurrenceDays.includes(item.day);
+                    return (
+                      <button
+                        key={item.day}
+                        type="button"
+                        onClick={() => toggleDay(item.day)}
+                        className={cn(
+                          "size-9 rounded-lg border text-xs font-semibold transition-colors cursor-pointer",
+                          selected
+                            ? "bg-primary text-primary-foreground border-primary shadow-glow"
+                            : "bg-surface-2 border-border text-muted-foreground hover:text-foreground hover:border-border-strong"
+                        )}
+                      >
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="flex items-center gap-4">
                 <div className="flex-1 space-y-1.5">
                   <Label className="text-xs font-medium text-muted-foreground">Durante cuántas semanas</Label>
                   <Input
                     {...register("recurrenceWeeks")}
                     type="number"
+                    min={1}
+                    max={52}
                     className="bg-background border-border h-10"
                     placeholder="Ej: 4"
                   />
                   {errors.recurrenceWeeks && <p className="text-xs text-danger font-medium">{errors.recurrenceWeeks.message}</p>}
                 </div>
                 <div className="flex-1 pt-5">
-                  <p className="text-xs text-muted-foreground italic">
-                    Se crearán {watch("recurrenceWeeks") || 0} sesiones cada {watch("startTime") ? format(new Date(watch("startTime")), "EEEE", { locale: es }) : "día seleccionado"}.
+                  <p className="text-xs text-muted-foreground">
+                    Se programarán{" "}
+                    <span className="font-mono font-semibold text-foreground">{previewCount}</span>{" "}
+                    sesiones en total.
                   </p>
                 </div>
               </div>
