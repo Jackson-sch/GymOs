@@ -5,12 +5,29 @@ import { revalidatePath } from "next/cache";
 import { serialize } from "@/lib/utils";
 import { sendEmailWithLog } from "@/lib/email";
 import { WelcomeEmail } from "@/components/emails/WelcomeEmail";
-import { format } from "date-fns";
+import { addDays, differenceInCalendarDays, format } from "date-fns";
 import { es } from "date-fns/locale";
 import { getConfig } from "@/lib/config";
 import React from "react";
-import { verifySession } from "@/lib/security";
+import { requireTenant, tenantWhere } from "@/lib/security";
 import { createAuditLog } from "@/lib/audit";
+import { nextInvoiceNumber } from "@/lib/invoice-sequence";
+import type { PaymentMethod } from "@prisma/client";
+
+const VALID_METHODS: ReadonlySet<string> = new Set([
+  "CASH",
+  "CARD",
+  "TRANSFER",
+  "YAPE",
+  "PLIN",
+  "CULQI",
+  "MERCADOPAGO",
+]);
+
+function toPaymentMethod(raw: string): PaymentMethod {
+  const upper = raw.trim().toUpperCase();
+  return (VALID_METHODS.has(upper) ? upper : "CASH") as PaymentMethod;
+}
 
 export async function renewMembershipAction(data: {
   memberId: string;
@@ -19,17 +36,28 @@ export async function renewMembershipAction(data: {
   notes?: string;
 }) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "RECEPTIONIST"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "RECEPTIONIST"]);
+    const orgFilter = tenantWhere(tenant);
 
     const membership = await prisma.$transaction(async (tx) => {
+      const member = await tx.member.findFirst({
+        where: { id: data.memberId, ...orgFilter },
+        select: { id: true, organizationId: true, branchId: true },
+      });
+      if (!member) {
+        throw new Error("Socio no encontrado en tu organización");
+      }
+
       // 1. Get the plan to calculate dates
-      const plan = await tx.plan.findUnique({
-        where: { id: data.planId },
+      const plan = await tx.plan.findFirst({
+        where: { id: data.planId, ...orgFilter },
       });
 
       if (!plan) {
         throw new Error("Plan no encontrado");
       }
+
+      const orgId = member.organizationId ?? tenant.organizationId ?? null;
 
       // 2. Check for active membership to handle early renewals gracefully
       const activeMembership = await tx.membership.findFirst({
@@ -70,6 +98,7 @@ export async function renewMembershipAction(data: {
           endDate,
           status: "ACTIVE",
           price: plan.price,
+          remainingSessions: plan.totalSessions ?? null,
           notes: data.notes || null,
         },
         include: {
@@ -80,29 +109,22 @@ export async function renewMembershipAction(data: {
 
       // 4. Register payment if method is provided
       if (data.paymentMethod) {
-        // Generate invoice number
-        const lastPayment = await tx.payment.findFirst({
-          where: { invoiceNumber: { startsWith: "F001-" } },
-          orderBy: { createdAt: "desc" },
-          select: { invoiceNumber: true }
-        });
-
-        let nextNumber = 1;
-        if (lastPayment?.invoiceNumber) {
-          const lastNumStr = lastPayment.invoiceNumber.split("-")[1];
-          nextNumber = parseInt(lastNumStr) + 1;
-        }
-        const invoiceNumber = `F001-${nextNumber.toString().padStart(4, "0")}`;
+        const invoiceNumber = await nextInvoiceNumber(tx, orgId);
 
         await tx.payment.create({
           data: {
             memberId: data.memberId,
             membershipId: newMembership.id,
             amount: plan.price,
-            method: data.paymentMethod as any,
+            amountDue: plan.price,
+            balanceRemaining: 0,
+            method: toPaymentMethod(data.paymentMethod),
             status: "COMPLETED",
             invoiceNumber,
             paidAt: new Date(),
+            createdById: tenant.user.id,
+            organizationId: orgId,
+            branchId: member.branchId ?? tenant.branchId ?? null,
           },
         });
       }
@@ -161,9 +183,158 @@ export async function renewMembershipAction(data: {
     revalidatePath("/payments");
 
     return { success: true, data: serialize(membership) };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error renewing membership:", error);
-    return { success: false, error: error.message || "Error al renovar la membresía" };
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Error al renovar la membresía",
+    };
+  }
+}
+
+export async function freezeMembershipAction(membershipId: string, reason?: string) {
+  try {
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "RECEPTIONIST"]);
+    const orgFilter = tenantWhere(tenant);
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const membership = await tx.membership.findFirst({
+        where: { id: membershipId, member: orgFilter },
+        include: { plan: true },
+      });
+
+      if (!membership) {
+        throw new Error("Membresía no encontrada en tu organización");
+      }
+      if (membership.status !== "ACTIVE") {
+        throw new Error("Solo se pueden congelar membresías activas");
+      }
+      if (membership.plan.maxFreezeDays <= 0) {
+        throw new Error("Este plan no permite congelamiento");
+      }
+      if (membership.frozenDays >= membership.plan.maxFreezeDays) {
+        throw new Error(
+          `El socio ya agotó sus ${membership.plan.maxFreezeDays} días de congelamiento`
+        );
+      }
+
+      const now = new Date();
+      const result = await tx.membership.update({
+        where: { id: membership.id },
+        data: { status: "FROZEN", frozenAt: now },
+      });
+
+      await tx.membershipFreeze.create({
+        data: {
+          membershipId: membership.id,
+          startDate: now,
+          reason: reason?.trim() || null,
+          createdById: tenant.user.id,
+        },
+      });
+
+      return result;
+    });
+
+    await createAuditLog({
+      action: "MEMBERSHIP_FREEZE",
+      entity: "Membership",
+      entityId: updated.id,
+      newData: { reason: reason?.trim() || null, frozenAt: updated.frozenAt },
+    });
+
+    revalidatePath("/members");
+    revalidatePath(`/members/${updated.memberId}`);
+    revalidatePath("/memberships");
+
+    return { success: true, data: serialize(updated) };
+  } catch (error) {
+    console.error("[freezeMembershipAction] Error:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Error al congelar la membresía",
+    };
+  }
+}
+
+export async function unfreezeMembershipAction(membershipId: string) {
+  try {
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "RECEPTIONIST"]);
+    const orgFilter = tenantWhere(tenant);
+
+    const txResult = await prisma.$transaction(async (tx) => {
+      const membership = await tx.membership.findFirst({
+        where: { id: membershipId, member: orgFilter },
+        include: { plan: true },
+      });
+
+      if (!membership) {
+        throw new Error("Membresía no encontrada en tu organización");
+      }
+      if (membership.status !== "FROZEN") {
+        throw new Error("La membresía no se encuentra congelada");
+      }
+
+      const now = new Date();
+      const openFreeze = await tx.membershipFreeze.findFirst({
+        where: { membershipId: membership.id, endDate: null },
+        orderBy: { startDate: "desc" },
+      });
+
+      const freezeStart = openFreeze?.startDate ?? membership.frozenAt ?? now;
+      const elapsedDays = Math.max(1, differenceInCalendarDays(now, freezeStart));
+      const remainingAllowed = Math.max(
+        0,
+        membership.plan.maxFreezeDays - membership.frozenDays
+      );
+      const daysGranted = Math.min(elapsedDays, remainingAllowed);
+
+      const newEndDate = addDays(membership.endDate, daysGranted);
+      const updated = await tx.membership.update({
+        where: { id: membership.id },
+        data: {
+          status: "ACTIVE",
+          frozenAt: null,
+          frozenDays: membership.frozenDays + daysGranted,
+          endDate: newEndDate,
+        },
+      });
+
+      if (openFreeze) {
+        await tx.membershipFreeze.update({
+          where: { id: openFreeze.id },
+          data: { endDate: now, daysUsed: daysGranted },
+        });
+      }
+
+      return { updated, daysGranted };
+    });
+
+    await createAuditLog({
+      action: "MEMBERSHIP_UNFREEZE",
+      entity: "Membership",
+      entityId: txResult.updated.id,
+      newData: {
+        daysGranted: txResult.daysGranted,
+        newEndDate: txResult.updated.endDate,
+      },
+    });
+
+    revalidatePath("/members");
+    revalidatePath(`/members/${txResult.updated.memberId}`);
+    revalidatePath("/memberships");
+
+    return {
+      success: true,
+      data: serialize(txResult.updated),
+      daysGranted: txResult.daysGranted,
+    };
+  } catch (error) {
+    console.error("[unfreezeMembershipAction] Error:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Error al reactivar la membresía",
+    };
   }
 }
 

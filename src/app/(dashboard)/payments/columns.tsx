@@ -1,48 +1,91 @@
 "use client";
 
 import { ColumnDef } from "@tanstack/react-table";
+import {
+  Banknote,
+  Building2,
+  CreditCard,
+  Download,
+  FileCheck2,
+  FileText,
+  Receipt,
+  RotateCcw,
+  Smartphone,
+  Wallet,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { StatusBadge } from "@/components/app/StatusBadge";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Download, FileText, Receipt, CreditCard, Smartphone, Banknote, Building2 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/formats";
 
-const getMethodBadge = (method: string) => {
+type MethodVariant = "info" | "warning" | "success" | "secondary";
+
+const getMethodBadge = (
+  method: string
+): {
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  variant: MethodVariant;
+} => {
   const m = (method || "").toUpperCase();
-  if (m === "YAPE" || m === "PLIN" || m.includes("YAPE") || m.includes("PLIN") || m.includes("DIGITAL")) {
+  if (
+    m === "YAPE" ||
+    m === "PLIN" ||
+    m.includes("YAPE") ||
+    m.includes("PLIN") ||
+    m.includes("DIGITAL")
+  ) {
     return {
-      label: m === "YAPE" || m === "PLIN" ? m : "YAPE / PLIN",
+      label: m === "YAPE" || m === "PLIN" ? m : "Yape / Plin",
       icon: Smartphone,
-      className: "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/30",
+      variant: "secondary",
     };
   }
-  if (m === "CARD" || m.includes("CARD") || m.includes("TARJETA") || m.includes("POS")) {
+  if (
+    m === "CARD" ||
+    m.includes("CARD") ||
+    m.includes("TARJETA") ||
+    m.includes("POS") ||
+    m === "CULQI" ||
+    m === "MERCADOPAGO"
+  ) {
     return {
-      label: "TARJETA POS",
+      label: m === "CULQI" || m === "MERCADOPAGO" ? m : "Tarjeta POS",
       icon: CreditCard,
-      className: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30",
+      variant: "info",
     };
   }
   if (m === "TRANSFER" || m.includes("TRANSFER") || m.includes("BANK")) {
     return {
-      label: "TRANSFERENCIA",
+      label: "Transferencia",
       icon: Building2,
-      className: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30",
+      variant: "warning",
     };
   }
   return {
-    label: "EFECTIVO",
+    label: "Efectivo",
     icon: Banknote,
-    className: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
+    variant: "success",
   };
 };
 
-export const getColumns = (defaultReceiptFormat: string = "A4"): ColumnDef<any>[] => [
+export interface PaymentColumnHandlers {
+  onSettleDebt?: (payment: any) => void;
+  onRefund?: (payment: any) => void;
+  onEmitSunat?: (payment: any) => void;
+}
+
+export const getColumns = (
+  defaultReceiptFormat = "A4",
+  handlers?: PaymentColumnHandlers
+): ColumnDef<any>[] => [
   {
     accessorKey: "member.fullName",
     header: "Socio",
@@ -50,21 +93,21 @@ export const getColumns = (defaultReceiptFormat: string = "A4"): ColumnDef<any>[
     cell: ({ row }) => {
       const memberName = row.original.member?.fullName || "Cliente General";
       const initials = memberName.substring(0, 2).toUpperCase();
-      const planName = row.original.membership?.plan?.name || "Cobro General";
+      const planName = row.original.membership?.plan?.name || "Cobro general";
 
       return (
-        <div className="flex items-center gap-3 min-w-45">
-          <div className="size-9 rounded-full bg-primary/15 border border-primary/25 flex items-center justify-center text-primary font-serif font-bold text-xs shrink-0">
+        <div className="flex items-center gap-3 min-w-44">
+          <div className="size-9 rounded-lg bg-surface-2 border border-border flex items-center justify-center text-primary font-semibold text-xs shrink-0">
             {initials}
           </div>
           <div className="min-w-0">
             <p
               title={memberName}
-              className="text-sm font-semibold text-foreground truncate max-w-50"
+              className="text-sm font-medium text-foreground truncate max-w-48"
             >
               {memberName}
             </p>
-            <p className="text-[10px] text-muted-foreground font-mono truncate max-w-50">
+            <p className="text-xs text-muted-foreground truncate max-w-48">
               {planName}
             </p>
           </div>
@@ -74,20 +117,47 @@ export const getColumns = (defaultReceiptFormat: string = "A4"): ColumnDef<any>[
   },
   {
     accessorKey: "invoiceNumber",
-    header: "N°",
-    cell: ({ row }) => (
-      <span className="font-mono text-xs font-semibold text-primary/90 whitespace-nowrap">
-        {row.original.invoiceNumber || `F001-${row.original.id.substring(0, 4)}`}
-      </span>
-    ),
+    header: "Comprobante",
+    cell: ({ row }) => {
+      const sunatDoc = row.original.electronicDocs?.[0];
+      return (
+        <div className="space-y-0.5">
+          <span className="font-mono text-xs font-medium text-foreground tabular-nums whitespace-nowrap block">
+            {row.original.invoiceNumber || `F001-${row.original.id.substring(0, 4)}`}
+          </span>
+          {sunatDoc && (
+            <Badge variant="info" className="font-mono text-xs">
+              CPE {sunatDoc.fullNumber}
+            </Badge>
+          )}
+        </div>
+      );
+    },
   },
   {
     accessorKey: "amount",
     header: "Monto",
+    cell: ({ row }) => {
+      const balance = Number(row.original.balanceRemaining || 0);
+      return (
+        <div className="space-y-0.5">
+          <span className="text-sm font-mono font-semibold text-foreground whitespace-nowrap tabular-nums block">
+            {formatCurrency(row.original.amount)}
+          </span>
+          {balance > 0 && (
+            <span className="text-xs font-mono text-warning whitespace-nowrap tabular-nums block">
+              Saldo: {formatCurrency(balance)}
+            </span>
+          )}
+        </div>
+      );
+    },
+  },
+  {
+    accessorKey: "status",
+    header: "Estado",
     cell: ({ row }) => (
-      <span className="text-sm font-serif font-bold text-foreground whitespace-nowrap tabular-nums">
-        {formatCurrency(row.original.amount)}
-      </span>
+      <StatusBadge status={row.original.status || "COMPLETED"} />
     ),
   },
   {
@@ -97,10 +167,7 @@ export const getColumns = (defaultReceiptFormat: string = "A4"): ColumnDef<any>[
       const badgeInfo = getMethodBadge(row.original.method);
       const Icon = badgeInfo.icon;
       return (
-        <Badge
-          variant="outline"
-          className={`text-[9px] font-bold uppercase tracking-wider px-2.5 py-1 gap-1.5 whitespace-nowrap ${badgeInfo.className}`}
-        >
+        <Badge variant={badgeInfo.variant} className="whitespace-nowrap">
           <Icon className="size-3 shrink-0" />
           {badgeInfo.label}
         </Badge>
@@ -111,7 +178,7 @@ export const getColumns = (defaultReceiptFormat: string = "A4"): ColumnDef<any>[
     accessorKey: "createdAt",
     header: "Fecha",
     cell: ({ row }) => (
-      <span className="text-xs font-mono text-muted-foreground whitespace-nowrap">
+      <span className="text-xs font-mono text-muted-foreground tabular-nums whitespace-nowrap">
         {formatDate(row.original.createdAt, "d MMM, HH:mm")}
       </span>
     ),
@@ -126,48 +193,80 @@ export const getColumns = (defaultReceiptFormat: string = "A4"): ColumnDef<any>[
             <Button
               variant="outline"
               size="sm"
-              className="h-8 rounded-xl border-border bg-muted/50 hover:bg-muted text-[10px] uppercase font-bold tracking-wider gap-1.5"
+              className="h-8 rounded-lg text-xs font-medium gap-1.5"
             >
-              <Download className="size-3.5 text-primary" />
+              <Download className="size-3.5 text-muted-foreground" />
               Recibo
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="end"
-            className="w-56 p-2 rounded-2xl border-border bg-popover/95 backdrop-blur-2xl shadow-2xl space-y-1"
+            className="w-56 p-1.5 rounded-lg border border-border bg-popover space-y-0.5"
           >
             <DropdownMenuItem
               onClick={() =>
                 window.open(`/api/payments/${row.original.id}/receipt?format=a4`, "_blank")
               }
-              className="flex items-center justify-between gap-2 rounded-xl cursor-pointer focus:bg-primary/20 focus:text-primary transition-colors p-2.5 text-xs font-semibold"
+              className="flex items-center justify-between gap-2 rounded-md cursor-pointer p-2 text-xs font-medium"
             >
               <div className="flex items-center gap-2">
-                <FileText className="size-4 text-primary" />
+                <FileText className="size-3.5 text-muted-foreground" />
                 <span>Recibo A4 (PDF)</span>
               </div>
               {defaultReceiptFormat === "A4" && (
-                <Badge variant="outline" className="text-[8px] border-primary/30 text-primary uppercase font-bold bg-primary/10 px-1.5">
-                  Default
-                </Badge>
+                <Badge variant="neutral">Default</Badge>
               )}
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() =>
                 window.open(`/api/payments/${row.original.id}/receipt?format=ticket`, "_blank")
               }
-              className="flex items-center justify-between gap-2 rounded-xl cursor-pointer focus:bg-primary/20 focus:text-primary transition-colors p-2.5 text-xs font-semibold"
+              className="flex items-center justify-between gap-2 rounded-md cursor-pointer p-2 text-xs font-medium"
             >
               <div className="flex items-center gap-2">
-                <Receipt className="size-4 text-emerald-400" />
-                <span>Ticket Tiempos (80mm)</span>
+                <Receipt className="size-3.5 text-muted-foreground" />
+                <span>Ticket térmico (80mm)</span>
               </div>
               {defaultReceiptFormat === "TICKET" && (
-                <Badge variant="outline" className="text-[8px] border-primary/30 text-primary uppercase font-bold bg-primary/10 px-1.5">
-                  Default
-                </Badge>
+                <Badge variant="neutral">Default</Badge>
               )}
             </DropdownMenuItem>
+            {((row.original.status === "PARTIAL" &&
+              Number(row.original.balanceRemaining || 0) > 0 &&
+              handlers?.onSettleDebt) ||
+              (row.original.status !== "REFUNDED" &&
+                (handlers?.onRefund || handlers?.onEmitSunat))) && (
+              <DropdownMenuSeparator />
+            )}
+            {row.original.status !== "REFUNDED" && handlers?.onEmitSunat && (
+              <DropdownMenuItem
+                onClick={() => handlers.onEmitSunat?.(row.original)}
+                className="flex items-center gap-2 rounded-md cursor-pointer p-2 text-xs font-medium text-primary"
+              >
+                <FileCheck2 className="size-3.5 shrink-0" />
+                <span>Emitir Boleta/Factura (SUNAT)</span>
+              </DropdownMenuItem>
+            )}
+            {row.original.status === "PARTIAL" &&
+              Number(row.original.balanceRemaining || 0) > 0 &&
+              handlers?.onSettleDebt && (
+                <DropdownMenuItem
+                  onClick={() => handlers.onSettleDebt?.(row.original)}
+                  className="flex items-center gap-2 rounded-md cursor-pointer p-2 text-xs font-medium text-warning"
+                >
+                  <Wallet className="size-3.5 shrink-0" />
+                  <span>Saldar deuda</span>
+                </DropdownMenuItem>
+              )}
+            {row.original.status !== "REFUNDED" && handlers?.onRefund && (
+              <DropdownMenuItem
+                onClick={() => handlers.onRefund?.(row.original)}
+                className="flex items-center gap-2 rounded-md cursor-pointer p-2 text-xs font-medium text-destructive"
+              >
+                <RotateCcw className="size-3.5 shrink-0" />
+                <span>Reembolsar</span>
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

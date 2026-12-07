@@ -115,55 +115,55 @@ export function TrainerForm({ trainer, onSuccess, onCancel }: TrainerFormProps) 
             name="fullName"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] uppercase tracking-widest text-muted-foreground ml-1">Nombre completo</FormLabel>
+                <FormLabel className="text-xs font-medium text-muted-foreground">Nombre completo</FormLabel>
                 <FormControl>
-                  <Input placeholder="Juan Pérez" className="h-12 rounded-xl bg-white/5 border-white/10" {...field} />
+                  <Input placeholder="Juan Pérez" className="h-10 rounded-lg bg-background border-border" {...field} />
                 </FormControl>
-                <FormMessage className="text-[10px] font-bold uppercase" />
+                <FormMessage className="text-xs font-medium" />
               </FormItem>
             )}
           />
-          
+
           <FormField
             control={form.control}
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] uppercase tracking-widest text-muted-foreground ml-1">Email</FormLabel>
+                <FormLabel className="text-xs font-medium text-muted-foreground">Email</FormLabel>
                 <FormControl>
-                  <Input type="email" placeholder="juan@email.com" className="h-12 rounded-xl bg-white/5 border-white/10" {...field} />
+                  <Input type="email" placeholder="juan@email.com" className="h-10 rounded-lg bg-background border-border" {...field} />
                 </FormControl>
-                <FormMessage className="text-[10px] font-bold uppercase" />
+                <FormMessage className="text-xs font-medium" />
               </FormItem>
             )}
           />
         </div>
-        
+
         <div className="grid gap-4 md:grid-cols-2">
           <FormField
             control={form.control}
             name="dni"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] uppercase tracking-widest text-muted-foreground ml-1">DNI / Documento</FormLabel>
+                <FormLabel className="text-xs font-medium text-muted-foreground">DNI / Documento</FormLabel>
                 <FormControl>
-                  <Input placeholder="12345678" className="h-12 rounded-xl bg-white/5 border-white/10" {...field} />
+                  <Input placeholder="12345678" className="h-10 rounded-lg bg-background border-border font-mono" {...field} />
                 </FormControl>
-                <FormMessage className="text-[10px] font-bold uppercase" />
+                <FormMessage className="text-xs font-medium" />
               </FormItem>
             )}
           />
-          
+
           <FormField
             control={form.control}
             name="phone"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] uppercase tracking-widest text-muted-foreground ml-1">Teléfono</FormLabel>
+                <FormLabel className="text-xs font-medium text-muted-foreground">Teléfono</FormLabel>
                 <FormControl>
-                  <Input placeholder="+51 999 999 999" className="h-12 rounded-xl bg-white/5 border-white/10" {...field} />
+                  <Input placeholder="+51 999 999 999" className="h-10 rounded-lg bg-background border-border" {...field} />
                 </FormControl>
-                <FormMessage className="text-[10px] font-bold uppercase" />
+                <FormMessage className="text-xs font-medium" />
               </FormItem>
             )}
           />
@@ -175,20 +175,20 @@ export function TrainerForm({ trainer, onSuccess, onCancel }: TrainerFormProps) 
             name="commissionPct"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] uppercase tracking-widest text-muted-foreground ml-1">Comisión (%)</FormLabel>
+                <FormLabel className="text-xs font-medium text-muted-foreground">Comisión (%)</FormLabel>
                 <FormControl>
-                  <InputGroup className="bg-white/5 border-white/10 h-11 rounded-xl">
+                  <InputGroup className="bg-background border-border h-10 rounded-lg">
                     <InputGroupInput
                       type="number"
                       step="0.1"
-                      className="font-mono font-bold"
+                      className="font-mono font-semibold"
                       {...field}
                       onChange={(e) => field.onChange(parseFloat(e.target.value))}
                     />
-                    <InputGroupAddon align="inline-end" className="font-bold text-primary">%</InputGroupAddon>
+                    <InputGroupAddon align="inline-end" className="font-semibold text-primary">%</InputGroupAddon>
                   </InputGroup>
                 </FormControl>
-                <FormMessage className="text-[10px] font-bold uppercase" />
+                <FormMessage className="text-xs font-medium" />
               </FormItem>
             )}
           />
@@ -198,20 +198,20 @@ export function TrainerForm({ trainer, onSuccess, onCancel }: TrainerFormProps) 
             name="baseSalary"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] uppercase tracking-widest text-muted-foreground ml-1">Sueldo Base</FormLabel>
+                <FormLabel className="text-xs font-medium text-muted-foreground">Sueldo Base</FormLabel>
                 <FormControl>
-                  <InputGroup className="bg-white/5 border-white/10 h-11 rounded-xl">
-                    <InputGroupAddon align="inline-start" className="font-bold text-primary">S/.</InputGroupAddon>
+                  <InputGroup className="bg-background border-border h-10 rounded-lg">
+                    <InputGroupAddon align="inline-start" className="font-semibold text-primary">S/.</InputGroupAddon>
                     <InputGroupInput
                       type="number"
                       step="0.01"
-                      className="font-mono font-bold"
+                      className="font-mono font-semibold"
                       {...field}
                       onChange={(e) => field.onChange(parseFloat(e.target.value))}
                     />
                   </InputGroup>
                 </FormControl>
-                <FormMessage className="text-[10px] font-bold uppercase" />
+                <FormMessage className="text-xs font-medium" />
               </FormItem>
             )}
           />
@@ -221,40 +221,40 @@ export function TrainerForm({ trainer, onSuccess, onCancel }: TrainerFormProps) 
             name="perClassRate"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] uppercase tracking-widest text-muted-foreground ml-1">Por Clase</FormLabel>
+                <FormLabel className="text-xs font-medium text-muted-foreground">Por Clase</FormLabel>
                 <FormControl>
-                  <InputGroup className="bg-white/5 border-white/10 h-11 rounded-xl">
-                    <InputGroupAddon align="inline-start" className="font-bold text-primary">S/.</InputGroupAddon>
+                  <InputGroup className="bg-background border-border h-10 rounded-lg">
+                    <InputGroupAddon align="inline-start" className="font-semibold text-primary">S/.</InputGroupAddon>
                     <InputGroupInput
                       type="number"
                       step="0.01"
-                      className="font-mono font-bold"
+                      className="font-mono font-semibold"
                       {...field}
                       onChange={(e) => field.onChange(parseFloat(e.target.value))}
                     />
                   </InputGroup>
                 </FormControl>
-                <FormMessage className="text-[10px] font-bold uppercase" />
+                <FormMessage className="text-xs font-medium" />
               </FormItem>
             )}
           />
         </div>
-        
+
         <FormField
           control={form.control}
           name="specialties"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-[10px] uppercase tracking-widest text-muted-foreground ml-1">Especialidades</FormLabel>
+              <FormLabel className="text-xs font-medium text-muted-foreground">Especialidades</FormLabel>
               <FormControl>
-                <Input placeholder="Musculación, Spinning, Yoga" className="h-12 rounded-xl bg-white/5 border-white/10" {...field} />
+                <Input placeholder="Musculación, Spinning, Yoga" className="h-10 rounded-lg bg-background border-border" {...field} />
               </FormControl>
-              <FormDescription className="text-[9px] uppercase tracking-widest opacity-50 ml-1">Separadas por coma</FormDescription>
-              <FormMessage className="text-[10px] font-bold uppercase" />
+              <FormDescription className="text-xs text-muted-foreground">Separadas por coma</FormDescription>
+              <FormMessage className="text-xs font-medium" />
             </FormItem>
           )}
         />
-        
+
         <FormField
           control={form.control}
           name="bio"
@@ -262,7 +262,7 @@ export function TrainerForm({ trainer, onSuccess, onCancel }: TrainerFormProps) 
             <FormItem>
               <FormLabel>Biografía</FormLabel>
               <FormControl>
-                <Textarea placeholder="Breve descripción..." rows={2} className="bg-white/5 border-white/10 resize-none" {...field} />
+                <Textarea placeholder="Breve descripción..." rows={2} className="bg-background border-border resize-none" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -275,8 +275,8 @@ export function TrainerForm({ trainer, onSuccess, onCancel }: TrainerFormProps) 
           render={({ field }) => (
             <FormItem className="flex flex-row items-center space-x-2 pt-2 space-y-0">
               <FormControl>
-                <Checkbox 
-                  checked={field.value} 
+                <Checkbox
+                  checked={field.value}
                   onCheckedChange={field.onChange}
                 />
               </FormControl>
@@ -286,29 +286,31 @@ export function TrainerForm({ trainer, onSuccess, onCancel }: TrainerFormProps) 
             </FormItem>
           )}
         />
-        
+
         {form.formState.errors.root && (
-          <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20">
-            <p className="text-xs text-red-400 text-center font-medium">{form.formState.errors.root.message}</p>
+          <div className="p-3 rounded-lg bg-danger-subtle border border-danger/30">
+            <p className="text-xs text-danger text-center font-medium">{form.formState.errors.root.message}</p>
           </div>
         )}
-        
-        <div className="flex gap-3 justify-end pt-6 border-t border-white/5">
+
+        <div className="flex gap-2.5 justify-end pt-4 border-t border-border">
           {onCancel && (
-            <Button 
-              type="button" 
-              variant="ghost" 
-              onClick={onCancel} 
-              className="h-12 rounded-xl font-bold uppercase tracking-widest text-xs gap-2"
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onCancel}
+              className="gap-1.5"
             >
               <X className="w-4 h-4" />
               Cancelar
             </Button>
           )}
-          <Button 
-            type="submit" 
-            disabled={isLoading} 
-            className="bg-primary hover:bg-primary/90 text-primary-foreground min-w-[160px] h-12 rounded-xl font-bold uppercase tracking-widest text-xs gap-2"
+          <Button
+            type="submit"
+            size="sm"
+            disabled={isLoading}
+            className="min-w-[160px] gap-1.5"
           >
             {isLoading ? (
               <Loader2 className="w-4 h-4 animate-spin" />

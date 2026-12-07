@@ -46,7 +46,7 @@ export function StackedAreaChart({
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
-  if (!data) return <div className="h-[200px] flex items-center justify-center animate-pulse bg-white/5 rounded-lg" />;
+  if (!data) return <div className="h-[200px] flex items-center justify-center animate-pulse bg-surface-2 rounded-lg" />;
 
   const width = 600;
   // const height = 300; // Removed local fixed height
@@ -104,8 +104,8 @@ export function StackedAreaChart({
           {/* Grid lines */}
           {yScale.ticks(5).map((t) => (
             <g key={t} transform={`translate(0, ${yScale(t)})`}>
-              <line x2={innerWidth} stroke="white" strokeOpacity="0.05" strokeDasharray="4 4" />
-              <text x="-10" dy="0.32em" textAnchor="end" className="fill-muted-foreground text-[10px] font-medium">
+              <line x2={innerWidth} stroke="var(--border)" strokeOpacity="0.6" strokeDasharray="4 4" />
+              <text x="-10" dy="0.32em" textAnchor="end" className="fill-muted-foreground text-xs font-mono font-medium">
                 {t}
               </text>
             </g>
@@ -114,19 +114,18 @@ export function StackedAreaChart({
           {/* Area layer */}
           <path
             d={areaGenerator(data)!}
-            fill="url(#area-gradient)"
+            fill="var(--primary)"
+            fillOpacity="0.12"
             className="transition-colors duration-700"
           />
 
-          {/* Line layer with glow */}
+          {/* Line layer */}
           <path
             d={lineGenerator(data)!}
             fill="none"
-            stroke="var(--color-primary)"
-            strokeWidth="3"
+            stroke="var(--primary)"
+            strokeWidth="2.5"
             strokeLinecap="round"
-            filter="url(#glow)"
-            className="opacity-80"
           />
 
           {/* Interactive Points */}
@@ -138,14 +137,14 @@ export function StackedAreaChart({
                     cx={xScale(d.name)}
                     cy={yScale(d.value)}
                     r="4"
-                    fill="var(--color-primary)"
-                    className="stroke-background stroke-2 cursor-pointer hover:r-6 transition-transform duration-300"
+                    fill="var(--primary)"
+                    className="stroke-background stroke-2 cursor-pointer"
                   />
                 </TooltipTrigger>
-                <TooltipContent className="bg-secondary/90 backdrop-blur-md border-white/10 text-foreground font-medium z-50">
-                  <div className="flex flex-col gap-1">
-                    <span className="text-[10px] uppercase tracking-widest text-muted-foreground">{d.name}</span>
-                    <span className="text-sm font-serif">{tooltipLabel} {d.value.toLocaleString()}</span>
+                <TooltipContent className="bg-popover border-border text-popover-foreground font-medium z-50">
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-xs text-muted-foreground">{d.name}</span>
+                    <span className="text-sm font-semibold font-mono tabular-nums">{tooltipLabel} {d.value.toLocaleString()}</span>
                   </div>
                 </TooltipContent>
               </Tooltip>
@@ -159,7 +158,7 @@ export function StackedAreaChart({
               x={xScale(d.name)}
               y={innerHeight + 25}
               textAnchor="middle"
-              className="fill-muted-foreground text-[9px] font-semibold uppercase tracking-widest"
+              className="fill-muted-foreground text-xs font-medium"
             >
               {d.name}
             </text>

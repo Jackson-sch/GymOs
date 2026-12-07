@@ -1,10 +1,23 @@
-# GymOS — Plan de Implementación del Sistema de Gestión para Gimnasio
+# GymOS v2 — Plan de Implementación y Estado Actual
 
-> Stack: Next.js 16 · Prisma 7 · PostgreSQL · Bun · shadcn/ui · Tailwind CSS 4 · Nuqs · Twilio · Resend · React Email · Rosen Charts · pdfx · NextAuth v5 · Zod · Zustand · date-fns · uploadthing
+> Stack v2: Next.js 16 (App Router + Turbopack) · Prisma 7 · Supabase (Auth, PostgreSQL + RLS, Storage) · Bun · shadcn/ui · Tailwind CSS v4 · Zod · Resend · Twilio · Vitest
 
 ---
 
-## Índice
+## Estado de Fases v2 (Completadas)
+
+| Fase | Alcance Ejecutado | Estado |
+|---|---|---|
+| **F0** | Migración a Supabase Auth + PostgreSQL + Storage, `proxy.ts`, aislamiento multi-tenant (`requireTenant`, `tenantWhere`) y RLS deny-by-default en `public.*` | Completada |
+| **F1** | Sistema de diseño **Clean Ops**, tokens semánticos, primitivas `src/components/app/*` y guardrail `bun run design:check:strict` | Completada |
+| **F2** | Migración visual completa de todo el dashboard, portal, auth y componentes compartidos a Clean Ops (`0` violaciones) | Completada |
+| **F3** | Facturación atómica (`InvoiceSequence`), pagos parciales/reembolsos, `CashClose`, congelamiento (`MembershipFreeze`), packs por sesiones, control de acceso (`evaluateAccessRules`), auto check-out, recurrencia y lista de espera en clases, `NotificationLog` con reintentos, API Keys/Webhooks reales, `MaintenanceLog` y `/api/cron/[job]` con lock | Completada |
+| **F4** | CRM/Prospectos (`/leads`), POS & Stock (`/pos` integrado a caja), Analítica SaaS (`/reports`: MRR, Churn, LTV, P&L, cohortes, sedes), Campañas Masivas (`/campaigns`), Portal del Socio v2 (`/portal/payments`, PWA) y Facturación Electrónica SUNAT OSE/PSE | Completada |
+| **F5** | Observabilidad estructurada (`logger.ts`, `/api/health` con estado de proveedores), reducción de `any` en `src/lib/*`, suite de flujos críticos y sincronización documental (`docs/ARCHITECTURE.md`, `docs/DESIGN_SYSTEM.md`) | Completada |
+
+---
+
+## Índice Original de Referencia (Histórico)
 
 1. [Stack tecnológico](#1-stack-tecnológico)
 2. [Estructura del proyecto](#2-estructura-del-proyecto)

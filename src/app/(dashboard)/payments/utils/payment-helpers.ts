@@ -29,6 +29,7 @@ export function computeFinancialMetrics(payments: any[]) {
   const methodTotals: Record<string, number> = {};
 
   payments.forEach((p) => {
+    if (p.status === "REFUNDED" || p.status === "FAILED") return;
     const amount = Number(p.amount || 0);
     const paidDate = new Date(p.createdAt);
 
@@ -117,6 +118,7 @@ export function summarizeByChannel(filteredPayments: any[]) {
   let grandTotal = 0;
 
   filteredPayments.forEach((p) => {
+    if (p.status === "REFUNDED" || p.status === "FAILED") return;
     const amount = Number(p.amount || 0);
     const key = normalizeMethodKey(p.method);
     totals[key].amount += amount;

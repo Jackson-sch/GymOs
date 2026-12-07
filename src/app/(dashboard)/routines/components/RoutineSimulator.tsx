@@ -13,13 +13,10 @@ import {
   Timer,
   Play,
   Pause,
-  RotateCcw,
-  Video,
 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
@@ -57,7 +54,6 @@ export function RoutineSimulator({
   const currentExercise = exercises[currentIndex];
   const progress = exercises.length > 0 ? ((currentIndex + 1) / exercises.length) * 100 : 0;
 
-  // Timer Effect
   useEffect(() => {
     let interval: any = null;
     if (isRestActive && restTime !== null && restTime > 0) {
@@ -72,7 +68,6 @@ export function RoutineSimulator({
 
   if (!currentExercise) return null;
 
-  // Extract properties safely regardless of data structure
   const ex = currentExercise.exercise || currentExercise;
   const exerciseName = ex.name || "Ejercicio";
   const muscleGroup = ex.muscleGroup || "General";
@@ -110,17 +105,17 @@ export function RoutineSimulator({
         showCloseButton={false}
         className="max-w-[95vw] sm:max-w-4xl p-0! overflow-hidden bg-transparent! border-none! shadow-none! ring-0! focus-visible:outline-none"
       >
-        <div className="relative w-full h-[85vh] max-h-[820px] min-h-[580px] flex flex-col bg-background/95 dark:bg-zinc-950/95 backdrop-blur-3xl rounded-[28px] md:rounded-[36px] border border-border/80 dark:border-white/10 overflow-hidden shadow-2xl">
+        <div className="relative w-full h-[85vh] max-h-[820px] min-h-[560px] flex flex-col bg-popover rounded-2xl border border-border overflow-hidden shadow-md">
           {/* Header */}
-          <div className="px-6 py-5 flex items-center justify-between border-b border-border/60 bg-muted/30 dark:bg-white/[0.02] shrink-0">
-            <div className="space-y-1">
+          <div className="px-6 py-4 flex items-center justify-between border-b border-border bg-surface shrink-0">
+            <div className="space-y-0.5 min-w-0">
               <div className="flex items-center gap-2 text-primary">
-                <Activity className="size-4 animate-pulse" />
-                <span className="text-[10px] uppercase font-black tracking-[0.25em]">
+                <Activity className="size-4" />
+                <span className="text-xs font-semibold uppercase tracking-wider">
                   Simulador de Entrenamiento
                 </span>
               </div>
-              <DialogTitle className="text-xl md:text-2xl font-serif text-foreground leading-tight">
+              <DialogTitle className="text-lg md:text-xl font-semibold text-foreground leading-tight truncate">
                 {planName}
               </DialogTitle>
               <DialogDescription className="sr-only">
@@ -128,66 +123,63 @@ export function RoutineSimulator({
               </DialogDescription>
             </div>
 
-            <div className="flex items-center gap-3">
-              {/* Rest Timer Widget */}
+            <div className="flex items-center gap-2.5 shrink-0">
               {restTime !== null && (
                 <div
                   className={cn(
-                    "flex items-center gap-2 px-3 py-1.5 rounded-2xl border font-mono text-xs font-bold transition-colors",
+                    "flex items-center gap-2 px-3 py-1.5 rounded-lg border font-mono tabular-nums text-xs font-semibold transition-colors",
                     restTime > 0
-                      ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30"
-                      : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+                      ? "bg-warning-subtle text-warning border-warning/30"
+                      : "bg-success-subtle text-success border-success/30",
                   )}
                 >
-                  <Timer className={cn("size-3.5", isRestActive && restTime > 0 && "animate-spin")} />
+                  <Timer className="size-3.5" />
                   <span>{restTime > 0 ? `${restTime}s Descanso` : "¡A Entrenar!"}</span>
                   <button
                     type="button"
                     aria-label={isRestActive ? "Pause timer" : "Play timer"}
                     onClick={() => setIsRestActive(!isRestActive)}
-                    className="p-1 hover:bg-foreground/10 rounded-md transition-colors"
+                    className="p-1 hover:bg-surface rounded-md transition-colors cursor-pointer"
                   >
                     {isRestActive ? <Pause className="size-3" /> : <Play className="size-3" />}
                   </button>
                 </div>
               )}
 
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="icon"
                 aria-label="Close simulator"
                 onClick={onClose}
-                className="p-2.5 rounded-2xl bg-background/80 border border-border/80 hover:bg-muted transition-colors text-muted-foreground hover:text-foreground shadow-xs"
+                className="size-9"
               >
-                <X className="size-5" />
-              </button>
+                <X className="size-4" />
+              </Button>
             </div>
           </div>
 
           {/* Body Content */}
           <div className="flex-1 flex flex-col items-center justify-center p-6 md:p-8 text-center space-y-6 overflow-y-auto custom-scrollbar min-h-0">
             {/* Image / GIF or Dumbbell Icon Frame */}
-            <div className="relative group scale-95 md:scale-100 shrink-0">
-              <div className="absolute -inset-6 bg-primary/15 rounded-full blur-3xl group-hover:bg-primary/25 transition-colors duration-700 opacity-70" />
-
-              <div className="relative size-40 sm:size-48 md:size-56 rounded-[32px] bg-linear-to-br from-primary/10 via-muted/50 to-background dark:from-white/10 dark:via-white/5 dark:to-transparent border border-border/80 dark:border-white/15 flex items-center justify-center shadow-xl overflow-hidden">
+            <div className="relative shrink-0">
+              <div className="relative size-40 sm:size-48 md:size-52 rounded-2xl bg-surface border border-border flex items-center justify-center shadow-xs overflow-hidden">
                 {demoUrl && (demoUrl.startsWith("http") || demoUrl.startsWith("/")) ? (
-                  /* Demo Image / GIF Animation */
                   <Image
                     src={demoUrl}
                     alt={exerciseName}
                     fill
-                    sizes="(max-width: 768px) 160px, 224px"
+                    sizes="(max-width: 768px) 160px, 208px"
                     unoptimized
-                    className="object-cover rounded-[30px] group-hover:scale-105 transition-transform duration-500"
+                    className="object-cover"
                   />
                 ) : (
-                  /* Fallback Dumbbell Icon */
-                  <Dumbbell className="size-20 md:size-24 text-primary drop-shadow-sm" />
+                  <Dumbbell className="size-16 md:size-20 text-primary" />
                 )}
               </div>
 
               {/* Number Badge */}
-              <div className="absolute -bottom-2 -right-2 size-10 rounded-2xl bg-primary text-primary-foreground border-2 border-background flex items-center justify-center font-serif text-base font-bold shadow-lg tabular-nums">
+              <div className="absolute -bottom-2 -right-2 size-9 rounded-xl bg-primary text-primary-foreground border-2 border-popover flex items-center justify-center font-mono text-sm font-semibold tabular-nums shadow-xs">
                 {currentIndex + 1}
               </div>
             </div>
@@ -195,59 +187,38 @@ export function RoutineSimulator({
             {/* Exercise Name & Muscle Info */}
             <div className="space-y-2.5 max-w-xl">
               <div className="flex items-center justify-center flex-wrap gap-2">
-                <Badge
-                  variant="outline"
-                  className="bg-primary/10 border-primary/30 text-primary text-[10px] uppercase font-bold tracking-widest px-3 py-0.5"
-                >
-                  {muscleGroup}
-                </Badge>
+                <Badge variant="default">{muscleGroup}</Badge>
                 {currentExercise.day && (
-                  <Badge
-                    variant="outline"
-                    className="bg-muted/60 border-border text-muted-foreground text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5"
-                  >
-                    {currentExercise.day}
-                  </Badge>
+                  <Badge variant="neutral">{currentExercise.day}</Badge>
                 )}
-                {demoUrl && (
-                  <Badge
-                    variant="outline"
-                    className="bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5"
-                  >
-                    Guía Visual GIF
-                  </Badge>
-                )}
+                {demoUrl && <Badge variant="success">Guía Visual GIF</Badge>}
               </div>
-              <h1 className="text-2xl sm:text-4xl font-serif text-foreground tracking-tight leading-tight">
+              <h1 className="text-2xl sm:text-3xl font-semibold text-foreground tracking-tight leading-tight">
                 {exerciseName}
               </h1>
-              <p className="text-muted-foreground text-xs sm:text-sm leading-relaxed max-w-md mx-auto italic px-2">
+              <p className="text-muted-foreground text-xs sm:text-sm leading-relaxed max-w-md mx-auto">
                 &ldquo;{currentExercise.notes || description}&rdquo;
               </p>
             </div>
 
             {/* Exercise Prescription Stats */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 w-full max-w-xl">
-              <div className="p-4 rounded-2xl bg-card dark:bg-white/[0.04] border border-border/80 dark:border-white/10 shadow-xs space-y-1">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-xl">
+              <div className="p-4 rounded-xl bg-surface border border-border space-y-1">
                 <div className="flex items-center justify-center gap-1.5 text-muted-foreground">
                   <Target className="size-3.5 text-primary" />
-                  <span className="text-[10px] uppercase font-bold tracking-wider">
-                    Series
-                  </span>
+                  <span className="text-xs font-medium">Series</span>
                 </div>
-                <p className="text-2xl sm:text-3xl font-serif font-bold text-foreground tabular-nums">
+                <p className="text-2xl sm:text-3xl font-mono tabular-nums font-semibold text-foreground">
                   {sets}
                 </p>
               </div>
 
-              <div className="p-4 rounded-2xl bg-card dark:bg-white/[0.04] border border-border/80 dark:border-white/10 shadow-xs space-y-1">
+              <div className="p-4 rounded-xl bg-surface border border-border space-y-1">
                 <div className="flex items-center justify-center gap-1.5 text-muted-foreground">
-                  <Activity className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                  <span className="text-[10px] uppercase font-bold tracking-wider">
-                    Reps
-                  </span>
+                  <Activity className="size-3.5 text-success" />
+                  <span className="text-xs font-medium">Reps</span>
                 </div>
-                <p className="text-2xl sm:text-3xl font-serif font-bold text-foreground tabular-nums">
+                <p className="text-2xl sm:text-3xl font-mono tabular-nums font-semibold text-foreground">
                   {reps}
                 </p>
               </div>
@@ -255,15 +226,13 @@ export function RoutineSimulator({
               <button
                 type="button"
                 onClick={() => startRestTimer(60)}
-                className="p-4 rounded-2xl bg-card dark:bg-white/[0.04] border border-border/80 dark:border-white/10 hover:border-amber-500/40 hover:bg-amber-500/5 shadow-xs space-y-1 flex flex-col items-center justify-center group transition-colors cursor-pointer"
+                className="p-4 rounded-xl bg-surface border border-border hover:border-warning/50 hover:bg-warning-subtle/50 space-y-1 flex flex-col items-center justify-center transition-colors cursor-pointer"
               >
-                <div className="flex items-center justify-center gap-1.5 text-amber-600 dark:text-amber-400">
-                  <Timer className="size-3.5 group-hover:rotate-12 transition-transform" />
-                  <span className="text-[10px] uppercase font-bold tracking-wider">
-                    Descanso
-                  </span>
+                <div className="flex items-center justify-center gap-1.5 text-warning">
+                  <Timer className="size-3.5" />
+                  <span className="text-xs font-medium">Descanso</span>
                 </div>
-                <p className="text-2xl sm:text-3xl font-serif font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+                <p className="text-2xl sm:text-3xl font-mono tabular-nums font-semibold text-warning">
                   60s
                 </p>
               </button>
@@ -271,32 +240,30 @@ export function RoutineSimulator({
           </div>
 
           {/* Footer Navigation */}
-          <div className="px-6 py-5 border-t border-border/60 bg-muted/30 dark:bg-white/[0.02] flex flex-col gap-4 shrink-0">
-            {/* Progress Bar */}
-            <div className="space-y-2">
-              <div className="flex justify-between items-end">
-                <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">
-                  Progreso del Entrenamiento ({currentIndex + 1} de {exercises.length})
+          <div className="px-6 py-4 border-t border-border bg-surface flex flex-col gap-3.5 shrink-0">
+            <div className="space-y-1.5">
+              <div className="flex justify-between items-center text-xs">
+                <p className="font-medium text-muted-foreground tabular-nums">
+                  Progreso ({currentIndex + 1} de {exercises.length})
                 </p>
-                <p className="text-xs font-serif font-bold text-primary tabular-nums">
+                <p className="font-mono tabular-nums font-semibold text-primary">
                   {Math.round(progress)}% Completado
                 </p>
               </div>
-              <div className="h-2 w-full bg-muted dark:bg-white/10 rounded-full overflow-hidden">
+              <div className="h-2 w-full bg-surface-2 border border-border rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-primary rounded-full transition-[width] duration-500 ease-out"
+                  className="h-full bg-primary rounded-full transition-[width] duration-300"
                   style={{ width: `${progress}%` }}
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center justify-between gap-3">
               <Button
                 variant="outline"
-                size="lg"
                 onClick={handlePrevious}
                 disabled={currentIndex === 0}
-                className="h-11 rounded-xl border-border/80 bg-background hover:bg-muted text-foreground px-5 gap-2 text-xs font-bold uppercase tracking-wider disabled:opacity-35 transition-colors flex-1 sm:flex-none"
+                className="gap-1.5 flex-1 sm:flex-none"
               >
                 <ChevronLeft className="size-4" />
                 Anterior
@@ -304,9 +271,9 @@ export function RoutineSimulator({
 
               <div className="flex-1 hidden sm:flex justify-center">
                 <div className="flex items-center gap-1.5">
-                  {exercises.map((ex, i) => (
+                  {exercises.map((item, i) => (
                     <button
-                      key={`${ex.id || ex.exerciseId || ex.name || "step"}-${i}`}
+                      key={`${item.id || item.exerciseId || item.name || "step"}-${i}`}
                       type="button"
                       aria-label={`Go to exercise ${i + 1}`}
                       onClick={() => {
@@ -315,10 +282,10 @@ export function RoutineSimulator({
                         setIsRestActive(false);
                       }}
                       className={cn(
-                        "h-2 rounded-full transition-colors duration-300",
+                        "h-2 rounded-full transition-colors cursor-pointer",
                         i === currentIndex
                           ? "w-6 bg-primary"
-                          : "w-2 bg-muted-foreground/30 hover:bg-muted-foreground/50"
+                          : "w-2 bg-muted-foreground/30 hover:bg-muted-foreground/50",
                       )}
                     />
                   ))}
@@ -326,20 +293,12 @@ export function RoutineSimulator({
               </div>
 
               {currentIndex === exercises.length - 1 ? (
-                <Button
-                  size="lg"
-                  onClick={onClose}
-                  className="h-11 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 px-6 gap-2 text-xs font-bold uppercase tracking-wider hover:scale-[1.02] active:scale-95 transition-transform shadow-lg shadow-primary/20 flex-1 sm:flex-none"
-                >
+                <Button onClick={onClose} className="gap-1.5 flex-1 sm:flex-none">
                   Finalizar
                   <Trophy className="size-4" />
                 </Button>
               ) : (
-                <Button
-                  size="lg"
-                  onClick={handleNext}
-                  className="h-11 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 px-6 gap-2 text-xs font-bold uppercase tracking-wider hover:scale-[1.02] active:scale-95 transition-transform shadow-lg shadow-primary/20 flex-1 sm:flex-none"
-                >
+                <Button onClick={handleNext} className="gap-1.5 flex-1 sm:flex-none">
                   Siguiente
                   <ChevronRight className="size-4" />
                 </Button>

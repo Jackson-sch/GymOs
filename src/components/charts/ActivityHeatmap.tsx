@@ -25,12 +25,12 @@ export function ActivityHeatmap({ data }: { data?: number[][] }) {
       <div className="relative overflow-x-auto pb-2 custom-scrollbar">
         <div className="min-w-[440px] sm:min-w-0">
         {/* Days Header */}
-        <div className="grid grid-cols-[3rem_1fr] mb-4">
+        <div className="grid grid-cols-[3rem_1fr] mb-3">
           <div /> {/* Spacer for hour labels */}
           <div className="grid grid-cols-7 gap-2">
             {days.map((day) => (
               <div key={day} className="text-center">
-                <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground font-semibold">
+                <span className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
                   {day}
                 </span>
               </div>
@@ -42,7 +42,7 @@ export function ActivityHeatmap({ data }: { data?: number[][] }) {
         <div className="space-y-2">
           {hours.map((hour, hIndex) => (
             <div key={hour} className="grid grid-cols-[3rem_1fr] items-center">
-              <span className="text-[10px] text-right pr-4 text-muted-foreground font-medium uppercase tracking-tighter">
+              <span className="text-xs text-right pr-3 text-muted-foreground font-medium font-mono">
                 {hour}
               </span>
               <div className="grid grid-cols-7 gap-2">
@@ -50,17 +50,14 @@ export function ActivityHeatmap({ data }: { data?: number[][] }) {
                   <Tooltip key={`${hIndex}-${dIndex}`} delayDuration={0}>
                     <TooltipTrigger asChild>
                       <div
-                        className={cn(
-                          "h-12 rounded-lg transition-transform duration-500 hover:scale-[1.02] cursor-pointer relative group",
-                          intensity > 0.7 ? "shadow-[0_0_20px_rgba(var(--color-primary-rgb),0.2)]" : ""
-                        )}
+                        className="h-11 rounded-md transition-colors cursor-pointer"
                         style={{
-                          backgroundColor: `oklch(70% 0.15 280 / ${intensity})`,
-                          border: `1px solid oklch(70% 0.15 280 / ${Math.max(0, intensity - 0.2)})`
+                          backgroundColor: `color-mix(in oklab, var(--primary) ${Math.round(Math.max(0.08, intensity) * 100)}%, var(--surface))`,
+                          border: "1px solid var(--border)"
                         }}
                       />
                     </TooltipTrigger>
-                    <TooltipContent className="bg-secondary/90 backdrop-blur-md border-white/10 text-foreground font-medium">
+                    <TooltipContent className="bg-popover border-border text-popover-foreground font-medium">
                       {days[dIndex]} a las {hours[hIndex]}: {Math.round(intensity * 100)}%
                     </TooltipContent>
                   </Tooltip>
@@ -73,18 +70,18 @@ export function ActivityHeatmap({ data }: { data?: number[][] }) {
       </div>
 
       {/* Legend */}
-      <div className="flex items-center justify-end gap-4 pt-4 border-t border-white/5">
-        <span className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground font-semibold">Menos</span>
+      <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
+        <span className="text-xs text-muted-foreground font-medium">Menos</span>
         <div className="flex gap-1.5">
           {[0.2, 0.4, 0.6, 0.8, 1].map((lvl) => (
-            <div 
-              key={lvl} 
-              className="size-4 rounded-md" 
-              style={{ backgroundColor: `oklch(70% 0.15 280 / ${lvl})` }} 
+            <div
+              key={lvl}
+              className="size-4 rounded-sm border border-border"
+              style={{ backgroundColor: `color-mix(in oklab, var(--primary) ${Math.round(lvl * 100)}%, var(--surface))` }}
             />
           ))}
         </div>
-        <span className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground font-semibold">Más</span>
+        <span className="text-xs text-muted-foreground font-medium">Más</span>
       </div>
     </div>
   );

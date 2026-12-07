@@ -4,10 +4,8 @@ import { useState, useEffect, useRef, useMemo, useReducer } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { 
+import { Badge } from "@/components/ui/badge";
+import {
   Edit2,
   ArrowLeft,
   Save,
@@ -15,8 +13,18 @@ import {
   Activity,
   Sparkles,
   ShieldCheck,
-  KeyRound
+  Receipt,
+  Copy,
+  KeyRound,
 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { enablePortalAccess, disablePortalAccess } from "@/lib/actions/members-actions";
 import { assignMemberPin } from "@/lib/actions/checkin-actions";
 import { isAfter, isBefore, startOfMonth, endOfMonth, differenceInCalendarDays, format } from "date-fns";
@@ -35,9 +43,6 @@ import { MemberPinDialog } from "./MemberPinDialog";
 import { MemberProfileTabNav } from "./MemberProfileTabNav";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { useDragReposition } from "@/hooks/use-drag-reposition";
-import { User, TrendingUp, Dumbbell, Receipt } from "lucide-react";
-
-// Main reducer for profile state management
 
 interface ProfileState {
   isEditing: boolean;
@@ -49,7 +54,7 @@ interface ProfileState {
   mounted: boolean;
 }
 
-type ProfileAction = 
+type ProfileAction =
   | { type: "SET_EDITING"; payload: boolean }
   | { type: "SET_SAVING"; payload: boolean }
   | { type: "SET_UPLOADING"; payload: boolean }
@@ -60,14 +65,22 @@ type ProfileAction =
 
 function profileReducer(state: ProfileState, action: ProfileAction): ProfileState {
   switch (action.type) {
-    case "SET_EDITING": return { ...state, isEditing: action.payload };
-    case "SET_SAVING": return { ...state, isSaving: action.payload };
-    case "SET_UPLOADING": return { ...state, isUploading: action.payload };
-    case "SET_PHOTO_CONTROLS": return { ...state, photoControlsVisible: action.payload };
-    case "SET_TAB": return { ...state, activeTab: action.payload };
-    case "SET_LINKING": return { ...state, isLinking: action.payload };
-    case "SET_MOUNTED": return { ...state, mounted: action.payload };
-    default: return state;
+    case "SET_EDITING":
+      return { ...state, isEditing: action.payload };
+    case "SET_SAVING":
+      return { ...state, isSaving: action.payload };
+    case "SET_UPLOADING":
+      return { ...state, isUploading: action.payload };
+    case "SET_PHOTO_CONTROLS":
+      return { ...state, photoControlsVisible: action.payload };
+    case "SET_TAB":
+      return { ...state, activeTab: action.payload };
+    case "SET_LINKING":
+      return { ...state, isLinking: action.payload };
+    case "SET_MOUNTED":
+      return { ...state, mounted: action.payload };
+    default:
+      return state;
   }
 }
 
@@ -81,9 +94,10 @@ export function MemberProfileClient({ member }: { member: any }) {
     isLinking: false,
     mounted: false,
   });
-  const { isEditing, isSaving, isUploading, photoControlsVisible, activeTab, isLinking, mounted } = state;
+  const { isEditing, isSaving, isUploading, photoControlsVisible, activeTab, isLinking, mounted } =
+    state;
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
+
   const [pinDialogOpen, setPinDialogOpen] = useState(false);
   const [newPin, setNewPin] = useState("");
   const [isAssigningPin, setIsAssigningPin] = useState(false);
@@ -93,11 +107,15 @@ export function MemberProfileClient({ member }: { member: any }) {
 
   const [isPortalRevokeOpen, setIsPortalRevokeOpen] = useState(false);
   const [isPortalRevokeLoading, setIsPortalRevokeLoading] = useState(false);
+  const [portalCredentials, setPortalCredentials] = useState<{
+    email: string;
+    tempPassword: string;
+  } | null>(null);
 
   useEffect(() => {
     dispatch({ type: "SET_MOUNTED", payload: true });
   }, []);
-  
+
   const [formData, setFormData] = useState<MemberFormData>({
     fullName: member.fullName || "",
     email: member.email || "",
@@ -107,7 +125,7 @@ export function MemberProfileClient({ member }: { member: any }) {
     photoPosition: member.photoPosition || 50,
     status: member.status || "ACTIVE",
     dni: member.dni || "",
-    birthDate: member.birthDate ? new Date(member.birthDate).toISOString().split('T')[0] : "",
+    birthDate: member.birthDate ? new Date(member.birthDate).toISOString().split("T")[0] : "",
   });
 
   const quickSave = async (updates: Partial<typeof formData>) => {
@@ -121,7 +139,7 @@ export function MemberProfileClient({ member }: { member: any }) {
         const err = await res.json().catch(() => ({}));
         toast.error(err.error || "Error al guardar cambios");
       }
-    } catch (err) {
+    } catch {
       toast.error("Error de conexión al guardar");
     }
   };
@@ -142,21 +160,18 @@ export function MemberProfileClient({ member }: { member: any }) {
       } else {
         toast.error(res.error || "Error al asignar PIN");
       }
-    } catch (err) {
+    } catch {
       toast.error("Error de conexión al asignar PIN");
     } finally {
       setIsAssigningPin(false);
     }
   };
 
-  const dragReposition = useDragReposition(
-    formData.photoPosition,
-    (newPos) => {
-      const updates = { photoPosition: newPos };
-      setFormData(prev => ({ ...prev, ...updates }));
-      quickSave(updates);
-    },
-  );
+  const dragReposition = useDragReposition(formData.photoPosition, (newPos) => {
+    const updates = { photoPosition: newPos };
+    setFormData((prev) => ({ ...prev, ...updates }));
+    quickSave(updates);
+  });
 
   const handleSave = async () => {
     dispatch({ type: "SET_SAVING", payload: true });
@@ -178,7 +193,7 @@ export function MemberProfileClient({ member }: { member: any }) {
       } else {
         toast.error(result.error || "Error al guardar");
       }
-    } catch (err) {
+    } catch {
       toast.error("Error al guardar");
     } finally {
       dispatch({ type: "SET_SAVING", payload: false });
@@ -198,11 +213,11 @@ export function MemberProfileClient({ member }: { member: any }) {
       const data = await response.json();
       if (data.url) {
         const updates = { photo: data.url, photoPosition: 50 };
-        setFormData(prev => ({ ...prev, ...updates }));
+        setFormData((prev) => ({ ...prev, ...updates }));
         await quickSave(updates);
         toast.success("Foto actualizada");
       }
-    } catch (error: any) {
+    } catch {
       toast.error("No se pudo subir la imagen");
     } finally {
       dispatch({ type: "SET_UPLOADING", payload: false });
@@ -217,12 +232,12 @@ export function MemberProfileClient({ member }: { member: any }) {
     setIsPhotoDeleteLoading(true);
     try {
       const updates = { photo: "", photoPosition: 50 };
-      setFormData(prev => ({ ...prev, ...updates }));
+      setFormData((prev) => ({ ...prev, ...updates }));
       await quickSave(updates);
       dispatch({ type: "SET_PHOTO_CONTROLS", payload: false });
       toast.success("Foto eliminada correctamente");
       setIsPhotoDeleteOpen(false);
-    } catch (error) {
+    } catch {
       toast.error("Error al intentar eliminar la foto");
     } finally {
       setIsPhotoDeleteLoading(false);
@@ -240,7 +255,7 @@ export function MemberProfileClient({ member }: { member: any }) {
       } else {
         toast.error(res.error || "Error al revocar acceso");
       }
-    } catch (err) {
+    } catch {
       toast.error("Error al conectar con el servidor");
     } finally {
       setIsPortalRevokeLoading(false);
@@ -253,11 +268,18 @@ export function MemberProfileClient({ member }: { member: any }) {
       const res = await enablePortalAccess(member.id);
       if (res.success) {
         toast.success(res.message);
-        window.location.reload();
+        if (res.tempPassword) {
+          setPortalCredentials({
+            email: member.email || "",
+            tempPassword: res.tempPassword,
+          });
+        } else {
+          window.location.reload();
+        }
       } else {
         toast.error(res.error);
       }
-    } catch (err) {
+    } catch {
       toast.error("Error al habilitar el acceso");
     } finally {
       dispatch({ type: "SET_LINKING", payload: false });
@@ -269,7 +291,8 @@ export function MemberProfileClient({ member }: { member: any }) {
   const isVip = /vip|premium/i.test(planName);
   const isStandard = /est[aá]ndar/i.test(planName);
   const isBasic = /b[aá]sico/i.test(planName);
-  const hasPlan = !!(planName);
+  const hasPlan = Boolean(planName);
+
   const attendancesThisMonth = useMemo(() => {
     if (!mounted) return 0;
     return (member.attendances || []).filter((a: any) => {
@@ -292,23 +315,25 @@ export function MemberProfileClient({ member }: { member: any }) {
     return { daysRemaining, progress, isExpired: daysRemaining < 0 };
   }, [mounted, currentMembership]);
 
-  const displayPosition = dragReposition.isRepositioning ? dragReposition.position : (formData.photoPosition ?? 50);
+  const displayPosition = dragReposition.isRepositioning
+    ? dragReposition.position
+    : (formData.photoPosition ?? 50);
 
   if (!mounted) return null;
 
   return (
-    <div className="w-full space-y-6 animate-fade-in-fast pb-12">
+    <div className="w-full space-y-6 pb-12">
       {/* Breadcrumb + Horizontal Action Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
           <Link
             href="/members"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-card/80 border border-border hover:border-primary/40 hover:text-foreground transition-colors font-medium shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-card border border-border hover:border-primary/40 hover:text-foreground transition-colors font-medium shrink-0"
           >
             <ArrowLeft className="size-3.5" />
-            <span>Miembros</span>
+            <span>Socios</span>
           </Link>
-          <span className="opacity-40">/</span>
+          <span className="text-muted-foreground">/</span>
           <span className="truncate font-semibold text-foreground">{member.fullName}</span>
         </div>
 
@@ -317,18 +342,19 @@ export function MemberProfileClient({ member }: { member: any }) {
             <>
               <Button
                 variant="outline"
+                size="sm"
                 onClick={() => dispatch({ type: "SET_EDITING", payload: false })}
                 disabled={isSaving}
-                className="h-10 rounded-xl border-border hover:bg-destructive/10 hover:text-destructive"
+                className="h-9 hover:bg-danger-subtle hover:text-danger"
               >
                 <X className="size-4 mr-1.5" /> Cancelar
               </Button>
-              <Button
-                onClick={handleSave}
-                disabled={isSaving}
-                className="bg-primary text-primary-foreground shadow-md shadow-primary/20 h-10 px-5 rounded-xl font-bold"
-              >
-                {isSaving ? <Activity className="size-4 mr-1.5 animate-spin" /> : <Save className="size-4 mr-1.5" />}
+              <Button size="sm" onClick={handleSave} disabled={isSaving} className="h-9 px-4">
+                {isSaving ? (
+                  <Activity className="size-4 mr-1.5 animate-spin" />
+                ) : (
+                  <Save className="size-4 mr-1.5" />
+                )}
                 {isSaving ? "Guardando..." : "Guardar Cambios"}
               </Button>
             </>
@@ -336,12 +362,14 @@ export function MemberProfileClient({ member }: { member: any }) {
             <>
               {member.status !== "ACTIVE" && (
                 <Button
+                  size="sm"
+                  variant="outline"
                   onClick={() => {
                     const updates = { status: "ACTIVE" };
                     setFormData((prev) => ({ ...prev, ...updates }));
                     quickSave(updates).then(() => window.location.reload());
                   }}
-                  className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500 hover:text-white border border-emerald-500/25 h-10 px-4 rounded-xl font-bold text-xs"
+                  className="bg-success-subtle text-success hover:bg-success hover:text-success-foreground border-success/30 h-9"
                 >
                   <ShieldCheck className="size-4 mr-1.5" /> Reactivar
                 </Button>
@@ -360,15 +388,16 @@ export function MemberProfileClient({ member }: { member: any }) {
               {member.userId ? (
                 <Button
                   variant="outline"
+                  size="sm"
                   onClick={() => setIsPortalRevokeOpen(true)}
                   disabled={isPortalRevokeLoading}
-                  className="group/btn relative overflow-hidden bg-emerald-500/10 border-emerald-500/25 hover:bg-destructive/10 hover:border-destructive/30 text-emerald-600 dark:text-emerald-400 hover:text-destructive h-10 px-4 rounded-xl font-bold text-xs transition-colors"
+                  className="group/btn relative overflow-hidden bg-success-subtle border-success/30 hover:bg-danger-subtle hover:border-danger/30 text-success hover:text-danger h-9 px-3.5 transition-colors"
                 >
                   <span className="flex items-center gap-1.5 group-hover/btn:opacity-0 transition-opacity">
                     <ShieldCheck className="size-3.5" />
                     <span>Acceso Habilitado</span>
                   </span>
-                  <span className="absolute inset-0 flex items-center justify-center gap-1.5 opacity-0 group-hover/btn:opacity-100 transition-opacity text-destructive">
+                  <span className="absolute inset-0 flex items-center justify-center gap-1.5 opacity-0 group-hover/btn:opacity-100 transition-opacity text-danger">
                     <X className="size-3.5" />
                     <span>Revocar Acceso</span>
                   </span>
@@ -376,18 +405,24 @@ export function MemberProfileClient({ member }: { member: any }) {
               ) : (
                 <Button
                   variant="outline"
+                  size="sm"
                   onClick={handleEnablePortal}
                   disabled={isLinking}
-                  className="bg-accent/10 text-accent hover:bg-accent hover:text-accent-foreground border-accent/25 h-10 px-4 rounded-xl font-bold text-xs"
+                  className="h-9"
                 >
-                  {isLinking ? <Activity className="size-3.5 mr-1.5 animate-spin" /> : <Sparkles className="size-3.5 mr-1.5" />}
+                  {isLinking ? (
+                    <Activity className="size-3.5 mr-1.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="size-3.5 mr-1.5 text-primary" />
+                  )}
                   Habilitar Portal
                 </Button>
               )}
 
               <Button
+                size="sm"
                 onClick={() => dispatch({ type: "SET_EDITING", payload: true })}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-md shadow-primary/20 h-10 px-5 rounded-xl font-bold text-xs"
+                className="h-9 px-4"
               >
                 <Edit2 className="size-3.5 mr-1.5" /> Editar Perfil
               </Button>
@@ -397,9 +432,9 @@ export function MemberProfileClient({ member }: { member: any }) {
       </div>
 
       {/* Hero Split Card + Integrated Tabs */}
-      <Card className="glass-card border-border shadow-xl overflow-hidden rounded-3xl">
+      <Card className="bg-card border-border shadow-xs overflow-hidden rounded-xl py-0 gap-0">
         <CardContent className="p-0">
-          <div className="flex flex-col lg:flex-row gap-6 p-6 md:p-8 items-center lg:items-stretch justify-between">
+          <div className="flex flex-col lg:flex-row gap-6 p-6 md:p-7 items-center lg:items-stretch justify-between">
             {/* Left: Photo + Identity */}
             <div className="flex flex-col md:flex-row gap-6 items-center md:items-start flex-1 min-w-0 w-full">
               <MemberPhotoSection
@@ -429,47 +464,44 @@ export function MemberProfileClient({ member }: { member: any }) {
 
             {/* Right: Integrated Membership Pass Card */}
             {!isEditing && (
-              <div className="w-full lg:w-80 shrink-0 rounded-2xl bg-muted/50 border border-border p-5 flex flex-col justify-between gap-4">
+              <div className="w-full lg:w-80 shrink-0 rounded-xl bg-surface border border-border p-5 flex flex-col justify-between gap-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                    <p className="text-xs font-medium text-muted-foreground">
                       Pase de Membresía
                     </p>
-                    <p className="text-lg font-serif font-semibold text-foreground truncate mt-0.5">
+                    <p className="text-base font-semibold text-foreground truncate mt-0.5">
                       {hasPlan ? planName : "Sin Plan Activo"}
                     </p>
                   </div>
-                  <span
-                    className={cn(
-                      "px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border shrink-0",
-                      !hasPlan
-                        ? "bg-muted text-muted-foreground border-border"
-                        : membershipCycle.isExpired
-                          ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25"
-                          : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25",
-                    )}
+                  <Badge
+                    variant={
+                      !hasPlan ? "neutral" : membershipCycle.isExpired ? "destructive" : "success"
+                    }
+                    className="shrink-0"
                   >
                     {!hasPlan ? "Sin Plan" : membershipCycle.isExpired ? "Vencido" : "Vigente"}
-                  </span>
+                  </Badge>
                 </div>
 
                 {hasPlan && currentMembership?.endDate ? (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-muted-foreground">
-                        Vence {format(new Date(currentMembership.endDate), "dd MMM yyyy", { locale: es })}
+                        Vence{" "}
+                        {format(new Date(currentMembership.endDate), "dd MMM yyyy", { locale: es })}
                       </span>
-                      <span className="font-mono font-bold text-foreground">
+                      <span className="font-mono tabular-nums font-semibold text-foreground">
                         {membershipCycle.daysRemaining !== null && membershipCycle.daysRemaining >= 0
                           ? `${membershipCycle.daysRemaining}d rest.`
                           : `Hace ${Math.abs(membershipCycle.daysRemaining ?? 0)}d`}
                       </span>
                     </div>
-                    <div className="h-1.5 w-full rounded-full bg-border overflow-hidden">
+                    <div className="h-2 w-full rounded-full bg-surface-2 border border-border overflow-hidden">
                       <div
                         className={cn(
-                          "h-full rounded-full transition-all duration-500",
-                          membershipCycle.isExpired ? "bg-rose-500" : "bg-primary",
+                          "h-full rounded-full transition-all duration-300",
+                          membershipCycle.isExpired ? "bg-danger" : "bg-primary",
                         )}
                         style={{ width: `${membershipCycle.progress}%` }}
                       />
@@ -486,7 +518,7 @@ export function MemberProfileClient({ member }: { member: any }) {
                   variant="outline"
                   size="sm"
                   onClick={() => dispatch({ type: "SET_TAB", payload: "PAYMENTS" })}
-                  className="w-full h-9 rounded-xl border-border bg-card/80 hover:border-primary/40 text-xs font-bold uppercase tracking-wider"
+                  className="w-full h-9 text-xs font-medium"
                 >
                   <Receipt className="size-3.5 mr-1.5 text-primary" />
                   Ver Pagos y Renovación
@@ -521,9 +553,9 @@ export function MemberProfileClient({ member }: { member: any }) {
         </div>
       )}
 
-        {activeTab === "PROGRESS" && <MemberProgressTab member={member} />}
-        {activeTab === "ROUTINE" && <MemberRoutineTab member={member} />}
-        {activeTab === "PAYMENTS" && <MemberPaymentsTab member={member} />}
+      {activeTab === "PROGRESS" && <MemberProgressTab member={member} />}
+      {activeTab === "ROUTINE" && <MemberRoutineTab member={member} />}
+      {activeTab === "PAYMENTS" && <MemberPaymentsTab member={member} />}
 
       <ConfirmDialog
         isOpen={isPhotoDeleteOpen}
@@ -548,6 +580,76 @@ export function MemberProfileClient({ member }: { member: any }) {
         variant="danger"
         isLoading={isPortalRevokeLoading}
       />
+
+      <Dialog
+        open={Boolean(portalCredentials)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPortalCredentials(null);
+            window.location.reload();
+          }
+        }}
+      >
+        <DialogContent className="bg-card border border-border rounded-2xl max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-lg font-semibold text-foreground">
+              <KeyRound className="size-4 text-primary" />
+              Credenciales temporales del Portal
+            </DialogTitle>
+            <DialogDescription className="text-sm text-muted-foreground">
+              El envío automático de correo alcanzó el límite temporal, por lo que se asignó una contraseña temporal lista para usar.
+            </DialogDescription>
+          </DialogHeader>
+
+          {portalCredentials && (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-border bg-surface-2 p-4 space-y-3">
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">Correo de acceso</p>
+                  <p className="font-mono text-sm font-medium text-foreground mt-0.5 break-all">
+                    {portalCredentials.email}
+                  </p>
+                </div>
+                <div className="border-t border-border pt-3">
+                  <p className="text-xs font-medium text-muted-foreground">Contraseña temporal</p>
+                  <p className="font-mono text-lg font-semibold text-primary mt-0.5 tracking-wider">
+                    {portalCredentials.tempPassword}
+                  </p>
+                </div>
+              </div>
+
+              <p className="text-xs text-muted-foreground">
+                Al iniciar sesión por primera vez en <span className="font-mono text-foreground">/login</span>, el sistema pedirá al socio cambiar esta contraseña.
+              </p>
+
+              <DialogFooter className="gap-2 sm:gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    const text = `Correo: ${portalCredentials.email}\nContraseña temporal: ${portalCredentials.tempPassword}`;
+                    navigator.clipboard.writeText(text);
+                    toast.success("Credenciales copiadas al portapapeles");
+                  }}
+                  className="gap-1.5"
+                >
+                  <Copy className="size-3.5" />
+                  Copiar credenciales
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setPortalCredentials(null);
+                    window.location.reload();
+                  }}
+                >
+                  Entendido
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

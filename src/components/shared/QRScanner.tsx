@@ -54,35 +54,35 @@ export function QRScanner({ onScan }: QRScannerProps) {
   }, [onScan]);
 
   return (
-    <div className="relative aspect-square w-full overflow-hidden bg-black/40">
+    <div className="relative aspect-square w-full overflow-hidden bg-surface-2 rounded-xl border border-border">
       {!isReady && !error && (
         <div className="absolute inset-0 flex flex-col items-center justify-center space-y-3 z-10">
           <Loader2 className="w-8 h-8 text-primary animate-spin" />
-          <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Iniciando Cámara...</p>
+          <p className="text-xs font-semibold text-muted-foreground">Iniciando Cámara...</p>
         </div>
       )}
 
       {error && (
         <div className="absolute inset-0 flex flex-col items-center justify-center space-y-3 z-10 p-6 text-center">
-          <Camera className="w-8 h-8 text-destructive opacity-50" />
-          <p className="text-[10px] uppercase tracking-widest font-bold text-destructive">{error}</p>
+          <Camera className="w-8 h-8 text-danger opacity-70" />
+          <p className="text-xs font-semibold text-danger">{error}</p>
         </div>
       )}
 
       <div id="reader" className="w-full h-full object-cover" />
-      
+
       {isReady && (
         <>
-          <div className="absolute inset-0 border-40 border-black/40 pointer-events-none" />
+          <div className="absolute inset-0 border-40 border-background/60 pointer-events-none" />
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 pointer-events-none">
             {/* Corner markers */}
-            <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-primary rounded-tl-2xl" />
-            <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-primary rounded-tr-2xl" />
-            <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-primary rounded-bl-2xl" />
-            <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-primary rounded-br-2xl" />
-            
+            <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-primary rounded-tl-xl" />
+            <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-primary rounded-tr-xl" />
+            <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-primary rounded-bl-xl" />
+            <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-primary rounded-br-xl" />
+
             {/* Scanning line animation */}
-            <div className="absolute top-0 left-0 w-full h-1 bg-primary/50 shadow-[0_0_15px_rgba(var(--primary),0.5)] animate-scan-loop" />
+            <div className="absolute top-0 left-0 w-full h-1 bg-primary/70 animate-scan-loop" />
           </div>
         </>
       )}

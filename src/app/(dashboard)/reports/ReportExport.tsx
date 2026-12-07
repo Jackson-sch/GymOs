@@ -70,16 +70,17 @@ export default function ReportExport({
     <Button
       type="button"
       variant="outline"
+      size="sm"
       disabled={generating}
       onClick={handleDownloadPdf}
-      className="glass-card bg-primary/10 hover:bg-primary/20 border-primary/20 text-primary rounded-xl h-11 px-6 font-bold text-[10px] uppercase tracking-widest transition-colors"
+      className="gap-1.5"
     >
       {generating ? (
-        <Loader2 className="mr-2 size-3.5 animate-spin" />
+        <Loader2 className="size-4 animate-spin text-primary" />
       ) : (
-        <FileChartColumn className="mr-2 size-3.5" />
+        <FileChartColumn className="size-4 text-primary" />
       )}
-      {generating ? "Generando…" : "PDF"}
+      {generating ? "Generando…" : "Exportar PDF"}
     </Button>
   );
 }

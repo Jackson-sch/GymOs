@@ -12,6 +12,7 @@ import {
 import { toast } from "sonner";
 import { updatePortalMemberProfileAction } from "@/lib/actions/portal-actions";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { PageHeader } from "@/components/app";
 import { PortalProfileAvatarCard } from "./components/PortalProfileAvatarCard";
 import { PersonalInfoFormSection } from "./components/PersonalInfoFormSection";
 import { EmergencyContactFormSection } from "./components/EmergencyContactFormSection";
@@ -168,25 +169,25 @@ export default function PortalProfileClient({ member: initialMember, user: initi
   };
 
   return (
-    <div className="space-y-8 animate-fade-in-fast">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl sm:text-4xl md:text-5xl font-serif leading-tight">Mi Perfil</h1>
-          <p className="text-muted-foreground font-sans">Gestiona tu información personal, de contacto y cuenta.</p>
-        </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Mi Perfil"
+        description="Gestiona tu información personal, de contacto y cuenta."
+        actions={
+          !isEditing ? (
+            <Button
+              onClick={() => setIsEditing(true)}
+              size="sm"
+              className="gap-2"
+            >
+              <Edit2 className="w-4 h-4" />
+              Editar Perfil
+            </Button>
+          ) : undefined
+        }
+      />
 
-        {!isEditing && (
-          <Button
-            onClick={() => setIsEditing(true)}
-            className="self-start sm:self-center h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-sans rounded-xl font-semibold tracking-wide flex items-center gap-2 transition-colors px-5 shadow-md shadow-primary/20"
-          >
-            <Edit2 className="w-4 h-4" />
-            Editar Perfil
-          </Button>
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {/* Left Side: Avatar Card */}
         <PortalProfileAvatarCard
           member={member}
@@ -202,7 +203,7 @@ export default function PortalProfileClient({ member: initialMember, user: initi
 
         {/* Right Side: Form details */}
         <div className="lg:col-span-2">
-          <form onSubmit={handleSave} className="glass-card p-6 sm:p-8 border-border/70 dark:border-white/10 space-y-8">
+          <form onSubmit={handleSave} className="bg-card rounded-xl p-5 sm:p-6 border border-border space-y-6">
             {/* Personal Information */}
             <PersonalInfoFormSection
               isEditing={isEditing}
@@ -231,26 +232,26 @@ export default function PortalProfileClient({ member: initialMember, user: initi
 
             {/* Action Buttons for Editing */}
             {isEditing && (
-              <div className="flex items-center justify-end gap-3 pt-6 border-t border-border/60 dark:border-white/10 animate-in slide-in-from-bottom-2">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
                 <Button
                   type="button"
                   variant="ghost"
+                  size="sm"
                   onClick={handleCancel}
                   disabled={loading}
-                  className="h-11 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted font-sans px-5"
                 >
-                  <X className="w-4 h-4 mr-2" />
+                  <X className="w-4 h-4 mr-1.5" />
                   Cancelar
                 </Button>
                 <Button
                   type="submit"
+                  size="sm"
                   disabled={loading}
-                  className="h-11 bg-primary hover:bg-primary/95 text-primary-foreground font-sans rounded-xl font-medium tracking-wide shadow-lg shadow-primary/20 px-5 flex items-center"
                 >
                   {loading ? (
-                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                    <Loader2 className="w-4 h-4 animate-spin mr-1.5" />
                   ) : (
-                    <Check className="w-4 h-4 mr-2" />
+                    <Check className="w-4 h-4 mr-1.5" />
                   )}
                   Guardar Cambios
                 </Button>

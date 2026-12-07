@@ -3,11 +3,11 @@
 import React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { UserCheck, QrCode, ArrowRight, ExternalLink } from "lucide-react";
+import { UserCheck, QrCode, ArrowRight } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
 import { es } from "date-fns/locale";
 import Link from "next/link";
-import { cn } from "@/lib/utils";
+import { EmptyState } from "@/components/app";
 
 export default function AttendanceFeed({
   history,
@@ -18,16 +18,16 @@ export default function AttendanceFeed({
 }) {
   if (!history || history.length === 0) {
     return (
-      <div className="py-16 text-center text-muted-foreground space-y-2">
-        <UserCheck className="size-10 text-primary/40 mx-auto" />
-        <p className="text-sm font-bold text-foreground">Sin ingresos registrados</p>
-        <p className="text-xs">Escanee un código QR o realice un check-in manual para iniciar marcaciones.</p>
-      </div>
+      <EmptyState
+        icon={UserCheck}
+        title="Sin ingresos registrados"
+        description="Escanea un código QR o realiza un check-in manual para iniciar el registro de marcaciones."
+      />
     );
   }
 
   return (
-    <div className="space-y-3 max-h-[680px] overflow-y-auto pr-2 custom-scrollbar">
+    <div className="space-y-2.5 max-h-[680px] overflow-y-auto pr-1 custom-scrollbar">
       {history.map((entry: any) => {
         const isQr = (entry.method || "").toUpperCase() === "QR";
         const memberName = entry.member?.fullName || "Socio Registrado";
@@ -37,39 +37,36 @@ export default function AttendanceFeed({
         return (
           <div
             key={entry.id}
-            className="group flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border border-border bg-card/85 dark:bg-zinc-950/80 hover:border-primary/40 hover:bg-muted/50 dark:hover:bg-white/5 transition-colors shadow-sm backdrop-blur-md"
+            className="group flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-surface hover:bg-surface-2 hover:border-primary/40 transition-colors"
           >
-            <div className="flex items-center gap-4 min-w-0">
-              <div className="size-11 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 font-bold text-xs shrink-0 group-hover:scale-105 transition-transform">
-                {isQr ? <QrCode className="size-5 text-emerald-600 dark:text-emerald-400" /> : initials}
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="size-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-semibold text-xs shrink-0">
+                {isQr ? <QrCode className="size-4 text-primary" /> : initials}
               </div>
-              <div className="space-y-0.5 min-w-0">
+              <div className="space-y-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-bold text-foreground group-hover:text-primary transition-colors truncate">
+                  <p className="text-sm font-semibold text-foreground truncate">
                     {memberName}
                   </p>
-                  <Badge
-                    variant="outline"
-                    className="text-[9px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 px-2 py-0.5"
-                  >
+                  <Badge variant="success" className="text-xs font-medium">
                     {planName}
                   </Badge>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono text-muted-foreground">
-                  <span className="flex items-center gap-1 font-bold text-primary">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-mono tabular-nums text-muted-foreground">
+                  <span className="inline-flex items-center gap-1 font-medium text-primary">
                     {isQr ? (
                       <>
-                        <QrCode className="size-3 text-emerald-600 dark:text-emerald-400" />
-                        <span>ACCESO QR</span>
+                        <QrCode className="size-3.5" />
+                        <span>Acceso QR</span>
                       </>
                     ) : (
                       <>
-                        <UserCheck className="size-3 text-emerald-600 dark:text-emerald-400" />
-                        <span>CHECK-IN MANUAL</span>
+                        <UserCheck className="size-3.5" />
+                        <span>Check-in Manual</span>
                       </>
                     )}
                   </span>
-                  <span>&bull;</span>
+                  <span aria-hidden="true">&bull;</span>
                   <span>
                     {mounted
                       ? formatDistanceToNow(new Date(entry.checkIn), {
@@ -78,8 +75,8 @@ export default function AttendanceFeed({
                         })
                       : "..."}
                   </span>
-                  <span>&bull;</span>
-                  <span className="text-foreground/80 font-semibold">
+                  <span aria-hidden="true">&bull;</span>
+                  <span className="text-foreground font-medium">
                     {mounted ? format(new Date(entry.checkIn), "HH:mm:ss") : "--:--"}
                   </span>
                 </div>
@@ -91,10 +88,10 @@ export default function AttendanceFeed({
                 asChild
                 variant="ghost"
                 size="sm"
-                className="h-8 rounded-xl opacity-80 group-hover:opacity-100 hover:bg-white/10 text-[10px] font-bold uppercase tracking-wider text-primary"
+                className="h-8 text-xs font-medium text-primary shrink-0"
               >
                 <Link href={`/members/${entry.member.id}`}>
-                  Expediente <ArrowRight className="size-3 ml-1 group-hover:translate-x-1 transition-transform" />
+                  Expediente <ArrowRight className="size-3.5 ml-1" />
                 </Link>
               </Button>
             )}

@@ -1,10 +1,8 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
 import { serialize } from "@/lib/utils";
-import { verifySession } from "@/lib/security";
+import { requireTenant, tenantWhere } from "@/lib/security";
 
 /**
  * Obtiene los logs de auditoría para la vista administrativa con paginación
@@ -16,13 +14,13 @@ export async function getAuditLogsAction(params?: {
   entity?: string;
 }) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
 
     const page = params?.page || 1;
     const limit = params?.limit || 20;
     const skip = (page - 1) * limit;
 
-    const where: any = {};
+    const where: any = { ...tenantWhere(tenant) };
     if (params?.action && params.action !== "ALL") {
       where.action = params.action;
     }
@@ -62,23 +60,24 @@ export async function getAuditLogsAction(params?: {
 
 export async function getAuditStatsAction() {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
+    const orgFilter = tenantWhere(tenant);
     
     const now = new Date();
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
     const [totalToday, uniqueUsers, topEntities] = await Promise.all([
       prisma.auditLog.count({
-        where: { createdAt: { gte: startOfToday } }
+        where: { ...orgFilter, createdAt: { gte: startOfToday } }
       }),
       prisma.auditLog.groupBy({
         by: ['userId'],
-        where: { createdAt: { gte: startOfToday } },
+        where: { ...orgFilter, createdAt: { gte: startOfToday } },
         _count: true
       }),
       prisma.auditLog.groupBy({
         by: ['entity'],
-        where: { createdAt: { gte: startOfToday } },
+        where: { ...orgFilter, createdAt: { gte: startOfToday } },
         _count: { entity: true },
         orderBy: { _count: { entity: 'desc' } },
         take: 1

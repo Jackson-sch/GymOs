@@ -23,18 +23,18 @@ export function EmergencyContactFormSection({
   setEmergencyPhone,
 }: EmergencyContactFormSectionProps) {
   return (
-    <div className="space-y-6 pt-4">
-      <div className="flex items-center gap-2.5 border-b border-white/5 pb-4">
+    <div className="space-y-5 pt-2">
+      <div className="flex items-center gap-2.5 border-b border-border pb-3">
         <div className="p-2 bg-primary/10 rounded-lg text-primary">
-          <HeartHandshake className="w-5 h-5" />
+          <HeartHandshake className="w-4 h-4" />
         </div>
-        <h3 className="text-xl font-serif">Contacto de Emergencia</h3>
+        <h3 className="text-base font-semibold tracking-tight">Contacto de Emergencia</h3>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Emergency Contact Name */}
-        <div className="space-y-2">
-          <Label htmlFor="emergencyContact" className="text-xs uppercase tracking-wider text-muted-foreground ml-1">
+        <div className="space-y-1.5">
+          <Label htmlFor="emergencyContact" className="text-xs font-medium text-muted-foreground">
             Nombre del Contacto
           </Label>
           {isEditing ? (
@@ -43,18 +43,18 @@ export function EmergencyContactFormSection({
               value={emergencyContact}
               onChange={(e) => setEmergencyContact(e.target.value)}
               placeholder="Nombre del familiar o contacto"
-              className="h-11 bg-white/5 border-white/10 rounded-xl transition-colors font-sans"
+              className="h-10 bg-background border-border rounded-lg"
             />
           ) : (
-            <p className="text-sm font-medium h-11 flex items-center bg-white/2 border border-transparent rounded-xl px-3 text-muted-foreground/80 font-sans">
+            <p className="text-sm font-medium h-10 flex items-center bg-surface border border-border rounded-lg px-3 text-foreground">
               {member?.emergencyContact || "No especificado"}
             </p>
           )}
         </div>
 
         {/* Emergency Contact Phone */}
-        <div className="space-y-2">
-          <Label htmlFor="emergencyPhone" className="text-xs uppercase tracking-wider text-muted-foreground ml-1">
+        <div className="space-y-1.5">
+          <Label htmlFor="emergencyPhone" className="text-xs font-medium text-muted-foreground">
             Teléfono de Emergencia
           </Label>
           {isEditing ? (
@@ -63,10 +63,10 @@ export function EmergencyContactFormSection({
               value={emergencyPhone}
               onChange={(e) => setEmergencyPhone(e.target.value)}
               placeholder="Teléfono del contacto"
-              className="h-11 bg-white/5 border-white/10 rounded-xl transition-colors font-sans"
+              className="h-10 bg-background border-border rounded-lg"
             />
           ) : (
-            <p className="text-sm font-medium h-11 flex items-center bg-white/2 border border-transparent rounded-xl px-3 text-muted-foreground/80 font-sans">
+            <p className="text-sm font-medium h-10 flex items-center bg-surface border border-border rounded-lg px-3 text-foreground">
               {member?.emergencyPhone || "No especificado"}
             </p>
           )}

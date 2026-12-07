@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { MapPin, Globe, ChevronDown, Check, Building2 } from "lucide-react";
 import { useBranchStore } from "@/store/use-branch-store";
 import { getBranchesAction } from "@/lib/actions/branch-actions";
+import { useUser } from "@/hooks/use-user";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,9 +16,12 @@ import {
 import { Button } from "@/components/ui/button";
 
 export function BranchSwitcher() {
+  const { user } = useUser();
   const { selectedBranchId, branches, setSelectedBranchId, setBranches } = useBranchStore();
+  const isSuperAdmin = user?.role === "SUPER_ADMIN";
 
   useEffect(() => {
+    if (isSuperAdmin) return;
     let isCancelled = false;
     async function loadBranches() {
       if (branches.length === 0) {
@@ -32,7 +36,11 @@ export function BranchSwitcher() {
     return () => {
       isCancelled = true;
     };
-  }, [branches.length, setBranches]);
+  }, [branches.length, setBranches, isSuperAdmin]);
+
+  if (isSuperAdmin) {
+    return null;
+  }
 
   const activeBranch = branches.find((b) => b.id === selectedBranchId);
 
@@ -41,7 +49,8 @@ export function BranchSwitcher() {
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
-          className="h-9 sm:h-10 px-2.5 sm:px-3.5 rounded-xl bg-white/5 border-white/10 hover:bg-white/10 text-foreground font-bold text-[11px] sm:text-xs gap-1.5 sm:gap-2 transition-colors hover:scale-102 max-w-[130px] sm:max-w-[200px] md:max-w-none min-w-0"
+          size="sm"
+          className="h-9 px-3 rounded-xl bg-surface-2/80 border-border hover:bg-surface-3 hover:border-border-strong ring-highlight text-foreground font-medium text-xs gap-2 transition-colors max-w-[140px] sm:max-w-[220px] min-w-0"
         >
           {selectedBranchId === "ALL" ? (
             <div className="flex items-center gap-1.5 sm:gap-2 text-primary min-w-0">
@@ -54,40 +63,40 @@ export function BranchSwitcher() {
               <span className="truncate">{activeBranch?.name || "Sede Seleccionada"}</span>
             </div>
           )}
-          <ChevronDown className="size-3.5 text-muted-foreground ml-0.5 sm:ml-1 shrink-0" />
+          <ChevronDown className="size-3.5 text-muted-foreground ml-0.5 shrink-0" />
         </Button>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent
         align="start"
-        className="w-64 bg-card/95 border-white/10 backdrop-blur-2xl text-foreground p-2 rounded-2xl shadow-2xl space-y-1"
+        className="w-64 bg-popover border-border text-foreground p-1.5 rounded-xl shadow-md space-y-0.5"
       >
-        <DropdownMenuLabel className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground px-2 py-1 flex items-center justify-between">
+        <DropdownMenuLabel className="text-xs font-semibold text-muted-foreground px-2 py-1.5 flex items-center justify-between">
           <span>Seleccionar Sucursal</span>
           <Building2 className="size-3.5 text-primary" />
         </DropdownMenuLabel>
 
-        <DropdownMenuSeparator className="bg-white/10" />
+        <DropdownMenuSeparator className="bg-border" />
 
         <DropdownMenuItem
           onClick={() => setSelectedBranchId("ALL")}
-          className={`rounded-xl px-3 py-2.5 text-xs font-bold flex items-center justify-between cursor-pointer transition-colors ${
+          className={`rounded-lg px-3 py-2 text-xs font-medium flex items-center justify-between cursor-pointer transition-colors ${
             selectedBranchId === "ALL"
-              ? "bg-primary/20 text-primary"
-              : "hover:bg-white/5 text-foreground"
+              ? "bg-primary/10 text-primary"
+              : "hover:bg-surface-2 text-foreground"
           }`}
         >
           <div className="flex items-center gap-2.5">
             <Globe className="size-4 text-primary" />
             <div>
-              <p className="font-bold">Todas las Sedes</p>
-              <p className="text-[10px] font-normal text-muted-foreground">Consolidado multisede</p>
+              <p className="font-semibold">Todas las Sedes</p>
+              <p className="text-xs font-normal text-muted-foreground">Consolidado multisede</p>
             </div>
           </div>
           {selectedBranchId === "ALL" && <Check className="size-4 text-primary" />}
         </DropdownMenuItem>
 
-        {branches.length > 0 && <DropdownMenuSeparator className="bg-white/10" />}
+        {branches.length > 0 && <DropdownMenuSeparator className="bg-border" />}
 
         {branches.map((branch) => {
           const isSelected = selectedBranchId === branch.id;
@@ -95,18 +104,18 @@ export function BranchSwitcher() {
             <DropdownMenuItem
               key={branch.id}
               onClick={() => setSelectedBranchId(branch.id)}
-              className={`rounded-xl px-3 py-2.5 text-xs font-bold flex items-center justify-between cursor-pointer transition-colors ${
+              className={`rounded-lg px-3 py-2 text-xs font-medium flex items-center justify-between cursor-pointer transition-colors ${
                 isSelected
-                  ? "bg-primary/20 text-primary"
-                  : "hover:bg-white/5 text-foreground"
+                  ? "bg-primary/10 text-primary"
+                  : "hover:bg-surface-2 text-foreground"
               }`}
             >
               <div className="flex items-center gap-2.5">
                 <MapPin className="size-4 text-primary" />
                 <div>
-                  <p className="font-bold">{branch.name}</p>
+                  <p className="font-semibold">{branch.name}</p>
                   {branch.address && (
-                    <p className="text-[10px] font-normal text-muted-foreground truncate max-w-37.5">
+                    <p className="text-xs font-normal text-muted-foreground truncate max-w-37.5">
                       {branch.address}
                     </p>
                   )}

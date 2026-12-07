@@ -8,11 +8,13 @@ import {
   updateBranchAction,
   deleteBranchAction,
 } from "@/lib/actions/branch-actions";
+import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { BranchCard } from "./components/BranchCard";
 import { BranchNetworkStats } from "./components/BranchNetworkStats";
 import { BranchControlBar } from "./components/BranchControlBar";
 import { EditBranchDialog } from "./components/EditBranchDialog";
+import { PageHeader, EmptyState } from "@/components/app";
 
 interface BranchAnalytic {
   id: string;
@@ -189,7 +191,18 @@ export function BranchesClient({
   }, [branches, search, statusFilter]);
 
   return (
-    <div className="space-y-8 w-full animate-fade-in">
+    <div className="space-y-6 w-full pb-10">
+      <PageHeader
+        eyebrow="Red de Sucursales"
+        title="Sedes & Sucursales"
+        description="Gestión centralizada de sedes físicas y comparativa operativa multi-sede."
+        badge={
+          <Badge variant="neutral" className="font-mono tabular-nums">
+            {branches.length} sedes
+          </Badge>
+        }
+      />
+
       <BranchNetworkStats
         totalBranches={branches.length}
         activeCount={networkMetrics.activeCount}
@@ -212,17 +225,15 @@ export function BranchesClient({
         onNameChange={handleNameChange}
       />
 
-      {/* Directory & High-Contrast Branch Cards Grid */}
+      {/* Directory Branch Cards Grid */}
       {filteredBranches.length === 0 ? (
-        <div className="py-20 text-center glass-card border-dashed border-white/10 rounded-3xl space-y-3">
-          <MapPin className="size-12 mx-auto text-primary/40" />
-          <p className="font-serif font-bold text-lg text-foreground">No se encontraron sedes físicas</p>
-          <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-            No hay sedes que coincidan con la búsqueda o filtro seleccionado. Crea una nueva sucursal para habilitar la administración multi-sede.
-          </p>
-        </div>
+        <EmptyState
+          icon={MapPin}
+          title="No se encontraron sedes físicas"
+          description="No hay sedes que coincidan con la búsqueda o filtro seleccionado. Crea una nueva sucursal para habilitar la administración multi-sede."
+        />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 items-stretch">
           {filteredBranches.map((branch) => {
             const revenueSharePct =
               networkMetrics.totalRevenue > 0

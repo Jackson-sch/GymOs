@@ -4,7 +4,13 @@ import React from "react";
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Combobox } from "@/components/ui/combobox";
 import { Dumbbell, Trash2 } from "lucide-react";
 import { UseFormReturn } from "react-hook-form";
@@ -34,9 +40,9 @@ export function RoutineExerciseRow({
   onRemove,
 }: RoutineExerciseRowProps) {
   return (
-    <div className="p-4 rounded-2xl bg-card dark:bg-white/[0.03] border border-border/80 dark:border-white/10 hover:border-primary/30 shadow-xs transition-colors animate-slide-right-fast group">
+    <div className="p-4 rounded-xl bg-surface border border-border hover:border-primary/40 shadow-xs transition-colors">
       <div className="flex items-center justify-between mb-3 md:hidden">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-primary bg-primary/10 px-2.5 py-0.5 rounded-full">
+        <span className="text-xs font-semibold text-primary bg-primary/10 px-2.5 py-0.5 rounded-md">
           Ejercicio #{index + 1}
         </span>
         <Button
@@ -45,9 +51,9 @@ export function RoutineExerciseRow({
           variant="ghost"
           size="icon"
           aria-label={`Eliminar ejercicio ${index + 1}`}
-          className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-xl transition-colors h-8 w-8"
+          className="text-muted-foreground hover:text-danger hover:bg-danger-subtle rounded-lg size-8"
         >
-          <Trash2 className="w-4 h-4" />
+          <Trash2 className="size-4" />
         </Button>
       </div>
 
@@ -57,7 +63,7 @@ export function RoutineExerciseRow({
           name={`exercises.${index}.exerciseId`}
           render={({ field: exerciseField }) => (
             <FormItem className="space-y-1.5">
-              <FormLabel className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              <FormLabel className="block text-xs font-medium text-muted-foreground">
                 Ejercicio
               </FormLabel>
               <FormControl>
@@ -71,11 +77,11 @@ export function RoutineExerciseRow({
                   onSelect={exerciseField.onChange}
                   placeholder="Seleccionar"
                   searchPlaceholder="Buscar ejercicio..."
-                  triggerClassName="h-10 rounded-xl bg-background border-border/80 hover:bg-muted/40 text-sm"
+                  triggerClassName="h-10 rounded-lg bg-background border-border text-sm"
                   icon={Dumbbell}
                 />
               </FormControl>
-              <FormMessage className="text-[11px]" />
+              <FormMessage className="text-xs" />
             </FormItem>
           )}
         />
@@ -85,16 +91,16 @@ export function RoutineExerciseRow({
           name={`exercises.${index}.day`}
           render={({ field: dayField }) => (
             <FormItem className="space-y-1.5">
-              <FormLabel className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              <FormLabel className="block text-xs font-medium text-muted-foreground">
                 Día
               </FormLabel>
               <Select value={dayField.value} onValueChange={dayField.onChange}>
                 <FormControl>
-                  <SelectTrigger className="h-10 w-full rounded-xl bg-background border-border/80 text-sm">
+                  <SelectTrigger className="h-10 w-full rounded-lg bg-background border-border text-sm">
                     <SelectValue />
                   </SelectTrigger>
                 </FormControl>
-                <SelectContent className="bg-popover/95 backdrop-blur-md border-border rounded-xl">
+                <SelectContent className="bg-popover border-border rounded-xl">
                   {DAYS_OF_WEEK.map((d) => (
                     <SelectItem key={d} value={d}>
                       {d}
@@ -102,7 +108,7 @@ export function RoutineExerciseRow({
                   ))}
                 </SelectContent>
               </Select>
-              <FormMessage className="text-[11px]" />
+              <FormMessage className="text-xs" />
             </FormItem>
           )}
         />
@@ -113,7 +119,7 @@ export function RoutineExerciseRow({
             name={`exercises.${index}.sets`}
             render={({ field: setsField }) => (
               <FormItem className="space-y-1.5">
-                <FormLabel className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground md:text-center">
+                <FormLabel className="block text-xs font-medium text-muted-foreground md:text-center">
                   Sets
                 </FormLabel>
                 <FormControl>
@@ -125,10 +131,10 @@ export function RoutineExerciseRow({
                       const val = parseInt(e.target.value, 10);
                       setsField.onChange(Number.isNaN(val) ? 0 : val);
                     }}
-                    className="h-10 px-2 rounded-xl bg-background border-border/80 text-center font-medium tabular-nums"
+                    className="h-10 px-2 rounded-lg bg-background border-border text-center font-mono tabular-nums"
                   />
                 </FormControl>
-                <FormMessage className="text-[11px]" />
+                <FormMessage className="text-xs" />
               </FormItem>
             )}
           />
@@ -138,17 +144,17 @@ export function RoutineExerciseRow({
             name={`exercises.${index}.reps`}
             render={({ field: repsField }) => (
               <FormItem className="space-y-1.5">
-                <FormLabel className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground md:text-center">
+                <FormLabel className="block text-xs font-medium text-muted-foreground md:text-center">
                   Reps
                 </FormLabel>
                 <FormControl>
                   <Input
                     {...repsField}
                     placeholder="12"
-                    className="h-10 px-2 rounded-xl bg-background border-border/80 text-center font-medium"
+                    className="h-10 px-2 rounded-lg bg-background border-border text-center font-mono tabular-nums"
                   />
                 </FormControl>
-                <FormMessage className="text-[11px]" />
+                <FormMessage className="text-xs" />
               </FormItem>
             )}
           />
@@ -159,31 +165,31 @@ export function RoutineExerciseRow({
           name={`exercises.${index}.notes`}
           render={({ field: notesField }) => (
             <FormItem className="space-y-1.5">
-              <FormLabel className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              <FormLabel className="block text-xs font-medium text-muted-foreground">
                 Notas / Peso
               </FormLabel>
               <FormControl>
                 <Input
                   {...notesField}
                   placeholder="Ej: 20kg, lento"
-                  className="h-10 rounded-xl bg-background border-border/80 text-sm"
+                  className="h-10 rounded-lg bg-background border-border text-sm"
                 />
               </FormControl>
-              <FormMessage className="text-[11px]" />
+              <FormMessage className="text-xs" />
             </FormItem>
           )}
         />
 
-        <div className="hidden md:flex justify-end pt-[22px]">
+        <div className="hidden md:flex justify-end pt-6">
           <Button
             type="button"
             onClick={() => onRemove(index)}
             variant="ghost"
             size="icon"
             aria-label={`Eliminar ejercicio ${index + 1}`}
-            className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-xl transition-colors h-10 w-9"
+            className="text-muted-foreground hover:text-danger hover:bg-danger-subtle rounded-lg h-10 w-9"
           >
-            <Trash2 className="w-4 h-4" />
+            <Trash2 className="size-4" />
           </Button>
         </div>
       </div>

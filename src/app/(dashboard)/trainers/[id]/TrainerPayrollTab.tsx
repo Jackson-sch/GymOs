@@ -1,34 +1,33 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { 
-  Plus, 
-  TrendingUp, 
-  Calendar, 
-  DollarSign, 
-  CheckCircle2, 
+import {
+  TrendingUp,
+  Calendar,
+  DollarSign,
+  CheckCircle2,
   History,
   AlertCircle,
   Clock,
-  Zap
+  Zap,
+  FileDown,
+  Loader2,
 } from "lucide-react";
 import { format, startOfMonth, endOfMonth } from "date-fns";
 import { es } from "date-fns/locale";
 import { toast } from "sonner";
-import Link from "next/link";
-import { 
-  getTrainerPayrollData, 
-  settlePayrollAction, 
-  getTrainerPayrollHistory 
+import {
+  getTrainerPayrollData,
+  settlePayrollAction,
+  getTrainerPayrollHistory,
 } from "@/lib/actions/payroll-actions";
-import { FileDown, Loader2 } from "lucide-react";
 import { PayrollReceiptPDF } from "./components/_PayrollReceiptPDFDocument";
 import { DateRangePicker } from "@/components/shared/DateRangePicker";
+import { Section, StatusBadge, EmptyState } from "@/components/app";
+import { formatCurrency } from "@/lib/formats";
 
 export function TrainerPayrollTab({ trainer }: { trainer: any }) {
   const [startDate, setStartDate] = useState(() => format(startOfMonth(new Date()), "yyyy-MM-dd"));
@@ -91,7 +90,7 @@ export function TrainerPayrollTab({ trainer }: { trainer: any }) {
 
   const handleSettle = async () => {
     if (!payrollData) return;
-    
+
     setIsSettling(true);
     const res = await settlePayrollAction({
       trainerId: trainer.id,
@@ -112,8 +111,13 @@ export function TrainerPayrollTab({ trainer }: { trainer: any }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-serif">Liquidación de Sueldos</h2>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">Liquidación de Sueldos</h2>
+          <p className="text-xs text-muted-foreground">
+            Resumen por clases dictadas, comisiones de venta y salario base
+          </p>
+        </div>
         <DateRangePicker
           from={startDate}
           to={endDate}
@@ -127,94 +131,122 @@ export function TrainerPayrollTab({ trainer }: { trainer: any }) {
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2 glass-card border-border shadow-xl backdrop-blur-sm overflow-hidden relative rounded-3xl">
-          <div className="absolute top-0 left-0 w-full h-1 bg-primary/30" />
-          <CardHeader>
-            <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-primary" /> Cálculo del Periodo
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
+        <div className="lg:col-span-2">
+          <Section
+            title="Cálculo del Periodo"
+            action={<TrendingUp className="size-4 text-primary" />}
+          >
             {isLoading ? (
-              <div className="h-[200px] flex items-center justify-center animate-pulse text-muted-foreground text-xs uppercase tracking-widest">
+              <div className="h-48 flex items-center justify-center animate-pulse text-muted-foreground text-xs font-medium">
                 Calculando montos...
               </div>
             ) : payrollData ? (
-              <>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="p-4 rounded-2xl bg-muted/50 border border-border space-y-1">
-                    <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Clases Dictadas</div>
-                    <div className="text-2xl font-light text-foreground">{payrollData.classesCount}</div>
-                    <div className="text-[10px] text-primary font-bold uppercase">× S/ {payrollData.perClassRate} c/u</div>
+              <div className="space-y-6">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+                  <div className="p-4 rounded-xl bg-surface border border-border space-y-1">
+                    <div className="text-xs font-medium text-muted-foreground">Clases Dictadas</div>
+                    <div className="text-2xl font-semibold font-mono tabular-nums text-foreground">
+                      {payrollData.classesCount}
+                    </div>
+                    <div className="text-xs text-primary font-mono tabular-nums font-medium">
+                      × {formatCurrency(Number(payrollData.perClassRate || 0))} c/u
+                    </div>
                   </div>
-                  <div className="p-4 rounded-2xl bg-muted/50 border border-border space-y-1">
-                    <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Pago x Clases</div>
-                    <div className="text-2xl font-light text-foreground">S/. {payrollData.perClassTotal.toLocaleString()}</div>
+                  <div className="p-4 rounded-xl bg-surface border border-border space-y-1">
+                    <div className="text-xs font-medium text-muted-foreground">Pago x Clases</div>
+                    <div className="text-2xl font-semibold font-mono tabular-nums text-foreground">
+                      {formatCurrency(Number(payrollData.perClassTotal || 0))}
+                    </div>
                   </div>
-                  <div className="p-4 rounded-2xl bg-muted/50 border border-border space-y-1">
-                    <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Ventas/Comis.</div>
-                    <div className="text-2xl font-light text-foreground">S/. {payrollData.commissionsTotal.toLocaleString()}</div>
-                    <div className="text-[10px] text-primary font-bold uppercase">{payrollData.salesCount} ventas ({payrollData.commissionPct}%)</div>
+                  <div className="p-4 rounded-xl bg-surface border border-border space-y-1">
+                    <div className="text-xs font-medium text-muted-foreground">Ventas/Comis.</div>
+                    <div className="text-2xl font-semibold font-mono tabular-nums text-foreground">
+                      {formatCurrency(Number(payrollData.commissionsTotal || 0))}
+                    </div>
+                    <div className="text-xs text-primary font-mono tabular-nums font-medium">
+                      {payrollData.salesCount} ventas ({payrollData.commissionPct}%)
+                    </div>
                   </div>
-                  <div className="p-4 rounded-2xl bg-muted/50 border border-border space-y-1">
-                    <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Salario Base</div>
-                    <div className="text-2xl font-light text-foreground">S/. {payrollData.baseAmount.toLocaleString()}</div>
+                  <div className="p-4 rounded-xl bg-surface border border-border space-y-1">
+                    <div className="text-xs font-medium text-muted-foreground">Salario Base</div>
+                    <div className="text-2xl font-semibold font-mono tabular-nums text-foreground">
+                      {formatCurrency(Number(payrollData.baseAmount || 0))}
+                    </div>
                   </div>
                 </div>
 
-                <div className="p-6 rounded-3xl bg-primary/5 border border-primary/20 flex flex-col md:flex-row items-center justify-between gap-4">
+                <div className="p-5 rounded-xl bg-primary/5 border border-primary/25 flex flex-col md:flex-row items-center justify-between gap-4">
                   <div className="space-y-1 text-center md:text-left">
-                    <div className="text-xs font-bold text-primary uppercase tracking-[0.2em]">Total a Liquidar</div>
-                    <div className="text-2xl sm:text-4xl font-light text-foreground">S/. {payrollData.totalAmount.toLocaleString()}</div>
+                    <div className="text-xs font-semibold text-primary uppercase tracking-wider">
+                      Total a Liquidar
+                    </div>
+                    <div className="text-3xl font-semibold font-mono tabular-nums tracking-tight text-foreground">
+                      {formatCurrency(Number(payrollData.totalAmount || 0))}
+                    </div>
                   </div>
-                  <div className="flex flex-col md:flex-row items-center gap-3 w-full md:w-auto">
+                  <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full md:w-auto">
                     <Button
                       type="button"
                       variant="outline"
                       onClick={handleDownloadPdf}
                       disabled={isGeneratingPdf}
-                      className="h-12 px-6 rounded-2xl border-border bg-card/80 hover:bg-muted text-foreground font-bold transition-colors w-full md:w-auto"
+                      className="h-10 px-4 w-full sm:w-auto"
                     >
                       {isGeneratingPdf ? (
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        <Loader2 className="size-4 mr-2 animate-spin" />
                       ) : (
-                        <FileDown className="w-4 h-4 mr-2 text-primary" />
+                        <FileDown className="size-4 mr-2 text-primary" />
                       )}
                       {isGeneratingPdf ? "Generando..." : "Descargar PDF"}
                     </Button>
-                    <Button 
+                    <Button
                       onClick={handleSettle}
                       disabled={isSettling || payrollData.totalAmount <= 0}
-                      className="h-12 p-5 sm:p-8 rounded-2xl bg-primary text-primary-foreground font-bold shadow-lg shadow-primary/20 hover:bg-primary/90 transition-colors w-full md:w-auto"
+                      className="h-10 px-5 w-full sm:w-auto"
                     >
-                      {isSettling ? <Zap className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+                      {isSettling ? (
+                        <Zap className="size-4 animate-spin mr-2" />
+                      ) : (
+                        <CheckCircle2 className="size-4 mr-2" />
+                      )}
                       {isSettling ? "Procesando..." : "Registrar Pago"}
                     </Button>
                   </div>
                 </div>
 
-                <div className="grid md:grid-cols-2 gap-6">
+                <div className="grid md:grid-cols-2 gap-5">
                   {/* Detalle de Clases */}
-                  <div className="space-y-3">
-                    <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest ml-1">Clases Dictadas ({payrollData.classesCount})</div>
+                  <div className="space-y-2.5">
+                    <div className="text-xs font-semibold text-muted-foreground">
+                      Clases Dictadas ({payrollData.classesCount})
+                    </div>
                     {payrollData.classes.length === 0 ? (
-                      <div className="text-center py-8 bg-background/20 rounded-2xl border border-dashed border-white/10 opacity-30 text-xs uppercase tracking-widest">
+                      <div className="text-center py-8 bg-surface rounded-xl border border-dashed border-border text-xs text-muted-foreground">
                         Sin clases en este periodo
                       </div>
                     ) : (
-                      <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                      <div className="space-y-2 max-h-72 overflow-y-auto pr-1 custom-scrollbar">
                         {payrollData.classes.map((c: any) => (
-                          <div key={c.id} className="flex justify-between items-center p-3 rounded-xl bg-background/20 border border-white/5 text-sm group hover:border-primary/20 transition-colors">
-                            <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary text-[10px] font-bold">
+                          <div
+                            key={c.id}
+                            className="flex justify-between items-center p-3 rounded-xl bg-surface border border-border text-sm hover:border-primary/40 transition-colors"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="size-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary text-xs font-mono font-semibold shrink-0">
                                 {format(new Date(c.startTime), "dd")}
                               </div>
-                              <div>
-                                <div className="font-medium text-xs">{c.name}</div>
-                                <div className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">{format(new Date(c.startTime), "HH:mm")}</div>
+                              <div className="min-w-0">
+                                <div className="font-medium text-xs text-foreground truncate">
+                                  {c.name}
+                                </div>
+                                <div className="text-xs text-muted-foreground font-mono tabular-nums">
+                                  {format(new Date(c.startTime), "HH:mm")}
+                                </div>
                               </div>
                             </div>
-                            <div className="text-xs font-bold opacity-60 group-hover:opacity-100 group-hover:text-primary transition-colors transition-opacity">S/. {payrollData.perClassRate}</div>
+                            <div className="text-xs font-mono tabular-nums font-semibold text-foreground shrink-0">
+                              {formatCurrency(Number(payrollData.perClassRate || 0))}
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -222,28 +254,40 @@ export function TrainerPayrollTab({ trainer }: { trainer: any }) {
                   </div>
 
                   {/* Detalle de Ventas */}
-                  <div className="space-y-3">
-                    <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest ml-1">Ventas Realizadas ({payrollData.salesCount})</div>
+                  <div className="space-y-2.5">
+                    <div className="text-xs font-semibold text-muted-foreground">
+                      Ventas Realizadas ({payrollData.salesCount})
+                    </div>
                     {payrollData.referrals.length === 0 ? (
-                      <div className="text-center py-8 bg-background/20 rounded-2xl border border-dashed border-white/10 opacity-30 text-xs uppercase tracking-widest">
+                      <div className="text-center py-8 bg-surface rounded-xl border border-dashed border-border text-xs text-muted-foreground">
                         Sin ventas en este periodo
                       </div>
                     ) : (
-                      <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                      <div className="space-y-2 max-h-72 overflow-y-auto pr-1 custom-scrollbar">
                         {payrollData.referrals.map((r: any) => {
-                          const commission = (Number(r.price) * (payrollData.commissionPct / 100));
+                          const commission =
+                            Number(r.price) * (payrollData.commissionPct / 100);
                           return (
-                            <div key={r.id} className="flex justify-between items-center p-3 rounded-xl bg-background/20 border border-white/5 text-sm group hover:border-accent/20 transition-colors">
-                              <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center text-accent text-[10px] font-bold">
+                            <div
+                              key={r.id}
+                              className="flex justify-between items-center p-3 rounded-xl bg-surface border border-border text-sm hover:border-primary/40 transition-colors"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div className="size-8 rounded-lg bg-info-subtle border border-info/20 flex items-center justify-center text-info text-xs font-mono font-semibold shrink-0">
                                   {format(new Date(r.createdAt), "dd")}
                                 </div>
-                                <div>
-                                  <div className="font-medium text-xs">{r.member.fullName}</div>
-                                  <div className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">{r.plan.name}</div>
+                                <div className="min-w-0">
+                                  <div className="font-medium text-xs text-foreground truncate">
+                                    {r.member.fullName}
+                                  </div>
+                                  <div className="text-xs text-muted-foreground truncate">
+                                    {r.plan.name}
+                                  </div>
                                 </div>
                               </div>
-                              <div className="text-xs font-bold opacity-60 group-hover:opacity-100 group-hover:text-accent transition-colors transition-opacity">S/. {commission.toLocaleString()}</div>
+                              <div className="text-xs font-mono tabular-nums font-semibold text-success shrink-0">
+                                {formatCurrency(commission)}
+                              </div>
                             </div>
                           );
                         })}
@@ -251,81 +295,86 @@ export function TrainerPayrollTab({ trainer }: { trainer: any }) {
                     )}
                   </div>
                 </div>
-              </>
+              </div>
             ) : null}
-          </CardContent>
-        </Card>
+          </Section>
+        </div>
 
         <div className="space-y-6">
-          <Card className="border-border/10 shadow-sm bg-secondary/10 overflow-hidden">
-             <CardHeader>
-              <CardTitle className="text-sm font-bold uppercase tracking-widest opacity-60 flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-primary" /> Configuración
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-60">Salario Base</Label>
+          <Section
+            title="Configuración"
+            action={<AlertCircle className="size-4 text-primary" />}
+          >
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-muted-foreground">Salario Base</Label>
                 <div className="relative">
-                  <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input 
+                  <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                  <Input
                     disabled
                     value={trainer.baseSalary ? Number(trainer.baseSalary) : 0}
-                    className="pl-9 bg-background/30 border-white/5 h-11"
+                    className="pl-9 bg-surface border-border h-10 font-mono tabular-nums"
                   />
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-60">Comisión por Venta</Label>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-muted-foreground">
+                  Comisión por Venta
+                </Label>
                 <div className="relative">
-                  <TrendingUp className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input 
+                  <TrendingUp className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                  <Input
                     disabled
                     value={`${trainer.commissionPct ? Number(trainer.commissionPct) : 0}%`}
-                    className="pl-9 bg-background/30 border-white/5 h-11"
+                    className="pl-9 bg-surface border-border h-10 font-mono tabular-nums"
                   />
                 </div>
               </div>
-              <p className="text-[9px] text-muted-foreground italic leading-relaxed">
-                * El salario base se suma íntegro al total. Edita el perfil del entrenador para modificar estos valores.
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                El salario base se suma íntegro al total. Edita el perfil del entrenador para
+                modificar estos valores.
               </p>
-            </CardContent>
-          </Card>
+            </div>
+          </Section>
 
-          <Card className="border-border/10 shadow-sm bg-secondary/10 overflow-hidden">
-            <CardHeader>
-              <CardTitle className="text-sm font-bold uppercase tracking-widest opacity-60 flex items-center gap-2">
-                <History className="w-4 h-4 text-primary" /> Historial de Pagos
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {history.length === 0 ? (
-                <div className="text-center py-6 opacity-30 text-xs uppercase tracking-widest flex flex-col items-center gap-2">
-                  <Clock className="w-6 h-6" />
-                  Sin historial de pagos
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {history.map((p: any) => (
-                    <div key={p.id} className="p-4 rounded-2xl bg-background/40 border border-white/5 space-y-3 group hover:border-primary/20 transition-colors">
-                      <div className="flex justify-between items-start">
-                        <div className="space-y-1">
-                          <div className="text-lg font-light tracking-tight text-foreground">S/. {Number(p.amount).toLocaleString()}</div>
-                          <div className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">
-                            {format(new Date(p.periodStart), "dd/MM")} - {format(new Date(p.periodEnd), "dd/MM")}
-                          </div>
+          <Section
+            title="Historial de Pagos"
+            action={<History className="size-4 text-primary" />}
+          >
+            {history.length === 0 ? (
+              <EmptyState
+                icon={Clock}
+                title="Sin historial de pagos"
+                description="Los recibos liquidados aparecerán aquí."
+              />
+            ) : (
+              <div className="space-y-3">
+                {history.map((p: any) => (
+                  <div
+                    key={p.id}
+                    className="p-3.5 rounded-xl bg-surface border border-border space-y-2.5 hover:border-primary/40 transition-colors"
+                  >
+                    <div className="flex justify-between items-start gap-2">
+                      <div className="space-y-0.5">
+                        <div className="text-base font-semibold font-mono tabular-nums text-foreground">
+                          {formatCurrency(Number(p.amount))}
                         </div>
-                        <Badge className="bg-primary/10 text-primary text-[8px] border-none font-bold">PAGADO</Badge>
+                        <div className="text-xs text-muted-foreground font-mono tabular-nums">
+                          {format(new Date(p.periodStart), "dd/MM")} -{" "}
+                          {format(new Date(p.periodEnd), "dd/MM")}
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1.5 text-[9px] text-muted-foreground uppercase tracking-widest border-t border-white/5 pt-2">
-                        <Calendar className="w-3 h-3" /> {format(new Date(p.createdAt), "dd MMM yyyy", { locale: es })}
-                      </div>
+                      <StatusBadge status="PAID" />
                     </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground border-t border-border pt-2">
+                      <Calendar className="size-3.5" />
+                      {format(new Date(p.createdAt), "dd MMM yyyy", { locale: es })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Section>
         </div>
       </div>
     </div>

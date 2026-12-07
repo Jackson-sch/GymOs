@@ -18,6 +18,7 @@ import { getColumns } from "./columns";
 import { type MemberStatus } from "@prisma/client";
 import { MemberStatsCards } from "./components/MemberStatsCards";
 import { MemberControlBar } from "./components/MemberControlBar";
+import { PageHeader } from "@/components/app";
 
 interface MembersClientProps {
   data: any[];
@@ -172,7 +173,13 @@ export function MembersClient({ data, plans, serverStats }: MembersClientProps) 
   );
 
   return (
-    <div className="space-y-6 w-full animate-fade-in">
+    <div className="space-y-6 w-full">
+      <PageHeader
+        eyebrow="Gestión de Socios"
+        title="Socios"
+        description="Directorio de miembros, control de vigencia y renovaciones rápidas"
+      />
+
       <MemberStatsCards
         stats={stats}
         activeFilter={statusFilter}
@@ -190,20 +197,20 @@ export function MembersClient({ data, plans, serverStats }: MembersClientProps) 
         setIsCreateOpen={setIsCreateOpen}
       />
 
-      <div className="glass-card border-border rounded-3xl overflow-hidden backdrop-blur-md">
-        <DataTable
-          columns={columns}
-          data={filteredData}
-          showSearchInput={false}
-        />
-      </div>
+      <DataTable
+        columns={columns}
+        data={filteredData}
+        showSearchInput={false}
+      />
 
       {editingMember && (
         <Dialog open={!!editingMember} onOpenChange={() => setEditingMember(null)}>
-          <DialogContent className="glass-card border-white/10 bg-zinc-950/95 backdrop-blur-2xl w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto custom-scrollbar rounded-3xl">
+          <DialogContent className="bg-card border border-border w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto custom-scrollbar rounded-2xl">
             <DialogHeader>
-              <DialogTitle className="text-3xl font-serif text-foreground">Editar Datos del Socio</DialogTitle>
-              <DialogDescription className="text-xs uppercase tracking-widest text-muted-foreground">
+              <DialogTitle className="text-lg font-semibold text-foreground">
+                Editar datos del socio
+              </DialogTitle>
+              <DialogDescription className="text-sm text-muted-foreground">
                 Modifica la información personal o de contacto de {editingMember?.fullName}.
               </DialogDescription>
             </DialogHeader>
@@ -214,10 +221,12 @@ export function MembersClient({ data, plans, serverStats }: MembersClientProps) 
 
       {renewingMember && (
         <Dialog open={!!renewingMember} onOpenChange={() => setRenewingMember(null)}>
-          <DialogContent className="glass-card border-white/10 bg-zinc-950/95 backdrop-blur-2xl max-w-lg rounded-3xl">
+          <DialogContent className="bg-card border border-border max-w-lg rounded-2xl">
             <DialogHeader>
-              <DialogTitle className="text-3xl font-serif text-foreground">Renovar Membresía</DialogTitle>
-              <DialogDescription className="text-xs uppercase tracking-widest text-muted-foreground">
+              <DialogTitle className="text-lg font-semibold text-foreground">
+                Renovar membresía
+              </DialogTitle>
+              <DialogDescription className="text-sm text-muted-foreground">
                 Asigna un nuevo plan o extiende el período para {renewingMember?.fullName}.
               </DialogDescription>
             </DialogHeader>

@@ -147,28 +147,28 @@ export function OnlinePaymentModal({ member, currentMembership, plans }: OnlineP
       <DialogTrigger asChild>
         <Button
           variant="outline"
-          className="w-full h-11 rounded-xl bg-linear-to-r from-pink-500/20 to-purple-500/20 hover:from-pink-500/30 hover:to-purple-500/30 text-pink-400 border-pink-500/30 uppercase tracking-widest text-xs font-bold gap-2 shadow-lg shadow-pink-500/10 transition-colors"
+          className="w-full h-10 rounded-lg bg-primary/10 hover:bg-primary/15 text-primary border-primary/30 text-xs font-semibold gap-2 transition-colors"
         >
-          <Sparkles className="size-4 text-pink-400 animate-pulse" />
+          <Sparkles className="size-4 text-primary" />
           Renovar / Pagar Online
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="glass-card max-w-lg bg-black/95 text-white border-white/10 p-5 sm:p-8 space-y-6 animate-zoom-in-95">
-        <DialogHeader className="space-y-2">
-          <div className="flex items-center gap-2 text-pink-400 mb-1">
+      <DialogContent className="max-w-lg bg-popover text-popover-foreground border-border rounded-xl p-6 space-y-5">
+        <DialogHeader className="space-y-1.5">
+          <div className="flex items-center gap-2 text-primary mb-1">
             <CreditCard className="size-4" />
-            <span className="text-[10px] uppercase tracking-[0.2em] font-bold">Pasarela Protegida</span>
+            <span className="text-xs font-semibold">Pasarela Protegida</span>
           </div>
-          <DialogTitle className="text-3xl font-serif">Renovación de Membresía</DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground font-sans">
+          <DialogTitle className="text-lg font-semibold tracking-tight">Renovación de Membresía</DialogTitle>
+          <DialogDescription className="text-xs text-muted-foreground">
             Selecciona tu plan y método de pago preferido. Todas las transacciones están encriptadas.
           </DialogDescription>
         </DialogHeader>
 
         {/* Selector de Planes */}
-        <div className="space-y-3">
-          <div className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground ml-1 mb-1">
+        <div className="space-y-2.5">
+          <div className="text-xs font-semibold text-muted-foreground">
             Selecciona tu Plan
           </div>
           <div className="grid grid-cols-1 gap-2.5 max-h-56 overflow-y-auto pr-1">
@@ -193,28 +193,28 @@ export function OnlinePaymentModal({ member, currentMembership, plans }: OnlineP
                   type="button"
                   onClick={() => setSelectedPlanId(p.id)}
                   className={cn(
-                    "w-full text-left p-4 rounded-2xl border transition-colors flex items-center justify-between group cursor-pointer relative overflow-hidden",
+                    "w-full text-left p-3.5 rounded-xl border transition-colors flex items-center justify-between cursor-pointer",
                     isSelected
-                      ? "bg-primary/20 border-primary text-white shadow-lg shadow-primary/10"
-                      : "bg-white/5 border-white/5 hover:border-white/20 text-muted-foreground hover:text-white"
+                      ? "bg-primary/10 border-primary text-foreground"
+                      : "bg-surface border-border hover:border-primary/40 text-foreground"
                   )}
                 >
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-serif text-lg font-medium text-white">{p.name}</span>
-                      <span className="text-[10px] font-bold text-primary px-2 py-0.5 rounded-md bg-primary/10 border border-primary/20">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-sm text-foreground">{p.name}</span>
+                      <span className="text-xs font-medium text-primary px-2 py-0.5 rounded-md bg-primary/10 border border-primary/25">
                         {periodLabel}
                       </span>
                       {isCurrent && (
-                        <Badge variant="outline" className="text-[9px] border-emerald-500/30 text-emerald-400 px-1.5 py-0">
+                        <Badge variant="outline" className="text-xs border-success/30 bg-success-subtle text-success px-2 py-0">
                           Tu Plan Actual
                         </Badge>
                       )}
                     </div>
-                    <p className="text-xs text-muted-foreground/80 line-clamp-1">{p.description || `Acceso válido por ${p.durationDays} días`}</p>
+                    <p className="text-xs text-muted-foreground line-clamp-1">{p.description || `Acceso válido por ${p.durationDays} días`}</p>
                   </div>
-                  <div className="text-right">
-                    <span className="text-xl font-mono font-bold text-primary">S/ {p.price}</span>
+                  <div className="text-right shrink-0 ml-3">
+                    <span className="text-lg font-mono font-semibold tabular-nums text-primary">S/ {p.price}</span>
                   </div>
                 </button>
               );
@@ -223,8 +223,8 @@ export function OnlinePaymentModal({ member, currentMembership, plans }: OnlineP
         </div>
 
         {/* Pasarela Selector */}
-        <div className="space-y-3">
-          <div className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground ml-1 mb-1">
+        <div className="space-y-2.5">
+          <div className="text-xs font-semibold text-muted-foreground">
             Método de Pago Seguro
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -232,18 +232,18 @@ export function OnlinePaymentModal({ member, currentMembership, plans }: OnlineP
               type="button"
               onClick={() => setGateway("MERCADOPAGO")}
               className={cn(
-                "p-4 rounded-2xl border flex flex-col items-center justify-center gap-2 text-center transition-colors cursor-pointer",
+                "p-3.5 rounded-xl border flex flex-col items-center justify-center gap-2 text-center transition-colors cursor-pointer",
                 gateway === "MERCADOPAGO"
-                  ? "bg-sky-500/20 border-sky-500 text-white shadow-lg shadow-sky-500/10"
-                  : "bg-white/5 border-white/5 hover:border-white/20 text-muted-foreground"
+                  ? "bg-info-subtle border-info text-foreground"
+                  : "bg-surface border-border hover:border-info/40 text-muted-foreground"
               )}
             >
-              <div className="size-10 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400">
-                <CreditCard className="size-5" />
+              <div className="size-9 rounded-lg bg-info-subtle border border-info/30 flex items-center justify-center text-info">
+                <CreditCard className="size-4" />
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-white">Mercado Pago</p>
-                <p className="text-[10px] text-muted-foreground/80">QR, Tarjetas y Saldo</p>
+                <p className="text-xs font-semibold text-foreground">Mercado Pago</p>
+                <p className="text-xs text-muted-foreground">QR, Tarjetas y Saldo</p>
               </div>
             </button>
 
@@ -251,41 +251,41 @@ export function OnlinePaymentModal({ member, currentMembership, plans }: OnlineP
               type="button"
               onClick={() => setGateway("CULQI")}
               className={cn(
-                "p-4 rounded-2xl border flex flex-col items-center justify-center gap-2 text-center transition-colors cursor-pointer",
+                "p-3.5 rounded-xl border flex flex-col items-center justify-center gap-2 text-center transition-colors cursor-pointer",
                 gateway === "CULQI"
-                  ? "bg-pink-500/20 border-pink-500 text-white shadow-lg shadow-pink-500/10"
-                  : "bg-white/5 border-white/5 hover:border-white/20 text-muted-foreground"
+                  ? "bg-primary/10 border-primary text-foreground"
+                  : "bg-surface border-border hover:border-primary/40 text-muted-foreground"
               )}
             >
-              <div className="size-10 rounded-xl bg-pink-500/10 border border-pink-500/20 flex items-center justify-center text-pink-400">
-                <Zap className="size-5" />
+              <div className="size-9 rounded-lg bg-primary/10 border border-primary/25 flex items-center justify-center text-primary">
+                <Zap className="size-4" />
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-white">Culqi Perú</p>
-                <p className="text-[10px] text-muted-foreground/80">Yape, Plin y Tarjetas</p>
+                <p className="text-xs font-semibold text-foreground">Culqi Perú</p>
+                <p className="text-xs text-muted-foreground">Yape, Plin y Tarjetas</p>
               </div>
             </button>
           </div>
         </div>
 
         {/* Resumen Final */}
-        <div className="pt-4 border-t border-white/10 flex items-center justify-between">
+        <div className="pt-4 border-t border-border flex items-center justify-between gap-4">
           <div>
-            <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Total a pagar:</span>
-            <p className="text-2xl font-mono font-bold text-white">S/ {selectedPlan?.price || "0.00"}</p>
+            <span className="text-xs text-muted-foreground font-medium">Total a pagar:</span>
+            <p className="text-xl font-mono font-semibold tabular-nums text-foreground">S/ {selectedPlan?.price || "0.00"}</p>
           </div>
           <Button
             onClick={handlePayment}
             disabled={loading || !selectedPlan}
-            className="h-12 p-5 sm:p-8 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold uppercase tracking-widest text-xs gap-2 shadow-xl shadow-primary/20"
+            className="h-10 px-5 rounded-lg font-semibold text-xs gap-2"
           >
             {loading ? <Loader2 className="size-4 animate-spin" /> : <Lock className="size-4" />}
             Proceder al Pago
           </Button>
         </div>
 
-        <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground font-mono">
-          <ShieldCheck className="size-3.5 text-emerald-400" />
+        <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground font-mono">
+          <ShieldCheck className="size-3.5 text-success" />
           <span>SSL Secure Encryption 256-bit</span>
         </div>
       </DialogContent>

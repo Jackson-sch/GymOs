@@ -3,23 +3,11 @@
 import React, { useState, useReducer, useEffect, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  Calendar as CalendarIcon,
-  Clock,
-  Users,
-  MapPin,
-  ChevronRight,
-  Dumbbell,
-  MoreVertical,
-  Edit2,
-  Trash2,
-  CheckCircle2,
-} from "lucide-react";
+import { ChevronRight, Dumbbell } from "lucide-react";
 import { ClassDetailsDialog } from "./components/ClassDetailsDialog";
 import { ClassStatsGrid } from "./components/ClassStatsGrid";
 import { ClassControlBar } from "./components/ClassControlBar";
 import { ClassSessionCard } from "./components/ClassSessionCard";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -28,20 +16,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { ClassForm } from "@/components/shared/forms/ClassForm";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { deleteClassAction } from "@/lib/actions/classes-actions";
 import { toast } from "sonner";
 import { isSameDay } from "date-fns";
 import { WeeklyCalendar } from "@/components/shared/WeeklyCalendar";
-import { formatDate, formatLongDate, formatTime } from "@/lib/formats";
-import { cn } from "@/lib/utils";
+import { formatLongDate } from "@/lib/formats";
+import { PageHeader, Section, EmptyState } from "@/components/app";
 
 const classesReducer = (state: any, action: any) => {
   switch (action.type) {
@@ -77,7 +59,7 @@ export function ClassesClient({ classes, trainers }: { classes: any[]; trainers:
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [isDeleteLoading, setIsDeleteLoading] = useState(false);
 
-  const { isCreateClassOpen, isCreateTrainerOpen, editingClass, selectedClassId, selectedDate, mounted } = state;
+  const { editingClass, selectedClassId, selectedDate, mounted } = state;
 
   useEffect(() => {
     dispatch({ type: "SET_MOUNTED" });
@@ -143,7 +125,7 @@ export function ClassesClient({ classes, trainers }: { classes: any[]; trainers:
       } else {
         toast.error(result.error);
       }
-    } catch (error) {
+    } catch {
       toast.error("Error al intentar cancelar la clase");
     } finally {
       setIsDeleteLoading(false);
@@ -151,7 +133,18 @@ export function ClassesClient({ classes, trainers }: { classes: any[]; trainers:
   };
 
   return (
-    <div className="space-y-8 w-full" suppressHydrationWarning>
+    <div className="space-y-6 w-full" suppressHydrationWarning>
+      <PageHeader
+        eyebrow="Agenda Grupal"
+        title="Clases Grupales"
+        description="Agenda de sesiones dirigidas, control de cupos e instructores asignados."
+        badge={
+          <Badge variant="neutral" className="font-mono tabular-nums">
+            {classes.length} sesiones
+          </Badge>
+        }
+      />
+
       <ClassStatsGrid stats={classStats} />
 
       <ClassControlBar
@@ -165,20 +158,20 @@ export function ClassesClient({ classes, trainers }: { classes: any[]; trainers:
       />
 
       {/* Main Content Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Main Schedule Timeline View */}
-        <div className="lg:col-span-8 space-y-6 min-w-0">
+        <div className="lg:col-span-8 space-y-5 min-w-0">
           <WeeklyCalendar
             selectedDate={selectedDate}
             onDateSelect={(date) => dispatch({ type: "SET_SELECTED_DATE", payload: date })}
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-            <h2 className="text-xl sm:text-2xl font-serif font-bold text-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <h2 className="text-base font-semibold text-foreground">
               Sesiones para el {mounted ? formatLongDate(selectedDate) : "..."}
             </h2>
-            <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30 font-mono text-xs font-bold px-3 py-1 shrink-0">
-              {filteredClasses.length} Sesiones
+            <Badge variant="neutral" className="font-mono tabular-nums shrink-0">
+              {filteredClasses.length} sesiones
             </Badge>
           </div>
 
@@ -195,75 +188,76 @@ export function ClassesClient({ classes, trainers }: { classes: any[]; trainers:
                 />
               ))
             ) : (
-              <div className="py-20 text-center glass-card border-dashed border-white/10 rounded-3xl space-y-3">
-                <Dumbbell className="size-12 mx-auto text-primary/40" />
-                <p className="font-serif font-bold text-lg text-foreground">No hay clases programadas</p>
-                <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                  No se encontraron sesiones para la fecha o filtros seleccionados. Programe una nueva sesión o cambie la fecha.
-                </p>
-              </div>
+              <EmptyState
+                icon={Dumbbell}
+                title="No hay clases programadas"
+                description="No se encontraron sesiones para la fecha o filtros seleccionados. Programa una nueva sesión o selecciona otro día."
+              />
             )}
           </div>
         </div>
 
         {/* Active Trainers Sidebar */}
-        <div className="lg:col-span-4 space-y-6">
-          <div className="glass-card p-6 rounded-3xl border-white/10 backdrop-blur-md space-y-4">
-            <div className="flex items-center justify-between border-b border-white/5 pb-4">
-              <div>
-                <h3 className="text-xl font-serif font-bold text-foreground">Staff de Instructores</h3>
-                <p className="text-xs text-muted-foreground">Equipo a cargo de las clases dirigidas</p>
-              </div>
-              <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30 font-mono text-xs font-bold px-2.5 py-0.5">
-                {trainers.length} Activos
+        <div className="lg:col-span-4 space-y-5">
+          <Section
+            title="Staff de Instructores"
+            description="Equipo a cargo de las clases dirigidas"
+            action={
+              <Badge variant="neutral" className="font-mono tabular-nums">
+                {trainers.length} activos
               </Badge>
-            </div>
-
-            <div className="space-y-3">
+            }
+          >
+            <div className="space-y-2.5">
               {trainers.map((trainer: any) => (
                 <Link
                   key={trainer.id}
                   href={`/trainers/${trainer.id}`}
-                  className="flex items-center justify-between p-3 rounded-2xl border border-white/5 bg-white/5 hover:bg-white/10 hover:border-primary/30 transition-colors duration-300 group"
+                  className="flex items-center justify-between p-3 rounded-xl border border-border bg-surface hover:bg-surface-2 hover:border-primary/40 transition-colors group"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="size-11 rounded-2xl bg-primary/20 border border-primary/30 flex items-center justify-center font-bold text-primary text-xs overflow-hidden relative shrink-0">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="size-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center font-semibold text-primary text-xs overflow-hidden relative shrink-0">
                       {trainer.photo ? (
                         <Image
                           src={trainer.photo}
                           alt={trainer.fullName}
                           fill
-                          sizes="44px"
+                          sizes="40px"
                           className="object-cover"
                         />
                       ) : (
                         trainer.fullName.substring(0, 2).toUpperCase()
                       )}
                     </div>
-                    <div>
-                      <p className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-foreground group-hover:text-primary transition-colors truncate">
                         {trainer.fullName}
                       </p>
-                      <p className="text-[9px] text-muted-foreground uppercase tracking-wider truncate max-w-35">
+                      <p className="text-xs text-muted-foreground truncate">
                         {trainer.email || "Sin email"}
                       </p>
                     </div>
                   </div>
-                  <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-transform" />
+                  <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary shrink-0" />
                 </Link>
               ))}
             </div>
-          </div>
+          </Section>
         </div>
       </div>
 
       {/* Edit Class Dialog */}
       {editingClass && (
-        <Dialog open={!!editingClass} onOpenChange={() => dispatch({ type: "SET_EDITING_CLASS", payload: null })}>
-          <DialogContent className="glass-card border-white/10 bg-zinc-950/95 backdrop-blur-2xl w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto custom-scrollbar rounded-3xl">
+        <Dialog
+          open={!!editingClass}
+          onOpenChange={() => dispatch({ type: "SET_EDITING_CLASS", payload: null })}
+        >
+          <DialogContent className="bg-popover border-border w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto custom-scrollbar rounded-xl">
             <DialogHeader>
-              <DialogTitle className="text-3xl font-serif text-foreground">Ajustar Sesión</DialogTitle>
-              <DialogDescription className="text-xs uppercase tracking-widest text-muted-foreground">
+              <DialogTitle className="text-lg font-semibold text-foreground">
+                Ajustar Sesión
+              </DialogTitle>
+              <DialogDescription className="text-xs text-muted-foreground">
                 Modifica los detalles de la clase programada.
               </DialogDescription>
             </DialogHeader>

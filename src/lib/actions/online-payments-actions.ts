@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { verifySession } from "@/lib/security";
+import { requireTenant, tenantWhere } from "@/lib/security";
 import { serialize } from "@/lib/utils";
 import { createAuditLog } from "@/lib/audit";
 import { sendEmailWithLog } from "@/lib/email";
@@ -24,15 +24,20 @@ import { revalidatePath } from "next/cache";
  */
 export async function createMercadoPagoPreferenceAction(data: { planId: string; memberId: string }) {
   try {
-    await verifySession(["MEMBER", "ADMIN", "SUPER_ADMIN"]);
+    const tenant = await requireTenant(["MEMBER", "ADMIN", "SUPER_ADMIN"]);
+    const orgFilter = tenantWhere(tenant);
 
-    const plan = await prisma.plan.findUnique({
-      where: { id: data.planId }
+    const plan = await prisma.plan.findFirst({
+      where: { id: data.planId, ...orgFilter }
     });
     if (!plan) throw new Error("Plan no encontrado");
 
-    const member = await prisma.member.findUnique({
-      where: { id: data.memberId }
+    const member = await prisma.member.findFirst({
+      where: {
+        id: data.memberId,
+        ...orgFilter,
+        ...(tenant.role === "MEMBER" ? { userId: tenant.user.id } : {}),
+      }
     });
     if (!member) throw new Error("Socio no encontrado");
 
@@ -103,10 +108,10 @@ export async function createMercadoPagoPreferenceAction(data: { planId: string; 
  */
 export async function getCulqiConfigAction(planId: string) {
   try {
-    await verifySession(["MEMBER", "ADMIN", "SUPER_ADMIN"]);
+    const tenant = await requireTenant(["MEMBER", "ADMIN", "SUPER_ADMIN"]);
 
-    const plan = await prisma.plan.findUnique({
-      where: { id: planId }
+    const plan = await prisma.plan.findFirst({
+      where: { id: planId, ...tenantWhere(tenant) }
     });
     if (!plan) throw new Error("Plan no encontrado");
 
@@ -132,13 +137,21 @@ export async function getCulqiConfigAction(planId: string) {
  */
 export async function processCulqiChargeAction(data: { token: string; memberId: string; planId: string }) {
   try {
-    await verifySession(["MEMBER", "ADMIN", "SUPER_ADMIN"]);
+    const tenant = await requireTenant(["MEMBER", "ADMIN", "SUPER_ADMIN"]);
+    const orgFilter = tenantWhere(tenant);
 
-    const plan = await prisma.plan.findUnique({ where: { id: data.planId } });
+    const plan = await prisma.plan.findFirst({ where: { id: data.planId, ...orgFilter } });
     if (!plan) throw new Error("Plan no encontrado");
 
-    const member = await prisma.member.findUnique({ where: { id: data.memberId } });
+    const member = await prisma.member.findFirst({
+      where: {
+        id: data.memberId,
+        ...orgFilter,
+        ...(tenant.role === "MEMBER" ? { userId: tenant.user.id } : {}),
+      }
+    });
     if (!member) throw new Error("Socio no encontrado");
+    const orgId = member.organizationId ?? tenant.organizationId ?? null;
 
     const privateKey = await getConfig("CULQI_PRIVATE_KEY");
     if (!privateKey) throw new Error("La llave privada de Culqi (CULQI_PRIVATE_KEY) no está configurada en el sistema.");
@@ -202,7 +215,7 @@ export async function processCulqiChargeAction(data: { token: string; memberId: 
 
       // Generar N° Factura
       const lastPayment = await tx.payment.findFirst({
-        where: { invoiceNumber: { startsWith: "F001-" } },
+        where: { ...orgFilter, invoiceNumber: { startsWith: "F001-" } },
         orderBy: { createdAt: "desc" },
         select: { invoiceNumber: true }
       });
@@ -223,7 +236,9 @@ export async function processCulqiChargeAction(data: { token: string; memberId: 
           status: "COMPLETED",
           reference: chargeData.id || data.token,
           invoiceNumber,
-          paidAt: new Date()
+          paidAt: new Date(),
+          organizationId: orgId,
+          branchId: member.branchId ?? tenant.branchId ?? null,
         },
         include: { membership: { include: { plan: true } }, member: true }
       });

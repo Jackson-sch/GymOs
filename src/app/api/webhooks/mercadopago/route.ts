@@ -21,26 +21,47 @@ export async function POST(req: NextRequest) {
 
     const rawBody = await req.text();
     const signature = req.headers.get("x-signature");
+    const requestId = req.headers.get("x-request-id");
     const secret = process.env.MP_WEBHOOK_SECRET;
+
+    let body: any = {};
+    try {
+      body = JSON.parse(rawBody);
+    } catch (_) {}
+
+    const dataId = url.searchParams.get("data.id") || url.searchParams.get("id") || body?.data?.id;
 
     if (process.env.NODE_ENV === "production" && (!secret || !signature)) {
       return NextResponse.json({ error: "Missing webhook signature" }, { status: 401 });
     }
 
     if (secret && signature) {
-      const hmac = crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
+      const parts = signature.split(",").reduce<Record<string, string>>((acc, part) => {
+        const [k, v] = part.trim().split("=");
+        if (k && v) acc[k] = v;
+        return acc;
+      }, {});
+
+      const ts = parts["ts"];
+      const v1 = parts["v1"];
+
+      if (!ts || !v1) {
+        return NextResponse.json({ error: "Invalid signature format" }, { status: 401 });
+      }
+
+      let manifest = "";
+      if (dataId) manifest += `id:${String(dataId).toLowerCase()};`;
+      if (requestId) manifest += `request-id:${requestId};`;
+      manifest += `ts:${ts};`;
+
+      const hmac = crypto.createHmac("sha256", secret).update(manifest).digest("hex");
       if (
-        signature.length !== hmac.length ||
-        !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(hmac))
+        v1.length !== hmac.length ||
+        !crypto.timingSafeEqual(Buffer.from(v1), Buffer.from(hmac))
       ) {
         return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
       }
     }
-    
-    let body: any = {};
-    try {
-      body = JSON.parse(rawBody);
-    } catch (_) {}
 
     const paymentId = id || body?.data?.id || body?.id;
 
@@ -73,6 +94,14 @@ export async function POST(req: NextRequest) {
 
     if (mpPayment.status === "approved") {
       const reference = mpPayment.id.toString();
+      const eventId = `mercadopago:${reference}`;
+
+      const existingWebhookEvent = await prisma.webhookEvent.findUnique({
+        where: { eventId },
+      });
+      if (existingWebhookEvent) {
+        return NextResponse.json({ received: true, alreadyProcessed: true }, { status: 200 });
+      }
 
       // Verificar si el pago ya fue registrado en el sistema
       const existingPayment = await prisma.payment.findFirst({
@@ -105,8 +134,18 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Member or Plan not found" }, { status: 404 });
       }
 
+      const orgId = member.organizationId ?? plan.organizationId ?? null;
+
       // Transacción para registrar el pago y activar membresía
       const newPayment = await prisma.$transaction(async (tx) => {
+        await tx.webhookEvent.create({
+          data: {
+            provider: "mercadopago",
+            eventId,
+            payload: body,
+          },
+        });
+
         // Expirar activas anteriores
         await tx.membership.updateMany({
           where: { memberId, status: "ACTIVE" },
@@ -135,7 +174,7 @@ export async function POST(req: NextRequest) {
 
         // Generar Factura
         const lastPayment = await tx.payment.findFirst({
-          where: { invoiceNumber: { startsWith: "F001-" } },
+          where: { ...(orgId ? { organizationId: orgId } : {}), invoiceNumber: { startsWith: "F001-" } },
           orderBy: { createdAt: "desc" },
           select: { invoiceNumber: true }
         });
@@ -156,7 +195,9 @@ export async function POST(req: NextRequest) {
             status: "COMPLETED",
             reference,
             invoiceNumber,
-            paidAt: new Date()
+            paidAt: new Date(),
+            organizationId: orgId,
+            branchId: member.branchId ?? null,
           },
           include: { member: true, membership: { include: { plan: true } } }
         });

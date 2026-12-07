@@ -46,23 +46,39 @@ export async function sendSMS({ to, body }: SendSMSOptions) {
 
 export async function sendSMSWithLog(options: SendSMSOptions, memberId?: string, type?: string) {
   try {
-    const result: any = await sendSMS(options);
+    const result = await sendSMS(options);
     
     if (memberId) {
       const { prisma } = await import("../lib/prisma");
       await prisma.appNotification.create({
         data: {
           memberId,
-          type: (type as any) || "INFO",
+          type: type || "INFO",
           title: "SMS Enviado",
           message: options.body,
         },
       });
     }
+
+    try {
+      const { recordNotificationDelivery } = await import("./notification-delivery");
+      await recordNotificationDelivery({
+        memberId: memberId ?? null,
+        channel: "SMS",
+        recipient: options.to,
+        body: options.body,
+        status: "SENT",
+        providerId: result?.sid ?? null,
+      });
+    } catch (logErr) {
+      console.error("Error recording NotificationLog for SMS:", logErr);
+    }
     
     return result;
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[SMS Error]: Fallo al enviar SMS", error);
+    const errorMsg = error instanceof Error ? error.message : "Error de red";
+
     if (memberId) {
       try {
         const { prisma } = await import("../lib/prisma");
@@ -71,14 +87,29 @@ export async function sendSMSWithLog(options: SendSMSOptions, memberId?: string,
             memberId,
             type: "ERROR",
             title: "Fallo de Envío SMS",
-            message: `No se pudo enviar el SMS (${error?.message || "Error de red"})`,
+            message: `No se pudo enviar el SMS (${errorMsg})`,
           },
         });
       } catch (dbErr) {
         console.error("No se pudo registrar notificación de error SMS:", dbErr);
       }
     }
-    return { success: false, error: error?.message || "Fallo al enviar SMS" };
+
+    try {
+      const { recordNotificationDelivery } = await import("./notification-delivery");
+      await recordNotificationDelivery({
+        memberId: memberId ?? null,
+        channel: "SMS",
+        recipient: options.to,
+        body: options.body,
+        status: "FAILED",
+        error: errorMsg,
+      });
+    } catch (logErr) {
+      console.error("Error recording failed NotificationLog for SMS:", logErr);
+    }
+
+    return { success: false, error: errorMsg || "Fallo al enviar SMS" };
   }
 }
 

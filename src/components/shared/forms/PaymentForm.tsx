@@ -169,20 +169,20 @@ export function PaymentForm({ members, plans, trainers, onSuccess }: PaymentForm
           control={control}
           name="memberId"
           render={({ field }) => (
-            <FormItem className="space-y-2">
-              <FormLabel className="text-[10px] uppercase tracking-widest text-muted-foreground ml-1">
+            <FormItem className="space-y-1.5">
+              <FormLabel className="text-xs font-medium text-muted-foreground">
                 Seleccionar Socio
               </FormLabel>
               <FormControl>
-                <MemberCombobox 
-                  members={members} 
+                <MemberCombobox
+                  members={members}
                   value={field.value}
                   open={comboOpen}
                   onOpenChange={setComboOpen}
                   onChange={(val) => {
                     field.onChange(val);
                     handleMemberSelect(val);
-                  }} 
+                  }}
                 />
               </FormControl>
               <FormMessage />
@@ -194,11 +194,11 @@ export function PaymentForm({ members, plans, trainers, onSuccess }: PaymentForm
       {selectedMember && (
         <div className="space-y-3">
           {activePlan && !changingPlan ? (
-            <div className="glass-card p-4 border-white/5 bg-linear-to-r from-primary/5 to-transparent space-y-3">
+            <div className="rounded-xl p-4 border border-border bg-surface space-y-2.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Zap className="w-4 h-4 text-primary" />
-                  <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">
+                  <span className="text-xs font-semibold text-muted-foreground">
                     Plan Actual
                   </span>
                 </div>
@@ -206,7 +206,7 @@ export function PaymentForm({ members, plans, trainers, onSuccess }: PaymentForm
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="text-[10px] uppercase tracking-widest text-muted-foreground hover:text-foreground h-7 gap-1.5"
+                  className="text-xs text-muted-foreground hover:text-foreground h-7 gap-1.5"
                   onClick={() => setChangingPlan(true)}
                 >
                   <RefreshCw className="w-3 h-3" />
@@ -214,16 +214,16 @@ export function PaymentForm({ members, plans, trainers, onSuccess }: PaymentForm
                 </Button>
               </div>
               <div className="flex items-baseline gap-3">
-                <span className="text-lg font-serif font-medium">
+                <span className="text-base font-semibold tracking-tight">
                   {activePlan.name}
                 </span>
-                <span className="text-sm font-sans font-bold text-primary">
+                <span className="text-sm font-mono font-semibold text-primary">
                   S/. {activePlan.price}
                 </span>
                 {activeMembership?.status === "ACTIVE" && (
                   <Badge
                     variant="outline"
-                    className="text-[8px] border-emerald-500/30 text-emerald-400 ml-auto"
+                    className="text-xs border-success/30 bg-success-subtle text-success ml-auto"
                   >
                     Vigente
                   </Badge>
@@ -231,9 +231,9 @@ export function PaymentForm({ members, plans, trainers, onSuccess }: PaymentForm
               </div>
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <FormLabel className="text-[10px] uppercase tracking-widest text-muted-foreground ml-1">
+                <FormLabel className="text-xs font-medium text-muted-foreground">
                   {changingPlan ? "Nuevo Plan" : "Plan a Adquirir"}
                 </FormLabel>
                 {changingPlan && activePlan && (
@@ -241,7 +241,7 @@ export function PaymentForm({ members, plans, trainers, onSuccess }: PaymentForm
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="text-[10px] uppercase tracking-widest text-muted-foreground hover:text-foreground h-6"
+                    className="text-xs text-muted-foreground hover:text-foreground h-6"
                     onClick={() => {
                       setChangingPlan(false);
                       setValue("planId", activePlan.id);
@@ -265,11 +265,11 @@ export function PaymentForm({ members, plans, trainers, onSuccess }: PaymentForm
                       }}
                     >
                       <FormControl>
-                        <SelectTrigger className="bg-muted/40 border-border text-foreground h-11 w-full">
+                        <SelectTrigger className="bg-background border-border text-foreground h-10 w-full">
                           <SelectValue placeholder="Seleccionar plan..." />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent className="bg-popover border-border text-popover-foreground backdrop-blur-xl">
+                      <SelectContent className="bg-popover border-border text-popover-foreground">
                         {plans.map((p) => (
                           <SelectItem key={p.id} value={p.id}>
                             <span className="flex items-center gap-2">
@@ -280,7 +280,7 @@ export function PaymentForm({ members, plans, trainers, onSuccess }: PaymentForm
                               {activePlan?.id === p.id && (
                                 <Badge
                                   variant="outline"
-                                  className="text-[7px] border-primary/30 text-primary ml-1"
+                                  className="text-xs border-primary/30 text-primary ml-1"
                                 >
                                   Actual
                                 </Badge>
@@ -301,23 +301,23 @@ export function PaymentForm({ members, plans, trainers, onSuccess }: PaymentForm
 
         {/* Amount + Method Row */}
         {selectedMember && (
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
               control={control}
               name="amount"
               render={({ field }) => (
-                <FormItem className="space-y-2">
-                  <FormLabel className="text-[10px] uppercase tracking-widest text-muted-foreground ml-1">
+                <FormItem className="space-y-1.5">
+                  <FormLabel className="text-xs font-medium text-muted-foreground">
                     Monto
                   </FormLabel>
                   <FormControl>
-                    <InputGroup className="bg-white/5 border-white/10 h-11">
+                    <InputGroup className="bg-background border-border h-10">
                       <InputGroupAddon>S/.</InputGroupAddon>
                       <InputGroupInput
                         {...field}
                         type="number"
                         step="0.01"
-                        className="font-bold text-lg font-mono"
+                        className="font-semibold text-base font-mono"
                       />
                     </InputGroup>
                   </FormControl>
@@ -328,7 +328,7 @@ export function PaymentForm({ members, plans, trainers, onSuccess }: PaymentForm
                     const diff = selectedPlan.price - Number(field.value);
                     if (diff <= 0) return null;
                     return (
-                      <div className="flex items-center gap-1.5 text-[9px] text-rose-400 font-bold uppercase animate-pulse ml-1">
+                      <div className="flex items-center gap-1.5 text-xs text-danger font-medium ml-0.5">
                         Saldo Pendiente: S/. {diff.toFixed(2)}
                       </div>
                     );
@@ -341,8 +341,8 @@ export function PaymentForm({ members, plans, trainers, onSuccess }: PaymentForm
               control={control}
               name="method"
               render={({ field }) => (
-                <FormItem className="space-y-2">
-                  <FormLabel className="text-[10px] uppercase tracking-widest text-muted-foreground ml-1">
+                <FormItem className="space-y-1.5">
+                  <FormLabel className="text-xs font-medium text-muted-foreground">
                     Método de Pago
                   </FormLabel>
                   <Select
@@ -350,11 +350,11 @@ export function PaymentForm({ members, plans, trainers, onSuccess }: PaymentForm
                     defaultValue={field.value}
                   >
                     <FormControl>
-                      <SelectTrigger className="bg-muted/40 border-border text-foreground h-11 w-full">
+                      <SelectTrigger className="bg-background border-border text-foreground h-10 w-full">
                         <SelectValue placeholder="Seleccionar..." />
                       </SelectTrigger>
                     </FormControl>
-                    <SelectContent className="bg-popover border-border text-popover-foreground backdrop-blur-xl">
+                    <SelectContent className="bg-popover border-border text-popover-foreground">
                       <SelectItem value="CASH">Efectivo</SelectItem>
                       <SelectItem value="YAPE">Yape</SelectItem>
                       <SelectItem value="PLIN">Plin</SelectItem>
@@ -372,19 +372,19 @@ export function PaymentForm({ members, plans, trainers, onSuccess }: PaymentForm
 
         {/* Reference & Referral */}
         {selectedMember && (
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
               control={control}
               name="reference"
               render={({ field }) => (
-                <FormItem className="space-y-2">
-                  <FormLabel className="text-[10px] uppercase tracking-widest text-muted-foreground ml-1">
+                <FormItem className="space-y-1.5">
+                  <FormLabel className="text-xs font-medium text-muted-foreground">
                     Referencia / N° Op. (Opcional)
                   </FormLabel>
                   <FormControl>
                     <Input
                       {...field}
-                      className="bg-white/5 border-white/10 h-11"
+                      className="bg-background border-border h-10"
                       placeholder="Ej. 123456"
                     />
                   </FormControl>
@@ -396,17 +396,17 @@ export function PaymentForm({ members, plans, trainers, onSuccess }: PaymentForm
               control={control}
               name="referralTrainerId"
               render={({ field }) => (
-                <FormItem className="space-y-2">
-                  <FormLabel className="text-[10px] uppercase tracking-widest text-muted-foreground ml-1">
+                <FormItem className="space-y-1.5">
+                  <FormLabel className="text-xs font-medium text-muted-foreground">
                     Vendido por (Comisión)
                   </FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
-                      <SelectTrigger className="bg-muted/40 border-border text-foreground h-11 w-full">
+                      <SelectTrigger className="bg-background border-border text-foreground h-10 w-full">
                         <SelectValue placeholder="Sin asignar" />
                       </SelectTrigger>
                     </FormControl>
-                    <SelectContent className="bg-popover border-border text-popover-foreground backdrop-blur-xl">
+                    <SelectContent className="bg-popover border-border text-popover-foreground">
                       <SelectItem value="none">Ninguno</SelectItem>
                       {(trainers || []).map((t: any) => (
                         <SelectItem key={t.id} value={t.id}>{t.fullName}</SelectItem>
@@ -421,11 +421,11 @@ export function PaymentForm({ members, plans, trainers, onSuccess }: PaymentForm
         )}
 
         {hasBlockingWarning && (
-          <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-2.5 text-xs">
+          <div className="p-4 rounded-xl bg-warning-subtle border border-warning/30 space-y-2 text-xs">
             <div className="flex items-start gap-2.5">
-              <AlertTriangle className="size-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <AlertTriangle className="size-4 text-warning shrink-0 mt-0.5" />
               <div className="space-y-1">
-                <p className="font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider text-[11px]">
+                <p className="font-semibold text-warning text-xs">
                   Verificación de Cobro Existente
                 </p>
                 {paymentWarning?.recentPaymentToday && (
@@ -445,12 +445,12 @@ export function PaymentForm({ members, plans, trainers, onSuccess }: PaymentForm
               </div>
             </div>
 
-            <label className="flex items-center gap-2 pt-1 cursor-pointer select-none text-[11px] font-medium text-foreground">
+            <label className="flex items-center gap-2 pt-1 cursor-pointer select-none text-xs font-medium text-foreground">
               <input
                 type="checkbox"
                 checked={forceConfirm}
                 onChange={(e) => setForceConfirm(e.target.checked)}
-                className="size-4 rounded border-amber-500/50 accent-amber-600"
+                className="size-4 rounded border-warning/50 accent-warning"
               />
               <span>Confirmo que deseo registrar este cobro de todas formas (pago adicional o reemplazo).</span>
             </label>
@@ -460,7 +460,7 @@ export function PaymentForm({ members, plans, trainers, onSuccess }: PaymentForm
         <Button
           type="submit"
           disabled={loading || !selectedMember || (hasBlockingWarning && !forceConfirm)}
-          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground h-12 rounded-xl font-bold uppercase tracking-widest gap-2 disabled:opacity-40"
+          className="w-full h-11 rounded-lg font-semibold gap-2 disabled:opacity-40"
         >
           {loading ? (
             <Loader2 className="w-4 h-4 animate-spin" />

@@ -10,11 +10,11 @@ export const columns: ColumnDef<any>[] = [
     accessorKey: "createdAt",
     header: "FECHA",
     cell: ({ row }) => (
-      <div className="flex flex-col">
-        <span className="font-medium text-xs">
+      <div className="flex flex-col font-mono tabular-nums">
+        <span className="font-medium text-xs text-foreground">
           {formatDate(row.original.createdAt, "dd 'de' MMMM yyyy")}
         </span>
-        <span className="text-[10px] text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           {formatTime(row.original.createdAt)}
         </span>
       </div>
@@ -24,13 +24,17 @@ export const columns: ColumnDef<any>[] = [
     accessorKey: "user.name",
     header: "ADMINISTRADOR",
     cell: ({ row }) => (
-      <div className="flex items-center gap-2">
-        <div className="size-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center">
-          <UserIcon className="size-4 text-muted-foreground/50" />
+      <div className="flex items-center gap-2.5">
+        <div className="size-8 rounded-full bg-surface border border-border flex items-center justify-center shrink-0">
+          <UserIcon className="size-4 text-muted-foreground" />
         </div>
-        <div className="flex flex-col">
-          <span className="font-semibold text-xs">{row.original.user.name}</span>
-          <span className="text-[10px] text-muted-foreground">{row.original.user.email}</span>
+        <div className="flex flex-col min-w-0">
+          <span className="font-medium text-xs text-foreground truncate">
+            {row.original.user.name}
+          </span>
+          <span className="text-xs text-muted-foreground truncate">
+            {row.original.user.email}
+          </span>
         </div>
       </div>
     ),
@@ -38,19 +42,17 @@ export const columns: ColumnDef<any>[] = [
   {
     accessorKey: "action",
     header: "ACCIÓN",
-    cell: ({ row }) => (
-      <Badge variant="outline" className="text-[10px] uppercase tracking-widest font-bold bg-white/5 border-white/10 px-2 py-0.5">
-        {row.original.action}
-      </Badge>
-    ),
+    cell: ({ row }) => <Badge variant="neutral">{row.original.action}</Badge>,
   },
   {
     accessorKey: "entity",
     header: "ENTIDAD",
     cell: ({ row }) => (
       <div className="flex items-center gap-2">
-        <div className="size-2 rounded-full bg-primary" />
-        <span className="text-xs font-medium uppercase tracking-tight">{row.original.entity}</span>
+        <div className="size-2 rounded-full bg-primary shrink-0" />
+        <span className="text-xs font-medium uppercase tracking-tight text-foreground">
+          {row.original.entity}
+        </span>
       </div>
     ),
   },
@@ -58,7 +60,7 @@ export const columns: ColumnDef<any>[] = [
     accessorKey: "ipAddress",
     header: "ORIGEN",
     cell: ({ row }) => (
-      <span className="text-[10px] font-mono text-muted-foreground/60">
+      <span className="text-xs font-mono text-muted-foreground">
         {row.original.ipAddress || "Internal"}
       </span>
     ),

@@ -3,13 +3,13 @@
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { serialize } from "@/lib/utils";
-import { verifySession } from "@/lib/security";
+import { requireTenant, tenantWhere } from "@/lib/security";
 
 export async function getTrainerPayrollData(trainerId: string, startDate: Date, endDate: Date) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN"]);
-    const trainer = await prisma.trainer.findUnique({
-      where: { id: trainerId },
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
+    const trainer = await prisma.trainer.findFirst({
+      where: { id: trainerId, ...tenantWhere(tenant) },
       select: {
         baseSalary: true,
         perClassRate: true,
@@ -90,28 +90,37 @@ export async function settlePayrollAction(data: {
   createExpense: boolean;
 }) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
+    const trainerCheck = await prisma.trainer.findFirst({
+      where: { id: data.trainerId, ...tenantWhere(tenant) },
+    });
+    if (!trainerCheck) return { success: false, error: "Entrenador no encontrado" };
+
+    const orgId = trainerCheck.organizationId ?? tenant.organizationId ?? null;
+
     const result = await prisma.$transaction(async (tx) => {
       let expenseId: string | undefined;
 
       if (data.createExpense) {
         let category = await tx.expenseCategory.findFirst({
-          where: { name: { contains: "Nómina", mode: "insensitive" } }
+          where: {
+            organizationId: orgId,
+            name: { contains: "Nómina", mode: "insensitive" },
+          }
         });
 
         if (!category) {
           category = await tx.expenseCategory.create({
-            data: { name: "Nómina y Staff", color: "#ef4444" }
+            data: { name: "Nómina y Staff", color: "#ef4444", organizationId: orgId }
           });
         }
-
-        const trainer = await tx.trainer.findUnique({ where: { id: data.trainerId } });
 
         const expense = await tx.expense.create({
           data: {
             amount: data.amount,
-            description: `Pago de nómina: ${trainer?.fullName} (Periodo ${new Date(data.periodStart).toLocaleDateString()} - ${new Date(data.periodEnd).toLocaleDateString()})`,
+            description: `Pago de nómina: ${trainerCheck.fullName} (Periodo ${new Date(data.periodStart).toLocaleDateString()} - ${new Date(data.periodEnd).toLocaleDateString()})`,
             categoryId: category.id,
+            organizationId: orgId,
             reference: `PAYROLL-${data.trainerId}-${Date.now()}`,
           }
         });
@@ -125,6 +134,7 @@ export async function settlePayrollAction(data: {
           periodStart: new Date(data.periodStart),
           periodEnd: new Date(data.periodEnd),
           expenseId,
+          organizationId: orgId,
         }
       });
 
@@ -142,20 +152,28 @@ export async function settlePayrollAction(data: {
 
 export async function getTrainerPayrollHistory(trainerId: string) {
   try {
-    const session = await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
     
     // Si es entrenador, solo puede ver el suyo
-    if ((session.user as any).role === "TRAINER") {
-      const trainer = await prisma.trainer.findUnique({
-        where: { userId: session.user.id }
+    if (tenant.role === "TRAINER") {
+      const trainer = await prisma.trainer.findFirst({
+        where: { userId: tenant.user.id, ...tenantWhere(tenant) }
       });
       if (!trainer || trainer.id !== trainerId) {
         throw new Error("FORBIDDEN: Solo puedes ver tu propio historial");
       }
+    } else {
+      const trainer = await prisma.trainer.findFirst({
+        where: { id: trainerId, ...tenantWhere(tenant) },
+        select: { id: true },
+      });
+      if (!trainer) {
+        throw new Error("FORBIDDEN: Entrenador no pertenece a tu organización");
+      }
     }
 
     const history = await prisma.payroll.findMany({
-      where: { trainerId },
+      where: { trainerId, ...tenantWhere(tenant) },
       orderBy: { createdAt: "desc" },
       include: { expense: true }
     });

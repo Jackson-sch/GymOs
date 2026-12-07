@@ -2,28 +2,29 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { ColumnDef } from "@tanstack/react-table";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
-  User,
-  MoreHorizontal,
+  Crown,
   Edit2,
-  Trash2,
+  ExternalLink,
+  Mail,
+  MoreHorizontal,
+  RefreshCw,
   ShieldCheck,
   Smartphone,
-  RefreshCw,
-  Crown,
-  Mail,
-  ExternalLink,
+  Trash2,
+  User,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import Image from "next/image";
+import { StatusBadge } from "@/components/app";
 import { type MemberStatus } from "@prisma/client";
 
 interface ColumnsProps {
@@ -42,7 +43,7 @@ export const getColumns = ({
   {
     accessorKey: "fullName",
     header: "Socio / Documento",
-    filterFn: (row, id, value) => {
+    filterFn: (row, _id, value) => {
       const search = value.toLowerCase();
       const name = (row.original.fullName || "").toLowerCase();
       const dni = (row.original.dni || "").toLowerCase();
@@ -53,13 +54,6 @@ export const getColumns = ({
       const membership = row.original.memberships?.[0];
       const planName = membership?.plan?.name || "";
       const isVip = /vip|premium/i.test(planName);
-      const isStandard = /est[aá]ndar/i.test(planName);
-
-      const tierBorder = isVip
-        ? "border-amber-400/60 ring-2 ring-amber-400/20 shadow-amber-500/10"
-        : isStandard
-        ? "border-emerald-400/50 ring-1 ring-emerald-400/20"
-        : "border-border dark:border-white/15";
 
       const initials = (row.original.fullName || "SO")
         .split(" ")
@@ -70,11 +64,9 @@ export const getColumns = ({
         .toUpperCase();
 
       return (
-        <div className="flex items-center gap-3.5">
+        <div className="flex items-center gap-3">
           <div className="relative shrink-0">
-            <div
-              className={`size-11 rounded-2xl bg-primary/10 border flex items-center justify-center overflow-hidden relative shadow-sm ${tierBorder}`}
-            >
+            <div className="size-10 rounded-lg bg-surface-2 border border-border flex items-center justify-center overflow-hidden relative">
               {row.original.photo ? (
                 <Image
                   src={row.original.photo}
@@ -82,29 +74,32 @@ export const getColumns = ({
                   fill
                   className="object-cover"
                   style={{ objectPosition: `50% ${row.original.photoPosition ?? 50}%` }}
-                  sizes="44px"
+                  sizes="40px"
                 />
               ) : (
-                <span className="text-xs font-serif font-bold text-primary">
+                <span className="text-xs font-semibold text-primary">
                   {initials}
                 </span>
               )}
             </div>
             {isVip && (
-              <div className="absolute -top-1 -right-1 bg-linear-to-br from-amber-400 to-yellow-500 rounded-full p-1 shadow-md border border-background">
-                <Crown className="size-3 text-amber-950" />
+              <div
+                title="Plan VIP"
+                className="absolute -top-1 -right-1 bg-warning text-warning-foreground rounded-full p-0.5 border border-background"
+              >
+                <Crown className="size-2.5" />
               </div>
             )}
           </div>
-          <div className="space-y-0.5">
+          <div className="min-w-0">
             <Link
               href={`/members/${row.original.id}`}
-              className="text-sm font-bold text-foreground hover:text-primary transition-colors flex items-center gap-1.5 group"
+              className="text-sm font-medium text-foreground hover:text-primary transition-colors inline-flex items-center gap-1.5 group"
             >
-              <span>{row.original.fullName}</span>
-              <ExternalLink className="size-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+              <span className="truncate">{row.original.fullName}</span>
+              <ExternalLink className="size-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
             </Link>
-            <p className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-wider">
+            <p className="text-xs font-mono text-muted-foreground tabular-nums">
               DNI: {row.original.dni || "N/A"}
             </p>
           </div>
@@ -115,36 +110,22 @@ export const getColumns = ({
   {
     accessorKey: "status",
     header: "Estado",
-    cell: ({ row }) => {
-      const active = row.original.status === "ACTIVE";
-      return (
-        <Badge
-          variant="outline"
-          className={`rounded-xl text-[9px] font-bold uppercase tracking-wider px-3 py-1 border ${
-            active
-              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
-              : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30"
-          }`}
-        >
-          {active ? "Activo" : "Inactivo"}
-        </Badge>
-      );
-    },
+    cell: ({ row }) => <StatusBadge status={row.original.status} />,
   },
   {
     accessorKey: "email",
-    header: "Contacto Directo",
+    header: "Contacto",
     cell: ({ row }) => (
-      <div className="space-y-1">
+      <div className="space-y-0.5">
         {row.original.email && (
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground/90">
-            <Mail className="size-3.5 text-primary shrink-0" />
-            <span className="truncate max-w-[180px]">{row.original.email}</span>
+          <div className="flex items-center gap-1.5 text-xs text-foreground">
+            <Mail className="size-3.5 text-muted-foreground shrink-0" />
+            <span className="truncate max-w-48">{row.original.email}</span>
           </div>
         )}
         {row.original.phone && (
-          <div className="flex items-center gap-1.5 text-[11px] font-mono text-muted-foreground">
-            <Smartphone className="size-3.5 text-primary shrink-0" />
+          <div className="flex items-center gap-1.5 text-xs font-mono text-muted-foreground tabular-nums">
+            <Smartphone className="size-3.5 text-muted-foreground shrink-0" />
             <span>{row.original.phone}</span>
           </div>
         )}
@@ -153,33 +134,22 @@ export const getColumns = ({
   },
   {
     id: "membership",
-    header: "Membresía & Plan",
+    header: "Membresía",
     cell: ({ row }) => {
       const membership = row.original.memberships?.[0];
       if (!membership) {
         return (
-          <span className="text-[10px] text-muted-foreground uppercase font-mono font-semibold opacity-60">
-            Sin Plan Activo
-          </span>
+          <span className="text-xs text-muted-foreground">Sin plan activo</span>
         );
       }
 
-      const planName = membership.plan?.name || "Plan Activo";
+      const planName = membership.plan?.name || "Plan activo";
       const isVip = /vip|premium/i.test(planName);
 
       return (
-        <div className="flex items-center gap-2">
-          <Badge
-            variant="outline"
-            className={`text-[9px] font-bold uppercase px-2.5 py-0.5 rounded-xl border ${
-              isVip
-                ? "bg-amber-500/10 text-amber-400 border-amber-500/30"
-                : "bg-primary/10 text-primary border-primary/30"
-            }`}
-          >
-            <ShieldCheck className="size-3 mr-1" /> {planName}
-          </Badge>
-        </div>
+        <Badge variant={isVip ? "warning" : "info"}>
+          <ShieldCheck className="size-3" /> {planName}
+        </Badge>
       );
     },
   },
@@ -191,56 +161,54 @@ export const getColumns = ({
           <Button
             variant="ghost"
             size="icon"
-            className="size-8 rounded-xl hover:bg-white/10 text-muted-foreground"
+            aria-label="Acciones de socio"
+            className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
           >
             <MoreHorizontal className="size-4" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="glass-card border-white/10 bg-zinc-950/95 backdrop-blur-2xl rounded-2xl">
-          <DropdownMenuItem
-            className="gap-2 text-[10px] uppercase tracking-widest font-bold focus:bg-white/10 cursor-pointer"
-            asChild
-          >
+        <DropdownMenuContent align="end" className="bg-popover border border-border rounded-lg">
+          <DropdownMenuItem className="gap-2 text-xs cursor-pointer" asChild>
             <Link href={`/members/${row.original.id}`}>
-              <User className="size-3 text-primary" /> Ver Perfil 360°
+              <User className="size-3.5 text-muted-foreground" /> Ver perfil
             </Link>
           </DropdownMenuItem>
 
           <DropdownMenuItem
-            className="gap-2 text-[10px] uppercase tracking-widest font-bold focus:bg-white/10 cursor-pointer"
+            className="gap-2 text-xs cursor-pointer"
             onClick={() => onEdit(row.original)}
           >
-            <Edit2 className="size-3 text-primary" /> Editar Socio
+            <Edit2 className="size-3.5 text-muted-foreground" /> Editar socio
           </DropdownMenuItem>
 
           <DropdownMenuItem
-            className="gap-2 text-[10px] uppercase tracking-widest font-bold focus:bg-emerald-500/20 text-emerald-400 cursor-pointer"
+            className="gap-2 text-xs text-success cursor-pointer"
             onClick={() => onRenew(row.original)}
           >
-            <RefreshCw className="size-3" /> Renovar Membresía
+            <RefreshCw className="size-3.5" /> Renovar membresía
           </DropdownMenuItem>
 
           {row.original.status !== "ACTIVE" ? (
             <DropdownMenuItem
-              className="gap-2 text-[10px] uppercase tracking-widest font-bold focus:bg-emerald-500/20 text-emerald-400 cursor-pointer"
+              className="gap-2 text-xs text-success cursor-pointer"
               onClick={() => onStatusChange(row.original.id, "ACTIVE")}
             >
-              <ShieldCheck className="size-3" /> Reactivar Socio
+              <ShieldCheck className="size-3.5" /> Reactivar socio
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem
-              className="gap-2 text-[10px] uppercase tracking-widest font-bold focus:bg-amber-500/20 text-amber-400 cursor-pointer"
+              className="gap-2 text-xs text-warning cursor-pointer"
               onClick={() => onStatusChange(row.original.id, "INACTIVE")}
             >
-              <ShieldCheck className="size-3" /> Suspender Socio
+              <ShieldCheck className="size-3.5" /> Suspender socio
             </DropdownMenuItem>
           )}
 
           <DropdownMenuItem
-            className="gap-2 text-[10px] uppercase tracking-widest font-bold focus:bg-rose-500/20 text-rose-400 cursor-pointer"
+            className="gap-2 text-xs text-danger cursor-pointer"
             onClick={() => onDelete(row.original.id)}
           >
-            <Trash2 className="size-3" /> Eliminar Socio
+            <Trash2 className="size-3.5" /> Eliminar socio
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

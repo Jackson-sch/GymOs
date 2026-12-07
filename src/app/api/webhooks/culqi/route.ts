@@ -76,6 +76,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Charge is not paid" }, { status: 400 });
     }
 
+    const existingEventId = body.id ? `culqi:${body.id}` : `culqi:${chargeId}`;
+    const existingWebhookEvent = await prisma.webhookEvent.findUnique({
+      where: { eventId: existingEventId },
+    });
+    if (existingWebhookEvent) {
+      return NextResponse.json({ received: true, alreadyProcessed: true }, { status: 200 });
+    }
+
     const existingPayment = await prisma.payment.findFirst({
       where: { reference: chargeId, method: "CULQI" }
     });
@@ -91,7 +99,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Member or Plan not found" }, { status: 404 });
     }
 
+    const orgId = member.organizationId ?? plan.organizationId ?? null;
+
     const newPayment = await prisma.$transaction(async (tx) => {
+      await tx.webhookEvent.create({
+        data: {
+          provider: "culqi",
+          eventId: existingEventId,
+          payload: body,
+        },
+      });
+
       await tx.membership.updateMany({
         where: { memberId, status: "ACTIVE" },
         data: { status: "EXPIRED" }
@@ -118,7 +136,7 @@ export async function POST(req: NextRequest) {
       });
 
       const lastPayment = await tx.payment.findFirst({
-        where: { invoiceNumber: { startsWith: "F001-" } },
+        where: { ...(orgId ? { organizationId: orgId } : {}), invoiceNumber: { startsWith: "F001-" } },
         orderBy: { createdAt: "desc" },
         select: { invoiceNumber: true }
       });
@@ -139,7 +157,9 @@ export async function POST(req: NextRequest) {
           status: "COMPLETED",
           reference: chargeId,
           invoiceNumber,
-          paidAt: new Date()
+          paidAt: new Date(),
+          organizationId: orgId,
+          branchId: member.branchId ?? null,
         },
         include: { member: true, membership: { include: { plan: true } } }
       });

@@ -91,85 +91,85 @@ export function ClassForm({ initialData, trainers, onSuccess }: ClassFormProps) 
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label className="text-[10px] uppercase tracking-widest text-muted-foreground">Nombre de Clase</Label>
-          <Input {...register("name")} className="bg-white/5 border-white/10" placeholder="Yoga Flow" />
-          {errors.name && <p className="text-[10px] text-rose-500 font-bold uppercase">{errors.name.message}</p>}
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="space-y-1.5">
+          <Label className="text-xs font-medium text-muted-foreground">Nombre de Clase</Label>
+          <Input {...register("name")} className="bg-background border-border h-10" placeholder="Yoga Flow" />
+          {errors.name && <p className="text-xs text-danger font-medium">{errors.name.message}</p>}
         </div>
-        <div className="space-y-2">
-          <Label className="text-[10px] uppercase tracking-widest text-muted-foreground">Entrenador</Label>
+        <div className="space-y-1.5">
+          <Label className="text-xs font-medium text-muted-foreground">Entrenador</Label>
           <Select onValueChange={(v) => setValue("trainerId", v)} defaultValue={initialData?.trainerId}>
-            <SelectTrigger className="bg-muted/40 border-border text-foreground h-10 w-full">
+            <SelectTrigger className="bg-background border-border text-foreground h-10 w-full">
               <SelectValue placeholder="Seleccionar..." />
             </SelectTrigger>
-            <SelectContent className="bg-popover border-border text-popover-foreground backdrop-blur-xl">
+            <SelectContent className="bg-popover border-border text-popover-foreground">
               {trainers.map((t) => (
                 <SelectItem key={t.id} value={t.id}>{t.fullName}</SelectItem>
               ))}
             </SelectContent>
           </Select>
-          {errors.trainerId && <p className="text-[10px] text-rose-500 font-bold uppercase">{errors.trainerId.message}</p>}
+          {errors.trainerId && <p className="text-xs text-danger font-medium">{errors.trainerId.message}</p>}
         </div>
       </div>
 
-      <div className="space-y-2">
-        <Label className="text-[10px] uppercase tracking-widest text-muted-foreground">Descripción</Label>
-        <Textarea {...register("description")} className="bg-white/5 border-white/10" placeholder="Detalles de la sesión..." />
+      <div className="space-y-1.5">
+        <Label className="text-xs font-medium text-muted-foreground">Descripción</Label>
+        <Textarea {...register("description")} className="bg-background border-border" placeholder="Detalles de la sesión..." />
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="space-y-1.5">
+          <Label className="text-xs font-medium text-muted-foreground">Fecha y Hora</Label>
+          <Input {...register("startTime")} type="datetime-local" className="bg-background border-border h-10" />
+        </div>
+        <div className="space-y-1.5">
+          <Label className="text-xs font-medium text-muted-foreground">Ubicación / Sala</Label>
+          <Input {...register("location")} className="bg-background border-border h-10" placeholder="Sala Principal" />
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label className="text-[10px] uppercase tracking-widest text-muted-foreground">Fecha y Hora</Label>
-          <Input {...register("startTime")} type="datetime-local" className="bg-white/5 border-white/10" />
+        <div className="space-y-1.5">
+          <Label className="text-xs font-medium text-muted-foreground">Duración (min)</Label>
+          <Input {...register("durationMins")} type="number" className="bg-background border-border h-10" />
         </div>
-        <div className="space-y-2">
-          <Label className="text-[10px] uppercase tracking-widest text-muted-foreground">Ubicación / Sala</Label>
-          <Input {...register("location")} className="bg-white/5 border-white/10" placeholder="Sala Principal" />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label className="text-[10px] uppercase tracking-widest text-muted-foreground">Duración (min)</Label>
-          <Input {...register("durationMins")} type="number" className="bg-white/5 border-white/10" />
-        </div>
-        <div className="space-y-2">
-          <Label className="text-[10px] uppercase tracking-widest text-muted-foreground">Capacidad Máx.</Label>
-          <Input {...register("maxCapacity")} type="number" className="bg-white/5 border-white/10" />
+        <div className="space-y-1.5">
+          <Label className="text-xs font-medium text-muted-foreground">Capacidad Máx.</Label>
+          <Input {...register("maxCapacity")} type="number" className="bg-background border-border h-10" />
         </div>
       </div>
 
       {!initialData && (
-        <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-4">
+        <div className="p-4 rounded-xl bg-surface border border-border space-y-4">
           <div className="flex items-center justify-between">
             <div className="space-y-0.5">
-              <Label className="text-[11px] font-bold uppercase tracking-wider">Repetir semanalmente</Label>
-              <p className="text-[10px] text-muted-foreground">Generar múltiples sesiones automáticamente</p>
+              <Label className="text-xs font-semibold">Repetir semanalmente</Label>
+              <p className="text-xs text-muted-foreground">Generar múltiples sesiones automáticamente</p>
             </div>
-            <input 
-              type="checkbox" 
+            <input
+              type="checkbox"
               {...register("isRecurring")}
-              className="size-5 rounded border-white/20 bg-white/5 text-primary focus:ring-primary/20 accent-primary"
+              className="size-4 rounded border-border bg-background text-primary focus:ring-primary/20 accent-primary"
             />
           </div>
 
           {isRecurring && (
-            <div className="pt-2 animate-slide-down-fast">
+            <div className="pt-2">
               <div className="flex items-center gap-4">
-                <div className="flex-1 space-y-2">
-                  <Label className="text-[10px] uppercase tracking-widest text-muted-foreground">Durante cuántas semanas</Label>
-                  <Input 
-                    {...register("recurrenceWeeks")} 
-                    type="number" 
-                    className="bg-white/5 border-white/10 h-10" 
+                <div className="flex-1 space-y-1.5">
+                  <Label className="text-xs font-medium text-muted-foreground">Durante cuántas semanas</Label>
+                  <Input
+                    {...register("recurrenceWeeks")}
+                    type="number"
+                    className="bg-background border-border h-10"
                     placeholder="Ej: 4"
                   />
-                  {errors.recurrenceWeeks && <p className="text-[10px] text-rose-500 font-bold uppercase">{errors.recurrenceWeeks.message}</p>}
+                  {errors.recurrenceWeeks && <p className="text-xs text-danger font-medium">{errors.recurrenceWeeks.message}</p>}
                 </div>
-                <div className="flex-1 pt-6">
-                  <p className="text-[10px] text-muted-foreground italic">
+                <div className="flex-1 pt-5">
+                  <p className="text-xs text-muted-foreground italic">
                     Se crearán {watch("recurrenceWeeks") || 0} sesiones cada {watch("startTime") ? format(new Date(watch("startTime")), "EEEE", { locale: es }) : "día seleccionado"}.
                   </p>
                 </div>
@@ -179,10 +179,10 @@ export function ClassForm({ initialData, trainers, onSuccess }: ClassFormProps) 
         </div>
       )}
 
-      <Button 
-        type="submit" 
+      <Button
+        type="submit"
         disabled={loading}
-        className="w-full bg-primary hover:bg-primary/90 text-primary-foreground h-12 rounded-xl font-bold uppercase tracking-widest gap-2"
+        className="w-full h-11 rounded-lg font-semibold gap-2"
       >
         {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
         {initialData ? "Actualizar Horario" : "Programar Sesión"}

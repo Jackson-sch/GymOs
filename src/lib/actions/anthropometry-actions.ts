@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
-import { verifySession } from "@/lib/security";
+import { requireTenant, tenantWhere } from "@/lib/security";
 
 export async function addBodyMetricAction(data: {
   memberId: string;
@@ -17,7 +17,14 @@ export async function addBodyMetricAction(data: {
   photoSideUrl?: string;
 }) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER", "RECEPTIONIST"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER", "RECEPTIONIST"]);
+    const member = await prisma.member.findFirst({
+      where: { id: data.memberId, ...tenantWhere(tenant) },
+      select: { id: true },
+    });
+    if (!member) {
+      return { success: false, error: "Socio no encontrado en tu organización" };
+    }
     const metric = await prisma.bodyMetric.create({
       data: {
         memberId: data.memberId,

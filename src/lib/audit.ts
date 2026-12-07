@@ -1,5 +1,5 @@
-import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
+import { prisma, Prisma } from "@/lib/prisma";
+import { getServerSession } from "@/lib/security";
 import { headers } from "next/headers";
 
 /**
@@ -9,13 +9,11 @@ export async function createAuditLog(params: {
   action: string;
   entity: string;
   entityId?: string;
-  oldData?: any;
-  newData?: any;
+  oldData?: Record<string, unknown> | Prisma.InputJsonValue | null;
+  newData?: Record<string, unknown> | Prisma.InputJsonValue | null;
 }) {
   try {
-    const session = await auth.api.getSession({
-      headers: await headers(),
-    });
+    const session = await getServerSession();
 
     if (!session?.user) {
       console.warn("Intento de crear AuditLog sin sesión activa");
@@ -28,11 +26,12 @@ export async function createAuditLog(params: {
     const log = await prisma.auditLog.create({
       data: {
         userId: session.user.id,
+        organizationId: session.user.organizationId ?? null,
         action: params.action,
         entity: params.entity,
         entityId: params.entityId,
-        oldData: params.oldData,
-        newData: params.newData,
+        oldData: (params.oldData ?? undefined) as Prisma.InputJsonValue | undefined,
+        newData: (params.newData ?? undefined) as Prisma.InputJsonValue | undefined,
         ipAddress: ipAddress,
       },
     });

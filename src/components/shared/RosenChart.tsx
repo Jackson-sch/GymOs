@@ -90,32 +90,22 @@ export function RosenChart({ data = defaultData }: { data?: DataItem[] }) {
                       y={yScale(d.key)}
                       width={xScale(d.value)}
                       height={yScale.bandwidth()}
-                      fill="var(--color-primary)"
-                      fillOpacity="0.1"
+                      fill="var(--chart-1)"
+                      fillOpacity="0.85"
                       rx="4"
-                      className="blur-sm group-hover:fill-opacity-20 transition-colors"
-                    />
-                    <rect
-                      x="0"
-                      y={yScale(d.key)}
-                      width={xScale(d.value)}
-                      height={yScale.bandwidth()}
-                      fill="url(#rosen-gradient)"
-                      rx="4"
-                      className="group-hover:brightness-125 transition-colors"
+                      className="group-hover:fill-opacity-100 transition-opacity"
                     />
                     <line
                       x1={xScale(d.value)}
                       x2={xScale(d.value)}
                       y1={yScale(d.key)}
                       y2={yScale(d.key)! + yScale.bandwidth()}
-                      stroke="white"
-                      strokeOpacity="0.5"
+                      stroke="var(--border)"
                       strokeWidth="1"
                     />
                   </g>
                 </TooltipTrigger>
-                <TooltipContent className="bg-secondary/90 backdrop-blur-md border-white/10 text-foreground font-medium">
+                <TooltipContent className="bg-popover border-border text-popover-foreground font-medium">
                   {d.key}: S/. {d.value.toLocaleString()}
                 </TooltipContent>
               </Tooltip>
@@ -132,23 +122,12 @@ export function RosenChart({ data = defaultData }: { data?: DataItem[] }) {
               y={yScale(d.key)! + yScale.bandwidth() / 2}
               textAnchor="end"
               alignmentBaseline="middle"
-              className={cn(
-                "fill-muted-foreground uppercase tracking-widest font-sans font-medium",
-                isMobile ? "text-[12px]" : "text-[10px]"
-              )}
+              className="fill-muted-foreground font-sans font-medium text-xs"
             >
               {isMobile ? d.key.substring(0, 8) + ".." : d.key}
             </text>
           ))}
         </g>
-
-        {/* Gradient Definitions */}
-        <defs>
-          <linearGradient id="rosen-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="oklch(70% 0.15 280 / 0.8)" />
-            <stop offset="100%" stopColor="oklch(70% 0.15 280 / 0.4)" />
-          </linearGradient>
-        </defs>
       </svg>
       )}
     </div>

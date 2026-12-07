@@ -1,9 +1,8 @@
 "use client";
 
 import React from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Users, UserCheck, UserPlus, AlertTriangle, UserX } from "lucide-react";
+import { AlertTriangle, UserCheck, UserPlus, Users, UserX } from "lucide-react";
+import { StatCard, type StatDeltaTone } from "@/components/app";
 import { cn } from "@/lib/utils";
 
 interface MemberStatsProps {
@@ -19,61 +18,63 @@ interface MemberStatsProps {
   onSelectFilter?: (filter: string) => void;
 }
 
-export function MemberStatsCards({ stats, activeFilter, onSelectFilter }: MemberStatsProps) {
-  const cards = [
+export function MemberStatsCards({
+  stats,
+  activeFilter,
+  onSelectFilter,
+}: MemberStatsProps) {
+  const cards: Array<{
+    id: string;
+    label: string;
+    value: React.ReactNode;
+    delta: string;
+    deltaTone: StatDeltaTone;
+    icon: React.ComponentType<{ className?: string }>;
+    clickable: boolean;
+  }> = [
     {
       id: "ALL",
-      label: "Socios Registrados",
+      label: "Socios registrados",
       value: stats.totalCount,
-      badge: "Total Base",
+      delta: "Total base",
+      deltaTone: "neutral",
       icon: Users,
-      iconTone: "bg-primary/10 border-primary/20 text-primary",
-      badgeTone: "bg-primary/10 text-primary border-primary/30",
-      valueTone: "text-foreground",
       clickable: true,
     },
     {
       id: "ACTIVE",
-      label: "Membresías Vigentes",
+      label: "Membresías vigentes",
       value: stats.activeCount,
-      badge: `${stats.activePct}% Activos`,
+      delta: `${stats.activePct}% activos`,
+      deltaTone: "success",
       icon: UserCheck,
-      iconTone: "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400",
-      badgeTone: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
-      valueTone: "text-foreground",
       clickable: true,
     },
     {
       id: "NEW",
-      label: "Nuevos Registros",
+      label: "Nuevos este mes",
       value: `+${stats.newThisMonth}`,
-      badge: "Este Mes",
+      delta: "Mes en curso",
+      deltaTone: "info",
       icon: UserPlus,
-      iconTone: "bg-sky-500/10 border-sky-500/20 text-sky-600 dark:text-sky-400",
-      badgeTone: "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/30",
-      valueTone: "text-sky-600 dark:text-sky-400",
       clickable: false,
     },
     {
       id: "EXPIRING",
-      label: "Por Vencer",
+      label: "Por vencer (7 días)",
       value: stats.expiringCount,
-      badge: "7 Días Máx.",
+      delta: stats.expiringCount > 0 ? "Atención" : "Al día",
+      deltaTone: stats.expiringCount > 0 ? "warning" : "neutral",
       icon: AlertTriangle,
-      iconTone: "bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400",
-      badgeTone: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30",
-      valueTone: "text-amber-600 dark:text-amber-400",
       clickable: true,
     },
     {
       id: "INACTIVE",
-      label: "Sin Vigencia",
+      label: "Sin vigencia",
       value: stats.inactiveCount,
-      badge: "Inactivos",
+      delta: "Inactivos",
+      deltaTone: stats.inactiveCount > 0 ? "danger" : "neutral",
       icon: UserX,
-      iconTone: "bg-rose-500/10 border-rose-500/20 text-rose-600 dark:text-rose-400",
-      badgeTone: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30",
-      valueTone: "text-foreground",
       clickable: true,
     },
   ];
@@ -81,42 +82,36 @@ export function MemberStatsCards({ stats, activeFilter, onSelectFilter }: Member
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-4">
       {cards.map((card) => {
-        const Icon = card.icon;
         const isSelected = card.clickable && activeFilter === card.id;
-
-        return (
-          <Card
-            key={card.id}
-            onClick={() => card.clickable && onSelectFilter?.(card.id)}
+        const cardNode = (
+          <StatCard
+            label={card.label}
+            value={card.value}
+            delta={card.delta}
+            deltaTone={card.deltaTone}
+            icon={card.icon}
             className={cn(
-              "glass-card border-border rounded-3xl overflow-hidden relative group backdrop-blur-md shadow-sm transition-colors py-0 gap-0",
-              card.clickable && "cursor-pointer hover:border-primary/40",
-              isSelected && "ring-2 ring-primary/40 border-primary/50",
+              "text-left w-full transition-colors",
+              card.clickable && "hover:border-primary/40",
+              isSelected && "ring-2 ring-primary/30 border-primary"
             )}
-          >
-            <CardContent className="p-5 space-y-2">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div className={cn("p-2 rounded-2xl border shrink-0", card.iconTone)}>
-                  <Icon className="size-4" />
-                </div>
-                <Badge
-                  variant="outline"
-                  className={cn("text-[9px] uppercase font-bold shrink-0", card.badgeTone)}
-                >
-                  {card.badge}
-                </Badge>
-              </div>
-              <div>
-                <p className={cn("text-2xl font-serif font-bold", card.valueTone)}>
-                  {card.value}
-                </p>
-                <p className="text-[9px] uppercase font-bold tracking-[0.2em] text-muted-foreground mt-1">
-                  {card.label}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+          />
         );
+
+        if (card.clickable) {
+          return (
+            <button
+              key={card.id}
+              type="button"
+              onClick={() => onSelectFilter?.(card.id)}
+              className="text-left focus:outline-none rounded-xl"
+            >
+              {cardNode}
+            </button>
+          );
+        }
+
+        return <div key={card.id}>{cardNode}</div>;
       })}
     </div>
   );

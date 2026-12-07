@@ -33,21 +33,21 @@ export function JoinPlanSelector({
 }: JoinPlanSelectorProps) {
   return (
     <div className="space-y-6">
-      <div className="text-center space-y-2">
-        <h2 className="text-3xl font-serif font-bold">Selecciona tu Plan de Entrenamiento</h2>
+      <div className="text-center space-y-1.5">
+        <h2 className="text-2xl font-semibold tracking-tight">Selecciona tu Plan de Entrenamiento</h2>
         <p className="text-xs text-muted-foreground">Únete hoy y obtén acceso instantáneo con código QR</p>
       </div>
 
       {branches.length > 0 && (
-        <div className="max-w-md mx-auto space-y-2">
-          <Label className="text-xs uppercase font-semibold text-muted-foreground">
+        <div className="max-w-md mx-auto space-y-1.5">
+          <Label className="text-xs font-medium text-muted-foreground">
             Selecciona tu Sede Principal
           </Label>
           <Select value={selectedBranchId} onValueChange={setSelectedBranchId}>
-            <SelectTrigger className="w-full bg-white/5 border-white/10 h-11 rounded-xl text-xs font-bold">
+            <SelectTrigger className="w-full bg-background border-border h-10 rounded-lg text-xs font-medium">
               <SelectValue placeholder="Todas las Sedes / Acceso Libre" />
             </SelectTrigger>
-            <SelectContent className="glass-card bg-zinc-950/95 border-white/10 text-foreground rounded-2xl">
+            <SelectContent className="bg-popover border-border text-foreground rounded-lg">
               <SelectItem value="ALL">Todas las Sedes / Acceso Libre</SelectItem>
               {branches.map((b) => (
                 <SelectItem key={b.id} value={b.id}>
@@ -59,7 +59,7 @@ export function JoinPlanSelector({
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
         {plans.map((plan) => {
           const isSelected = selectedPlan?.id === plan.id;
           return (
@@ -74,28 +74,28 @@ export function JoinPlanSelector({
                 }
               }}
               onClick={() => setSelectedPlan(plan)}
-              className={`p-6 rounded-3xl border cursor-pointer transition-colors flex flex-col justify-between space-y-6 shadow-xl ${
+              className={`p-5 rounded-xl border cursor-pointer transition-colors flex flex-col justify-between space-y-5 ${
                 isSelected
-                  ? "bg-primary/10 border-primary shadow-primary/20 scale-105"
-                  : "bg-white/5 border-white/10 hover:border-white/20"
+                  ? "bg-primary/5 border-primary ring-1 ring-primary/30"
+                  : "bg-card border-border hover:border-primary/40"
               }`}
             >
-              <div className="space-y-4">
+              <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs uppercase font-bold text-primary tracking-widest">
+                  <span className="text-xs uppercase font-semibold text-primary tracking-wider">
                     {plan.durationDays >= 360
                       ? "Anual"
                       : plan.durationDays >= 90
                       ? "Trimestral"
                       : "Mensual"}
                   </span>
-                  {isSelected && <CheckCircle2 className="size-5 text-primary" />}
+                  {isSelected && <CheckCircle2 className="size-4 text-primary" />}
                 </div>
 
-                <h3 className="text-xl font-serif font-bold text-foreground">{plan.name}</h3>
+                <h3 className="text-lg font-semibold tracking-tight text-foreground">{plan.name}</h3>
 
                 <div>
-                  <span className="text-2xl sm:text-4xl font-serif font-bold text-foreground">
+                  <span className="text-3xl font-semibold font-mono tabular-nums text-foreground">
                     S/ {Number(plan.price).toFixed(2)}
                   </span>
                   <span className="text-xs text-muted-foreground"> / {plan.durationDays} días</span>
@@ -111,11 +111,8 @@ export function JoinPlanSelector({
                   setSelectedPlan(plan);
                   onContinue();
                 }}
-                className={`w-full h-11 rounded-xl font-bold text-xs uppercase tracking-wider ${
-                  isSelected
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-white/10 text-foreground hover:bg-white/20"
-                }`}
+                variant={isSelected ? "default" : "outline"}
+                className="w-full h-10 rounded-lg font-semibold text-xs"
               >
                 Inscribirme Ahora
               </Button>

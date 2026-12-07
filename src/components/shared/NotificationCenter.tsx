@@ -19,9 +19,9 @@ import { es } from "date-fns/locale";
 
 const getTypeIcon = (type: string) => {
   switch (type) {
-    case "SUCCESS": return <CheckCircle className="w-4 h-4 text-emerald-500" />;
-    case "WARNING": return <AlertTriangle className="w-4 h-4 text-amber-500" />;
-    case "ERROR": return <XCircle className="w-4 h-4 text-rose-500" />;
+    case "SUCCESS": return <CheckCircle className="w-4 h-4 text-success" />;
+    case "WARNING": return <AlertTriangle className="w-4 h-4 text-warning" />;
+    case "ERROR": return <XCircle className="w-4 h-4 text-danger" />;
     default: return <Info className="w-4 h-4 text-primary" />;
   }
 };
@@ -57,34 +57,38 @@ export function NotificationCenter() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative rounded-full hover:bg-white/5 transition-colors">
-          <Bell className="w-5 h-5 text-muted-foreground" />
+        <Button
+          variant="ghost"
+          size="icon"
+          className="relative size-9 rounded-xl bg-surface-2/80 hover:bg-surface-3 border border-border hover:border-border-strong ring-highlight text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <Bell className="size-4" />
           {unreadCount > 0 && (
-            <span className="absolute top-2 right-2 w-2 h-2 bg-rose-500 rounded-full animate-pulse" />
+            <span className="absolute top-2 right-2 size-2 bg-primary shadow-glow rounded-full animate-pulse" />
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 p-0 glass-card border-white/10 bg-black/90 backdrop-blur-2xl">
-        <div className="p-4 border-b border-white/10 flex justify-between items-center">
-          <h3 className="text-sm font-bold uppercase tracking-widest">Notificaciones</h3>
+      <PopoverContent align="end" className="w-80 p-0 border-border bg-popover rounded-xl">
+        <div className="p-3.5 border-b border-border flex justify-between items-center">
+          <h3 className="text-xs font-semibold uppercase tracking-wider">Notificaciones</h3>
           {unreadCount > 0 && (
-            <Badge variant="secondary" className="text-[10px] bg-primary/20 text-primary border-none">
+            <Badge variant="secondary" className="text-xs bg-primary/10 text-primary border-none">
               {unreadCount} nuevas
             </Badge>
           )}
         </div>
-        <div className="max-h-[400px] overflow-y-auto custom-scrollbar">
+        <div className="max-h-[400px] overflow-y-auto">
           {notifications.length > 0 ? (
             notifications.map((n) => (
-              <div 
-                key={n.id} 
+              <div
+                key={n.id}
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
                 onClick={() => !n.read && handleMarkRead(n.id)}
                 className={cn(
-                  "p-4 border-b border-white/5 hover:bg-white/5 transition-colors cursor-pointer flex gap-3",
-                  !n.read && "bg-white/5"
+                  "p-3.5 border-b border-border hover:bg-surface-2 transition-colors cursor-pointer flex gap-3",
+                  !n.read && "bg-surface"
                 )}
               >
                 <div className="shrink-0 mt-0.5">
@@ -94,10 +98,10 @@ export function NotificationCenter() {
                   <p className={cn("text-xs leading-none font-semibold", !n.read ? "text-foreground" : "text-muted-foreground")}>
                     {n.title}
                   </p>
-                  <p className="text-[11px] text-muted-foreground line-clamp-2">
+                  <p className="text-xs text-muted-foreground line-clamp-2">
                     {n.message}
                   </p>
-                  <p className="text-[9px] text-muted-foreground uppercase tracking-tight">
+                  <p className="text-xs text-muted-foreground/80">
                     {formatDistanceToNow(new Date(n.createdAt), { locale: es, addSuffix: true })}
                   </p>
                 </div>
@@ -109,14 +113,14 @@ export function NotificationCenter() {
               </div>
             ))
           ) : (
-            <div className="py-12 flex flex-col items-center justify-center text-center opacity-50">
-              <Bell className="w-8 h-8 mb-2 text-muted-foreground" />
-              <p className="text-xs uppercase tracking-widest font-medium">Sin notificaciones</p>
+            <div className="py-10 flex flex-col items-center justify-center text-center text-muted-foreground">
+              <Bell className="w-7 h-7 mb-2 opacity-50" />
+              <p className="text-xs font-medium">Sin notificaciones</p>
             </div>
           )}
         </div>
-        <div className="p-2 border-t border-white/10">
-          <Button variant="ghost" className="w-full text-[10px] uppercase tracking-widest font-bold h-8 hover:bg-white/5">
+        <div className="p-2 border-t border-border">
+          <Button variant="ghost" size="sm" className="w-full text-xs font-medium hover:bg-surface-2 h-8">
             Ver todas
           </Button>
         </div>

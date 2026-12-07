@@ -14,10 +14,18 @@ import {
   format,
   isWithinInterval
 } from "date-fns";
-import { verifySession } from "@/lib/security";
+import { requireTenant, tenantWhere } from "@/lib/security";
+import {
+  computeChurnAndLtv,
+  computeMonthlyNormalizedMrr,
+  computeOccupancyPct,
+  computeProfitAndLoss,
+} from "@/lib/analytics-math";
+import { roundCurrency } from "@/lib/invoice-sequence";
 
 export async function getDashboardKPIs(branchId?: string) {
-  await verifySession();
+  const tenant = await requireTenant();
+  const orgFilter = tenantWhere(tenant);
   const now = new Date();
   const monthStart = startOfMonth(now);
   const monthEnd = endOfMonth(now);
@@ -41,10 +49,10 @@ export async function getDashboardKPIs(branchId?: string) {
     classesToday, 
     totalMembers
   ] = await Promise.all([
-    prisma.member.count({ where: { status: "ACTIVE", ...bFilter } }),
-    prisma.member.count({ where: { createdAt: { gte: monthStart, lte: monthEnd }, ...bFilter } }),
+    prisma.member.count({ where: { status: "ACTIVE", ...orgFilter, ...bFilter } }),
+    prisma.member.count({ where: { createdAt: { gte: monthStart, lte: monthEnd }, ...orgFilter, ...bFilter } }),
     prisma.payment.aggregate({
-      where: { status: "COMPLETED", paidAt: { gte: monthStart, lte: monthEnd }, ...bFilter },
+      where: { status: "COMPLETED", paidAt: { gte: monthStart, lte: monthEnd }, ...orgFilter, ...bFilter },
       _sum: { amount: true },
     }),
     prisma.payment.aggregate({
@@ -54,12 +62,13 @@ export async function getDashboardKPIs(branchId?: string) {
           gte: subMonths(monthStart, 1), 
           lte: subMonths(monthEnd, 1) 
         },
+        ...orgFilter,
         ...bFilter
       },
       _sum: { amount: true },
     }),
     prisma.expense.aggregate({
-      where: { status: "COMPLETED", date: { gte: monthStart, lte: monthEnd } },
+      where: { status: "COMPLETED", date: { gte: monthStart, lte: monthEnd }, ...orgFilter },
       _sum: { amount: true },
     }),
     prisma.expense.aggregate({
@@ -68,31 +77,33 @@ export async function getDashboardKPIs(branchId?: string) {
         date: { 
           gte: subMonths(monthStart, 1), 
           lte: subMonths(monthEnd, 1) 
-        } 
+        },
+        ...orgFilter,
       },
       _sum: { amount: true },
     }),
     prisma.attendance.count({
-      where: { checkIn: { gte: todayStart, lte: todayEnd }, ...bFilter },
+      where: { checkIn: { gte: todayStart, lte: todayEnd }, member: orgFilter, ...bFilter },
     }),
     prisma.attendance.count({
-      where: { checkIn: { gte: weekStart, lte: weekEnd }, ...bFilter },
+      where: { checkIn: { gte: weekStart, lte: weekEnd }, member: orgFilter, ...bFilter },
     }),
     prisma.membership.count({
       where: {
         status: "ACTIVE",
         endDate: { gte: now, lte: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000) },
-        member: bFilter,
+        member: { ...orgFilter, ...bFilter },
       },
     }),
     prisma.class.count({
       where: {
         startTime: { gte: todayStart, lte: todayEnd },
         status: { not: "CANCELLED" },
+        ...orgFilter,
         ...bFilter,
       },
     }),
-    prisma.member.count({ where: bFilter }),
+    prisma.member.count({ where: { ...orgFilter, ...bFilter } }),
   ]);
 
   const currentRevenue = revenueThisMonth._sum.amount ? Number(revenueThisMonth._sum.amount) : 0;
@@ -121,7 +132,8 @@ export async function getDashboardKPIs(branchId?: string) {
 }
 
 export async function getRevenueByMonth(startDate?: Date, endDate?: Date) {
-  await verifySession();
+  const tenant = await requireTenant();
+  const orgFilter = tenantWhere(tenant);
   const end = endDate || new Date();
   const start = startDate || subMonths(end, 11);
   const data = [];
@@ -134,11 +146,11 @@ export async function getRevenueByMonth(startDate?: Date, endDate?: Date) {
     
     const [revenueResult, expenseResult] = await Promise.all([
       prisma.payment.aggregate({
-        where: { status: "COMPLETED", paidAt: { gte: monthStart, lte: monthEnd } },
+        where: { status: "COMPLETED", paidAt: { gte: monthStart, lte: monthEnd }, ...orgFilter },
         _sum: { amount: true },
       }),
       prisma.expense.aggregate({
-        where: { status: "COMPLETED", date: { gte: monthStart, lte: monthEnd } },
+        where: { status: "COMPLETED", date: { gte: monthStart, lte: monthEnd }, ...orgFilter },
         _sum: { amount: true },
       })
     ]);
@@ -160,12 +172,12 @@ export async function getRevenueByMonth(startDate?: Date, endDate?: Date) {
 }
 
 export async function getAttendanceByDay(startDate?: Date, endDate?: Date) {
-  await verifySession();
+  const tenant = await requireTenant();
   const end = endDate || new Date();
   const start = startDate || subDays(end, 29);
   
   const attendances = await prisma.attendance.findMany({
-    where: { checkIn: { gte: start, lte: end } },
+    where: { checkIn: { gte: start, lte: end }, member: tenantWhere(tenant) },
     select: { checkIn: true },
   });
   
@@ -187,9 +199,9 @@ export async function getAttendanceByDay(startDate?: Date, endDate?: Date) {
 }
 
 export async function getMembershipsByPlan() {
-  await verifySession();
+  const tenant = await requireTenant();
   const memberships = await prisma.membership.findMany({
-    where: { status: "ACTIVE" },
+    where: { status: "ACTIVE", member: tenantWhere(tenant) },
     include: { plan: true },
   });
   
@@ -213,11 +225,12 @@ export async function getMembershipsByPlan() {
 }
 
 export async function getMembersByStatus() {
-  await verifySession();
+  const tenant = await requireTenant();
+  const orgFilter = tenantWhere(tenant);
   const [active, inactive, suspended] = await Promise.all([
-    prisma.member.count({ where: { status: "ACTIVE" } }),
-    prisma.member.count({ where: { status: "INACTIVE" } }),
-    prisma.member.count({ where: { status: "SUSPENDED" } }),
+    prisma.member.count({ where: { status: "ACTIVE", ...orgFilter } }),
+    prisma.member.count({ where: { status: "INACTIVE", ...orgFilter } }),
+    prisma.member.count({ where: { status: "SUSPENDED", ...orgFilter } }),
   ]);
   
   return [
@@ -228,13 +241,14 @@ export async function getMembersByStatus() {
 }
 
 export async function getTopMembers(limit = 10, startDate?: Date, endDate?: Date) {
-  await verifySession();
+  const tenant = await requireTenant();
+  const orgFilter = tenantWhere(tenant);
   const start = startDate || startOfMonth(new Date());
   const end = endDate || new Date();
   
   const attendances = await prisma.attendance.groupBy({
     by: ["memberId"],
-    where: { checkIn: { gte: start, lte: end } },
+    where: { checkIn: { gte: start, lte: end }, member: orgFilter },
     _count: { id: true },
     orderBy: { _count: { id: "desc" } },
     take: limit,
@@ -242,12 +256,13 @@ export async function getTopMembers(limit = 10, startDate?: Date, endDate?: Date
   
   const memberIds = attendances.map(a => a.memberId);
   const members = await prisma.member.findMany({
-    where: { id: { in: memberIds } },
+    where: { id: { in: memberIds }, ...orgFilter },
   });
   
   const memberMap = new Map(members.map(m => [m.id, m]));
-  
-  return attendances.reduce((acc: any[], a) => {
+  type TopMemberItem = (typeof members)[number] & { visitCount: number };
+
+  return attendances.reduce<TopMemberItem[]>((acc, a) => {
     const member = memberMap.get(a.memberId);
     if (member && member.id) {
       acc.push({
@@ -257,5 +272,231 @@ export async function getTopMembers(limit = 10, startDate?: Date, endDate?: Date
     }
     return acc;
   }, []);
+}
+
+export async function getAdvancedAnalyticsAction() {
+  const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
+  const orgFilter = tenantWhere(tenant);
+  const now = new Date();
+  const monthStart = startOfMonth(now);
+  const monthEnd = endOfMonth(now);
+  const thirtyDaysAgo = subDays(now, 30);
+
+  const [
+    activeMemberships,
+    churnedCount,
+    paymentRevAgg,
+    posRevAgg,
+    operatingExpAgg,
+    payrollExpAgg,
+    recentClasses,
+    branches,
+    recentMembers,
+  ] = await Promise.all([
+    prisma.membership.findMany({
+      where: { status: "ACTIVE", member: orgFilter },
+      select: {
+        price: true,
+        memberId: true,
+        plan: { select: { durationDays: true } },
+      },
+    }),
+    prisma.membership.count({
+      where: {
+        status: { in: ["EXPIRED", "CANCELLED"] },
+        endDate: { gte: thirtyDaysAgo, lte: now },
+        member: orgFilter,
+      },
+    }),
+    prisma.payment.aggregate({
+      where: {
+        status: { in: ["COMPLETED", "PARTIAL"] },
+        paidAt: { gte: monthStart, lte: monthEnd },
+        ...orgFilter,
+      },
+      _sum: { amount: true },
+    }),
+    prisma.productSale.aggregate({
+      where: {
+        soldAt: { gte: monthStart, lte: monthEnd },
+        ...orgFilter,
+      },
+      _sum: { total: true },
+    }),
+    prisma.expense.aggregate({
+      where: {
+        status: "COMPLETED",
+        date: { gte: monthStart, lte: monthEnd },
+        payroll: { is: null },
+        ...orgFilter,
+      },
+      _sum: { amount: true },
+    }),
+    prisma.payroll.aggregate({
+      where: {
+        status: "PAID",
+        createdAt: { gte: monthStart, lte: monthEnd },
+        ...orgFilter,
+      },
+      _sum: { amount: true },
+    }),
+    prisma.class.findMany({
+      where: {
+        ...orgFilter,
+        startTime: { gte: subDays(now, 60), lte: now },
+        status: { not: "CANCELLED" },
+      },
+      include: {
+        trainer: { select: { id: true, fullName: true } },
+        bookings: {
+          where: { status: { in: ["CONFIRMED", "ATTENDED"] } },
+          select: { id: true },
+        },
+      },
+    }),
+    prisma.branch.findMany({
+      where: { ...orgFilter, isActive: true },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.member.findMany({
+      where: {
+        ...orgFilter,
+        createdAt: { gte: startOfMonth(subMonths(now, 3)) },
+      },
+      select: { id: true, status: true, createdAt: true },
+    }),
+  ]);
+
+  const mrr = computeMonthlyNormalizedMrr(
+    activeMemberships.map((m) => ({
+      price: Number(m.price || 0),
+      durationDays: m.plan?.durationDays || 30,
+    }))
+  );
+
+  const activeCount = activeMemberships.length;
+  const arpu = activeCount > 0 ? roundCurrency(mrr / activeCount) : 0;
+  const { churnRatePct, retentionRatePct, estimatedLtv } = computeChurnAndLtv({
+    churnedInPeriod: churnedCount,
+    activeAtStart: activeCount + churnedCount,
+    arpu,
+  });
+
+  const pnl = computeProfitAndLoss({
+    membershipRevenue: Number(paymentRevAgg._sum.amount || 0),
+    posRevenue: Number(posRevAgg._sum.total || 0),
+    operatingExpenses: Number(operatingExpAgg._sum.amount || 0),
+    payrollExpenses: Number(payrollExpAgg._sum.amount || 0),
+  });
+
+  let totalCapacity = 0;
+  let totalBooked = 0;
+  const trainerMap = new Map<
+    string,
+    { id: string; fullName: string; classesCount: number; bookingsCount: number }
+  >();
+
+  for (const cls of recentClasses) {
+    totalCapacity += cls.maxCapacity;
+    const booked = cls.bookings.length;
+    totalBooked += booked;
+
+    const current = trainerMap.get(cls.trainerId) ?? {
+      id: cls.trainer.id,
+      fullName: cls.trainer.fullName,
+      classesCount: 0,
+      bookingsCount: 0,
+    };
+    current.classesCount += 1;
+    current.bookingsCount += booked;
+    trainerMap.set(cls.trainerId, current);
+  }
+
+  const classOccupancyPct = computeOccupancyPct(totalBooked, totalCapacity);
+  const trainerPerformance = Array.from(trainerMap.values())
+    .sort((a, b) => b.bookingsCount - a.bookingsCount)
+    .slice(0, 6);
+
+  const cohorts = Array.from({ length: 4 }, (_, offset) => {
+    const cohortMonth = startOfMonth(subMonths(now, 3 - offset));
+    const cohortEnd = endOfMonth(cohortMonth);
+    const membersInCohort = recentMembers.filter(
+      (m) => m.createdAt >= cohortMonth && m.createdAt <= cohortEnd
+    );
+    const retainedCount = membersInCohort.filter((m) => m.status === "ACTIVE").length;
+    const cohortSize = membersInCohort.length;
+    return {
+      month: format(cohortMonth, "MMM yyyy"),
+      cohortSize,
+      retainedCount,
+      retentionPct: cohortSize > 0 ? Math.round((retainedCount / cohortSize) * 1000) / 10 : 0,
+    };
+  });
+
+  const branchComparison = await Promise.all(
+    branches.map(async (branch) => {
+      const [activeMembers, paySum, posSum, checkins] = await Promise.all([
+        prisma.member.count({
+          where: { ...orgFilter, branchId: branch.id, status: "ACTIVE" },
+        }),
+        prisma.payment.aggregate({
+          where: {
+            ...orgFilter,
+            branchId: branch.id,
+            status: { in: ["COMPLETED", "PARTIAL"] },
+            paidAt: { gte: monthStart, lte: monthEnd },
+          },
+          _sum: { amount: true },
+        }),
+        prisma.productSale.aggregate({
+          where: {
+            ...orgFilter,
+            branchId: branch.id,
+            soldAt: { gte: monthStart, lte: monthEnd },
+          },
+          _sum: { total: true },
+        }),
+        prisma.attendance.count({
+          where: {
+            branchId: branch.id,
+            checkIn: { gte: monthStart, lte: monthEnd },
+            member: orgFilter,
+          },
+        }),
+      ]);
+
+      return {
+        id: branch.id,
+        name: branch.name,
+        activeMembers,
+        revenue: roundCurrency(
+          Number(paySum._sum.amount || 0) + Number(posSum._sum.total || 0)
+        ),
+        checkins,
+      };
+    })
+  );
+
+  return {
+    mrr,
+    arpu,
+    churnRatePct,
+    retentionRatePct,
+    estimatedLtv,
+    activeMembershipsCount: activeCount,
+    pnl: {
+      membershipRevenue: roundCurrency(Number(paymentRevAgg._sum.amount || 0)),
+      posRevenue: roundCurrency(Number(posRevAgg._sum.total || 0)),
+      operatingExpenses: roundCurrency(Number(operatingExpAgg._sum.amount || 0)),
+      payrollExpenses: roundCurrency(Number(payrollExpAgg._sum.amount || 0)),
+      ...pnl,
+    },
+    classOccupancyPct,
+    totalClassesAnalyzed: recentClasses.length,
+    trainerPerformance,
+    cohorts,
+    branchComparison,
+  };
 }
 

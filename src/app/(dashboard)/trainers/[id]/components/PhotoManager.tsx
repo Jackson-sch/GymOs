@@ -18,22 +18,24 @@ interface PhotoManagerProps {
   uploadPhoto: (file: File) => void;
 }
 
-export function PhotoManager({ 
-  formData, 
-  isUploading, 
-  photoControlsVisible, 
-  dragReposition, 
-  fileInputRef, 
-  dispatch, 
-  fullName, 
-  deletePhoto, 
-  uploadPhoto 
+export function PhotoManager({
+  formData,
+  isUploading,
+  photoControlsVisible,
+  dragReposition,
+  fileInputRef,
+  dispatch,
+  fullName,
+  deletePhoto,
+  uploadPhoto,
 }: PhotoManagerProps) {
   const hasPhoto = !!formData.photo;
-  const displayPosition = dragReposition.isRepositioning ? dragReposition.position : (formData.photoPosition ?? 50);
+  const displayPosition = dragReposition.isRepositioning
+    ? dragReposition.position
+    : (formData.photoPosition ?? 50);
 
   const handleMouseEnter = () => {
-    if (!dragReposition.isRepositioning && (formData.photo)) {
+    if (!dragReposition.isRepositioning && formData.photo) {
       dispatch({ type: "SET_PHOTO_CONTROLS", payload: true });
     }
   };
@@ -45,20 +47,20 @@ export function PhotoManager({
   };
 
   return (
-    <div 
+    <div
       className="relative group shrink-0"
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
-      <div 
+      <div
         ref={dragReposition.containerRef}
         role="region"
         aria-label="Foto de perfil del entrenador"
         className={cn(
-          "size-40 rounded-full border-2 shadow-2xl transition-colors duration-300 relative overflow-hidden bg-black/60",
-          dragReposition.isRepositioning 
-            ? "border-primary ring-4 ring-primary/30 scale-105" 
-            : "border-primary/40 hover:border-primary shadow-primary/10"
+          "size-36 rounded-full border-2 shadow-xs transition-colors relative overflow-hidden bg-surface",
+          dragReposition.isRepositioning
+            ? "border-primary ring-2 ring-primary/25"
+            : "border-primary/40 hover:border-primary",
         )}
         onMouseDown={dragReposition.onMouseDown}
         onTouchStart={dragReposition.onTouchStart}
@@ -66,61 +68,63 @@ export function PhotoManager({
         onTouchEnd={dragReposition.onTouchEnd}
       >
         {isUploading ? (
-          <div className="absolute inset-0 flex items-center justify-center bg-primary/5 backdrop-blur-sm">
-            <Activity className="size-8 text-primary animate-spin" />
+          <div className="absolute inset-0 flex items-center justify-center bg-surface/90">
+            <Activity className="size-7 text-primary animate-spin" />
           </div>
         ) : hasPhoto ? (
-          <Image 
-            src={formData.photo} 
+          <Image
+            src={formData.photo}
             alt={fullName}
             fill
-            className="object-cover select-none pointer-events-none transition-transform duration-700 group-hover:scale-110"
+            className="object-cover select-none pointer-events-none"
             draggable={false}
             style={{ objectPosition: `50% ${displayPosition}%` }}
-            sizes="(max-width: 768px) 160px, 160px"
+            sizes="144px"
           />
         ) : (
           <Avatar
-            size={160}
+            size={144}
             name={fullName}
             variant="beam"
             colors={["#22c55e", "#10b981", "#059669", "#064e3b", "#0f172a"]}
           />
         )}
-        
+
         {!dragReposition.isRepositioning && (
-          <button 
+          <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer z-10"
+            className="absolute inset-0 bg-foreground/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer z-10"
             aria-label="Cambiar foto de perfil"
           >
-            <Camera className="size-8 text-white/90 drop-shadow-lg" />
+            <Camera className="size-7 text-background" />
           </button>
         )}
 
         {dragReposition.isRepositioning && (
-          <div className="absolute inset-0 bg-primary/10 flex items-center justify-center pointer-events-none">
-            <Move className="size-8 text-white animate-pulse drop-shadow-md" />
+          <div className="absolute inset-0 bg-primary/20 flex items-center justify-center pointer-events-none">
+            <Move className="size-7 text-primary-foreground animate-pulse" />
           </div>
         )}
       </div>
 
       {(dragReposition.isRepositioning || (hasPhoto && photoControlsVisible)) && (
-        <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-background/95 backdrop-blur-xl border border-border/20 rounded-full p-1 shadow-2xl z-20 animate-zoom-in">
+        <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-popover border border-border rounded-full p-1 shadow-sm z-20">
           {dragReposition.isRepositioning ? (
             <>
-              <button type="button"
+              <button
+                type="button"
                 onClick={dragReposition.confirmReposition}
-                className="p-2 hover:bg-primary/10 rounded-full text-primary transition-colors"
+                className="p-1.5 hover:bg-primary/10 rounded-full text-primary transition-colors cursor-pointer"
                 title="Guardar"
               >
                 <Check className="size-4" />
               </button>
-              <div className="w-px h-3 bg-border/50 mx-1" />
-              <button type="button"
+              <div className="w-px h-3 bg-border mx-0.5" />
+              <button
+                type="button"
                 onClick={dragReposition.cancelReposition}
-                className="p-2 hover:bg-destructive/10 rounded-full text-destructive transition-colors"
+                className="p-1.5 hover:bg-danger-subtle rounded-full text-danger transition-colors cursor-pointer"
                 title="Cancelar"
               >
                 <X className="size-4" />
@@ -128,23 +132,26 @@ export function PhotoManager({
             </>
           ) : (
             <>
-              <button type="button"
+              <button
+                type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="p-2 hover:bg-primary/10 rounded-full text-primary transition-colors"
+                className="p-1.5 hover:bg-primary/10 rounded-full text-primary transition-colors cursor-pointer"
                 title="Cambiar foto"
               >
                 <Camera className="size-4" />
               </button>
-              <button type="button"
+              <button
+                type="button"
                 onClick={dragReposition.enterReposition}
-                className="p-2 hover:bg-primary/10 rounded-full text-primary transition-colors"
+                className="p-1.5 hover:bg-primary/10 rounded-full text-primary transition-colors cursor-pointer"
                 title="Ajustar posición"
               >
                 <Move className="size-4" />
               </button>
-              <button type="button"
+              <button
+                type="button"
                 onClick={deletePhoto}
-                className="p-2 hover:bg-destructive/10 rounded-full text-destructive transition-colors"
+                className="p-1.5 hover:bg-danger-subtle rounded-full text-danger transition-colors cursor-pointer"
                 title="Eliminar"
               >
                 <Trash2 className="size-4" />

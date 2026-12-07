@@ -1,13 +1,10 @@
 import React from "react";
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
 import { getPortalMemberAction } from "@/lib/actions/portal-actions";
+import { getServerSession } from "@/lib/security";
 import PortalProfileClient from "./PortalProfileClient";
 
 export default async function PortalProfilePage() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getServerSession();
 
   const memberRes = await getPortalMemberAction();
   const member = memberRes.success ? memberRes.data : null;

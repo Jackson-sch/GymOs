@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { verifySession } from "@/lib/security";
+import { capitalizeProperName } from "@/lib/formats";
 import { revalidatePath } from "next/cache";
 import { serialize } from "@/lib/utils";
 import crypto from "crypto";
@@ -149,33 +150,26 @@ export async function createOrganizationAction(data: {
     });
 
     // 2. Crear usuario Administrador inicial para este Gimnasio
-    const { auth } = await import("@/lib/auth");
+    const { provisionAuthUserWithPassword } = await import("@/lib/supabase/auth-provisioning");
     const initialPassword = data.adminPassword || (crypto.randomBytes(10).toString("hex") + "G1#");
 
-    let user = await prisma.user.findUnique({
-      where: { email: data.adminEmail }
+    const { user } = await provisionAuthUserWithPassword({
+      email: data.adminEmail,
+      password: initialPassword,
+      name: capitalizeProperName(data.adminName),
+      role: "ADMIN",
+      organizationId: organization.id,
+      mustChangePassword: true,
     });
 
-    if (!user) {
-      const res = await auth.api.signUpEmail({
-        body: {
-          email: data.adminEmail,
-          password: initialPassword,
-          name: data.adminName,
-        }
-      });
-      user = res.user as any;
-    }
-
-    if (user) {
+    if (user.organizationId !== organization.id || user.role !== "ADMIN") {
       await prisma.user.update({
         where: { id: user.id },
         data: {
           role: "ADMIN",
           organizationId: organization.id,
-          emailVerified: true,
           mustChangePassword: true,
-        }
+        },
       });
     }
 

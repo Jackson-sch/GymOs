@@ -1,7 +1,12 @@
 import { z } from "zod";
+import { capitalizeProperName } from "@/lib/formats";
 
 export const memberSchema = z.object({
-  fullName: z.string().min(3, "El nombre debe tener al menos 3 caracteres"),
+  fullName: z
+    .string()
+    .trim()
+    .min(3, "El nombre debe tener al menos 3 caracteres")
+    .transform(capitalizeProperName),
   email: z.email({ message: "Email inválido" }).optional().nullable(),
   phone: z.string().min(7, "Teléfono inválido"),
   dni: z.string().min(5, "DNI inválido").optional().nullable(),

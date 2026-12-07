@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { EquipmentStatus } from "@prisma/client";
 import { serialize } from "@/lib/utils";
-import { verifySession } from "@/lib/security";
+import { requireTenant, tenantWhere } from "@/lib/security";
+import { createAuditLog } from "@/lib/audit";
 
 const equipmentSchema = z.object({
   name: z.string().min(2, "Nombre requerido"),
@@ -24,8 +25,9 @@ export type EquipmentInput = z.input<typeof equipmentSchema>;
 
 export async function getEquipmentAction() {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
     const equipment = await prisma.equipment.findMany({
+      where: tenantWhere(tenant),
       orderBy: { createdAt: "desc" },
     });
     return { success: true, data: serialize(equipment) };
@@ -35,11 +37,12 @@ export async function getEquipmentAction() {
 }
 
 export async function getEquipmentKPIs() {
-  await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+  const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+  const orgFilter = tenantWhere(tenant);
   const [total, maintenance, outOfService] = await Promise.all([
-    prisma.equipment.count(),
-    prisma.equipment.count({ where: { status: "MAINTENANCE" } }),
-    prisma.equipment.count({ where: { status: "OUT_OF_SERVICE" } }),
+    prisma.equipment.count({ where: orgFilter }),
+    prisma.equipment.count({ where: { ...orgFilter, status: "MAINTENANCE" } }),
+    prisma.equipment.count({ where: { ...orgFilter, status: "OUT_OF_SERVICE" } }),
   ]);
 
   return {
@@ -50,16 +53,15 @@ export async function getEquipmentKPIs() {
   };
 }
 
-export async function getMaintenanceAlerts(branchId?: string) {
+export async function getMaintenanceAlerts(_branchId?: string) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
     const today = new Date();
     const nextWeek = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
-    const bWhere = branchId && branchId !== "ALL" ? { branchId } : {};
 
     const overdue = await prisma.equipment.findMany({
       where: {
-        ...bWhere,
+        ...tenantWhere(tenant),
         OR: [
           { status: "MAINTENANCE" },
           { nextMaintenance: { lte: nextWeek } }
@@ -76,11 +78,12 @@ export async function getMaintenanceAlerts(branchId?: string) {
 
 export async function createEquipmentAction(data: EquipmentInput) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
     const parsed = equipmentSchema.parse(data);
     const equipment = await prisma.equipment.create({
       data: {
         ...parsed,
+        organizationId: tenant.organizationId ?? null,
         purchasePrice: parsed.purchasePrice ? new Prisma.Decimal(parsed.purchasePrice) : null,
       } as any,
     });
@@ -94,7 +97,10 @@ export async function createEquipmentAction(data: EquipmentInput) {
 
 export async function updateEquipmentAction(id: string, data: EquipmentInput) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
+    const existing = await prisma.equipment.findFirst({ where: { id, ...tenantWhere(tenant) } });
+    if (!existing) return { success: false, error: "Equipo no encontrado" };
+
     const parsed = equipmentSchema.partial().parse(data);
     const equipment = await prisma.equipment.update({
       where: { id },
@@ -113,11 +119,132 @@ export async function updateEquipmentAction(id: string, data: EquipmentInput) {
 
 export async function deleteEquipmentAction(id: string) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
+    const existing = await prisma.equipment.findFirst({ where: { id, ...tenantWhere(tenant) } });
+    if (!existing) return { success: false, error: "Equipo no encontrado" };
+
     await prisma.equipment.delete({ where: { id } });
     revalidatePath("/inventory");
     return { success: true };
   } catch (error) {
     return { success: false, error: "No se pudo eliminar el equipo" };
+  }
+}
+
+const maintenanceLogSchema = z.object({
+  equipmentId: z.string().min(1, "Equipo requerido"),
+  type: z.string().trim().min(2, "Tipo de mantenimiento requerido"),
+  description: z.string().trim().min(2, "Descripción requerida"),
+  cost: z.coerce.number().min(0).nullish(),
+  performedBy: z.string().trim().nullish(),
+  nextScheduledAt: z.string().nullish(),
+  newStatus: z
+    .enum(["OPERATIONAL", "MAINTENANCE", "OUT_OF_SERVICE"])
+    .optional(),
+});
+
+export async function recordMaintenanceLogAction(input: {
+  equipmentId: string;
+  type: string;
+  description: string;
+  cost?: number | null;
+  performedBy?: string | null;
+  nextScheduledAt?: string | null;
+  newStatus?: EquipmentStatus;
+}) {
+  try {
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const parsed = maintenanceLogSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message || "Datos de mantenimiento inválidos",
+      };
+    }
+
+    const existing = await prisma.equipment.findFirst({
+      where: { id: parsed.data.equipmentId, ...tenantWhere(tenant) },
+    });
+    if (!existing) {
+      return { success: false, error: "Equipo no encontrado en tu organización" };
+    }
+
+    const orgId = existing.organizationId ?? tenant.organizationId;
+    if (!orgId) {
+      return { success: false, error: "Organización requerida para registrar mantenimiento" };
+    }
+
+    const now = new Date();
+    const nextDate = parsed.data.nextScheduledAt
+      ? new Date(parsed.data.nextScheduledAt)
+      : existing.nextMaintenance;
+
+    const txResult = await prisma.$transaction(async (tx) => {
+      const log = await tx.maintenanceLog.create({
+        data: {
+          equipmentId: existing.id,
+          organizationId: orgId,
+          type: parsed.data.type,
+          description: parsed.data.description,
+          cost:
+            parsed.data.cost != null ? new Prisma.Decimal(parsed.data.cost) : null,
+          performedBy: parsed.data.performedBy || tenant.user.name || null,
+          performedAt: now,
+          nextScheduledAt: nextDate,
+        },
+      });
+
+      const equipment = await tx.equipment.update({
+        where: { id: existing.id },
+        data: {
+          lastMaintenance: now,
+          nextMaintenance: nextDate,
+          status: parsed.data.newStatus ?? "OPERATIONAL",
+        },
+      });
+
+      return { log, equipment };
+    });
+
+    await createAuditLog({
+      action: "EQUIPMENT_MAINTENANCE",
+      entity: "MaintenanceLog",
+      entityId: txResult.log.id,
+      newData: {
+        equipmentId: existing.id,
+        type: parsed.data.type,
+        nextScheduledAt: nextDate,
+        status: txResult.equipment.status,
+      },
+    });
+
+    revalidatePath("/inventory");
+    return { success: true, data: serialize(txResult) };
+  } catch (error) {
+    console.error("[recordMaintenanceLogAction] Error:", error);
+    return {
+      success: false,
+      error:
+        error instanceof Error ? error.message : "Error al registrar mantenimiento",
+    };
+  }
+}
+
+export async function getEquipmentMaintenanceLogsAction(equipmentId: string) {
+  try {
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const logs = await prisma.maintenanceLog.findMany({
+      where: {
+        equipmentId,
+        ...tenantWhere(tenant),
+      },
+      orderBy: { performedAt: "desc" },
+      take: 30,
+    });
+
+    return { success: true, data: serialize(logs) };
+  } catch (error) {
+    console.error("[getEquipmentMaintenanceLogsAction] Error:", error);
+    return { success: false, error: "Error al cargar historial de mantenimiento" };
   }
 }

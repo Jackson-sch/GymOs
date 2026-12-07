@@ -1,7 +1,82 @@
 import "dotenv/config";
 import { prisma } from "./index";
-import { auth } from "../src/lib/auth";
-import { Prisma } from "@prisma/client";
+import { createClient } from "@supabase/supabase-js";
+import { Prisma, type UserRole } from "@prisma/client";
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseSecretKey = process.env.SUPABASE_SECRET_KEY;
+
+if (!supabaseUrl || !supabaseSecretKey) {
+  throw new Error(
+    "NEXT_PUBLIC_SUPABASE_URL y SUPABASE_SECRET_KEY son requeridos para ejecutar prisma/seed.ts"
+  );
+}
+
+const supabaseAdmin = createClient(supabaseUrl, supabaseSecretKey, {
+  auth: { autoRefreshToken: false, persistSession: false },
+});
+
+async function ensureSupabaseUser(params: {
+  email: string;
+  password: string;
+  name: string;
+  role: UserRole;
+  organizationId?: string | null;
+  mustChangePassword?: boolean;
+}) {
+  const cleanEmail = params.email.trim().toLowerCase();
+  let authUserId: string | undefined;
+
+  const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
+    email: cleanEmail,
+    password: params.password,
+    email_confirm: true,
+    user_metadata: {
+      name: params.name,
+      role: params.role,
+      organizationId: params.organizationId ?? null,
+    },
+  });
+
+  if (created?.user) {
+    authUserId = created.user.id;
+  } else {
+    const { data: listData } = await supabaseAdmin.auth.admin.listUsers({
+      page: 1,
+      perPage: 1000,
+    });
+    const existing = listData?.users?.find(
+      (u) => u.email?.toLowerCase() === cleanEmail
+    );
+    if (!existing) {
+      throw new Error(
+        error?.message || `No se pudo crear ni localizar ${cleanEmail} en Supabase Auth`
+      );
+    }
+    authUserId = existing.id;
+  }
+
+  return await prisma.user.upsert({
+    where: { id: authUserId },
+    update: {
+      email: cleanEmail,
+      name: params.name,
+      role: params.role,
+      organizationId: params.organizationId ?? null,
+      isActive: true,
+      mustChangePassword: params.mustChangePassword ?? false,
+    },
+    create: {
+      id: authUserId,
+      email: cleanEmail,
+      name: params.name,
+      role: params.role,
+      organizationId: params.organizationId ?? null,
+      isActive: true,
+      mustChangePassword: params.mustChangePassword ?? false,
+    },
+  });
+}
 
 async function main() {
   console.log("🌱 Iniciando seeding masivo...");
@@ -145,53 +220,32 @@ async function main() {
     dni: string;
   }) {
     try {
-      const userEmail = data.email;
-
-      const existingUser = await prisma.user.findUnique({ where: { email: userEmail } });
-      if (existingUser) {
-        console.log(`♻️ Recreando usuario para ${userEmail}...`);
-        await prisma.user.delete({ where: { id: existingUser.id } });
-      }
-
-      await auth.api.signUpEmail({
-        body: {
-          email: userEmail,
-          password: data.dni,
-          name: data.fullName,
-        },
+      const user = await ensureSupabaseUser({
+        email: data.email,
+        password: data.dni,
+        name: data.fullName,
+        role: "TRAINER",
+        organizationId: demoOrg.id,
+        mustChangePassword: true,
       });
 
-      const user = await prisma.user.findUnique({ where: { email: userEmail } });
-
-      if (user) {
-        await prisma.user.update({
-          where: { id: user.id },
-          data: {
-            role: "TRAINER",
-            mustChangePassword: true,
-            emailVerified: true,
-            organizationId: demoOrg.id,
-          },
-        });
-
-        return await prisma.trainer.upsert({
-          where: { email: userEmail },
-          update: {
-            userId: user.id,
-            dni: data.dni,
-            organizationId: demoOrg.id,
-          },
-          create: {
-            fullName: data.fullName,
-            email: userEmail,
-            phone: data.phone,
-            specialties: data.specialties,
-            userId: user.id,
-            dni: data.dni,
-            organizationId: demoOrg.id,
-          },
-        });
-      }
+      return await prisma.trainer.upsert({
+        where: { email: data.email },
+        update: {
+          userId: user.id,
+          dni: data.dni,
+          organizationId: demoOrg.id,
+        },
+        create: {
+          fullName: data.fullName,
+          email: data.email,
+          phone: data.phone,
+          specialties: data.specialties,
+          userId: user.id,
+          dni: data.dni,
+          organizationId: demoOrg.id,
+        },
+      });
     } catch (error) {
       console.error(`Error creando entrenador ${data.email}:`, error);
     }
@@ -318,6 +372,7 @@ async function main() {
                   status: "COMPLETED",
                   paidAt: payDate,
                   createdAt: payDate,
+                  organizationId: demoOrg.id,
                 },
               });
             })
@@ -363,74 +418,43 @@ async function main() {
   const superAdminEmail = "superadmin@gymos.com";
   const superAdminPassword =
     process.env.SEED_SUPER_ADMIN_PASSWORD ||
-    process.env.BETTER_AUTH_SECRET ||
-    process.env.NEXTAUTH_SECRET;
+    process.env.SUPABASE_SECRET_KEY;
 
   if (!superAdminPassword) {
     throw new Error(
-      "SECURITY ERROR: SEED_SUPER_ADMIN_PASSWORD o BETTER_AUTH_SECRET debe estar configurada.",
+      "SECURITY ERROR: SEED_SUPER_ADMIN_PASSWORD debe estar configurada.",
     );
   }
-  const existingSuperAdmin = await prisma.user.findUnique({ where: { email: superAdminEmail } });
-
-  if (!existingSuperAdmin) {
-    try {
-      await auth.api.signUpEmail({
-        body: { email: superAdminEmail, password: superAdminPassword, name: "Super Admin SaaS" },
-      });
-      await prisma.user.update({
-        where: { email: superAdminEmail },
-        data: { role: "SUPER_ADMIN", mustChangePassword: false, emailVerified: true },
-      });
-      console.log("✅ Super Admin creado: superadmin@gymos.com");
-    } catch (e) {
-      console.log("Super Admin ya existe o error al registrar:", e);
-    }
-  } else {
-    await prisma.user.update({
-      where: { email: superAdminEmail },
-      data: { role: "SUPER_ADMIN" },
-    });
-  }
+  await ensureSupabaseUser({
+    email: superAdminEmail,
+    password: superAdminPassword,
+    name: "Super Admin SaaS",
+    role: "SUPER_ADMIN",
+    organizationId: null,
+    mustChangePassword: false,
+  });
+  console.log("✅ Super Admin asegurado: superadmin@gymos.com");
 
   // 5.2 Admin Local del Gimnasio
   const adminEmail = "admin@gymos.com";
   const adminPassword =
     process.env.SEED_ADMIN_PASSWORD ||
-    process.env.BETTER_AUTH_SECRET ||
-    process.env.NEXTAUTH_SECRET;
+    process.env.SUPABASE_SECRET_KEY;
 
   if (!adminPassword) {
     throw new Error(
-      "SECURITY ERROR: SEED_ADMIN_PASSWORD o BETTER_AUTH_SECRET debe estar configurada.",
+      "SECURITY ERROR: SEED_ADMIN_PASSWORD debe estar configurada.",
     );
   }
-  const existingAdmin = await prisma.user.findUnique({ where: { email: adminEmail } });
-
-  if (!existingAdmin) {
-    try {
-      await auth.api.signUpEmail({
-        body: { email: adminEmail, password: adminPassword, name: "Admin GymOS" },
-      });
-      await prisma.user.update({
-        where: { email: adminEmail },
-        data: {
-          role: "ADMIN",
-          mustChangePassword: true,
-          emailVerified: true,
-          organizationId: demoOrg.id,
-        },
-      });
-      console.log("✅ Admin local creado: admin@gymos.com");
-    } catch (e) {
-      console.log("Admin ya existe o error en signUp");
-    }
-  } else {
-    await prisma.user.update({
-      where: { email: adminEmail },
-      data: { organizationId: demoOrg.id },
-    });
-  }
+  await ensureSupabaseUser({
+    email: adminEmail,
+    password: adminPassword,
+    name: "Admin GymOS",
+    role: "ADMIN",
+    organizationId: demoOrg.id,
+    mustChangePassword: true,
+  });
+  console.log("✅ Admin local asegurado: admin@gymos.com");
 
   // 7. Datos de Entrenamiento (Clases y Rutinas) para probar el Portal
   console.log("🏋️ Generando clases y rutinas para el portal...");
@@ -458,6 +482,7 @@ async function main() {
           endTime,
           status: "SCHEDULED",
           location: "Sala A",
+          organizationId: demoOrg.id,
         },
       });
 

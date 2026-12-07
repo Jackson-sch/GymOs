@@ -2,12 +2,13 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
-import { verifySession } from "../security";
+import { requireTenant, tenantWhere } from "../security";
 
 export async function getExpensesAction() {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
     const expenses = await prisma.expense.findMany({
+      where: tenantWhere(tenant),
       include: {
         category: true,
       },
@@ -41,7 +42,12 @@ export interface ExpenseInput {
 
 export async function createExpenseAction(data: ExpenseInput) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
+    const category = await prisma.expenseCategory.findFirst({
+      where: { id: data.categoryId, ...tenantWhere(tenant) },
+    });
+    if (!category) return { success: false, error: "Categoría no encontrada" };
+
     const expense = await prisma.expense.create({
       data: {
         amount: typeof data.amount === 'string' ? parseFloat(data.amount) : data.amount,
@@ -50,6 +56,7 @@ export async function createExpenseAction(data: ExpenseInput) {
         categoryId: data.categoryId,
         reference: data.reference,
         status: (data.status as ExpenseStatus) || "COMPLETED",
+        organizationId: tenant.organizationId ?? null,
       },
       include: {
         category: true,
@@ -73,7 +80,10 @@ export async function createExpenseAction(data: ExpenseInput) {
 
 export async function deleteExpenseAction(id: string) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
+    const existing = await prisma.expense.findFirst({ where: { id, ...tenantWhere(tenant) } });
+    if (!existing) return { success: false, error: "Egreso no encontrado" };
+
     await prisma.expense.delete({
       where: { id },
     });
@@ -88,8 +98,9 @@ export async function deleteExpenseAction(id: string) {
 
 export async function getExpenseCategoriesAction() {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
     const categories = await prisma.expenseCategory.findMany({
+      where: tenantWhere(tenant),
       orderBy: { name: "asc" },
     });
     return { success: true, data: categories };
@@ -100,9 +111,12 @@ export async function getExpenseCategoriesAction() {
 
 export async function createExpenseCategoryAction(data: { name: string; description?: string; color?: string }) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
     const category = await prisma.expenseCategory.create({
-      data,
+      data: {
+        ...data,
+        organizationId: tenant.organizationId ?? null,
+      },
     });
     return { success: true, data: category };
   } catch (error: any) {

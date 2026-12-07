@@ -31,7 +31,17 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import {
+  LivePulse,
+  NumberTicker,
+  PageHeader,
+  StatCard,
+  StatusBadge,
+  Section,
+  EmptyState,
+} from "@/components/app";
 import {
   createOrganizationAction,
   updateOrganizationDetailsAction,
@@ -95,8 +105,9 @@ const SAAS_PLANS = [
     name: "Starter Gym",
     price: 49,
     icon: Zap,
-    color: "from-blue-500/20 to-blue-600/10 border-blue-500/30 text-blue-400",
-    badgeColor: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+    accentBorder: "border-info/30",
+    iconBg: "bg-info-subtle text-info border-info/30",
+    badgeColor: "bg-info-subtle text-info border-info/30",
     features: [
       "Hasta 150 Socios Activos",
       "Hasta 3 Entrenadores",
@@ -111,8 +122,9 @@ const SAAS_PLANS = [
     price: 99,
     isPopular: true,
     icon: Award,
-    color: "from-primary/20 to-amber-500/10 border-primary/40 text-primary",
-    badgeColor: "bg-primary/20 text-primary border-primary/30",
+    accentBorder: "border-primary/40",
+    iconBg: "bg-primary/10 text-primary border-primary/30",
+    badgeColor: "bg-primary/10 text-primary border-primary/30",
     features: [
       "Hasta 500 Socios Activos",
       "Hasta 10 Entrenadores",
@@ -127,8 +139,9 @@ const SAAS_PLANS = [
     name: "Enterprise Multi-Branch",
     price: 199,
     icon: Crown,
-    color: "from-purple-500/20 to-purple-600/10 border-purple-500/30 text-purple-400",
-    badgeColor: "bg-purple-500/10 text-purple-400 border-purple-500/20",
+    accentBorder: "border-border",
+    iconBg: "bg-surface-2 text-primary border-border",
+    badgeColor: "bg-surface-2 text-foreground border-border",
     features: [
       "Socios Ilimitados",
       "Entrenadores Ilimitados",
@@ -348,37 +361,28 @@ export function SuperAdminClient({
   );
 
   return (
-    <div className="space-y-10 animate-fade-in">
+    <div className="space-y-6">
       {/* Header Banner */}
-      <div className="glass-card p-8 md:p-10 border-white/5 space-y-6 relative overflow-hidden">
-        <div className="absolute top-0 right-0 p-5 sm:p-8 opacity-10 pointer-events-none">
-          <ShieldCheck className="size-64 text-primary" />
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 relative z-10">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/20 border border-primary/30 text-primary text-xs font-semibold uppercase tracking-widest">
-              <Sparkles className="size-3.5" />
-              Torre de Control SaaS Global (CRUD Completo)
-            </div>
-            <h1 className="text-3xl sm:text-4xl font-serif text-foreground">
-              Panel de Administrador General
-            </h1>
-            <p className="text-sm text-muted-foreground max-w-2xl font-sans">
-              Gestión centralizada de gimnasios clientes, CRUD completo de tenants, planes de suscripción y métricas de expansión.
-            </p>
-          </div>
-
+      <PageHeader
+        eyebrow="Control Global SaaS"
+        title="Panel de Administrador General"
+        description="Gestión centralizada de gimnasios clientes, CRUD completo de tenants, planes de suscripción y métricas de expansión."
+        badge={
+          <span className="inline-flex items-center rounded-full border border-border bg-surface-2 px-3 py-1 ring-highlight">
+            <LivePulse tone="primary" label="Torre SaaS Activa" />
+          </span>
+        }
+        actions={
           <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
             <DialogTrigger asChild>
-              <Button className="h-12 px-6 rounded-2xl bg-primary text-primary-foreground font-bold tracking-wide gap-2 shadow-xl shadow-primary/25 hover:bg-primary/90 transition-colors transition-transform hover:scale-105">
-                <Plus className="size-5" />
+              <Button size="sm" className="gap-2">
+                <Plus className="size-4" />
                 Registrar Nuevo Gimnasio
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-xl bg-card/95 border-white/10 backdrop-blur-2xl text-foreground">
+            <DialogContent className="max-w-xl bg-popover border-border text-foreground rounded-2xl">
               <DialogHeader>
-                <DialogTitle className="text-2xl font-serif">
+                <DialogTitle className="text-lg font-semibold tracking-tight">
                   Onboarding de Nuevo Gimnasio Client
                 </DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground">
@@ -386,10 +390,10 @@ export function SuperAdminClient({
                 </DialogDescription>
               </DialogHeader>
 
-              <form onSubmit={handleCreateOrg} className="space-y-6 pt-4">
+              <form onSubmit={handleCreateOrg} className="space-y-5 pt-2">
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label className="text-xs uppercase font-semibold text-muted-foreground">
+                    <Label className="text-xs font-medium text-muted-foreground">
                       Nombre del Gimnasio *
                     </Label>
                     <div className="relative">
@@ -398,7 +402,7 @@ export function SuperAdminClient({
                         value={createForm.name}
                         onChange={handleCreateNameChange}
                         placeholder="Ej. BodyFit Miraflores"
-                        className="pl-10 bg-white/5 border-white/10 h-11 rounded-xl"
+                        className="pl-10 bg-background border-border h-10 rounded-lg"
                         required
                       />
                     </div>
@@ -406,7 +410,7 @@ export function SuperAdminClient({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label className="text-xs uppercase font-semibold text-muted-foreground">
+                      <Label className="text-xs font-medium text-muted-foreground">
                         Slug / Identificador *
                       </Label>
                       <div className="relative">
@@ -417,14 +421,14 @@ export function SuperAdminClient({
                             setCreateForm((p) => ({ ...p, slug: e.target.value }))
                           }
                           placeholder="bodyfit-miraflores"
-                          className="pl-10 bg-white/5 border-white/10 h-11 rounded-xl font-mono text-xs"
+                          className="pl-10 bg-background border-border h-10 rounded-lg font-mono text-xs"
                           required
                         />
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <Label className="text-xs uppercase font-semibold text-muted-foreground">
+                      <Label className="text-xs font-medium text-muted-foreground">
                         Plan SaaS Contratado *
                       </Label>
                       <Select
@@ -436,10 +440,10 @@ export function SuperAdminClient({
                           }))
                         }
                       >
-                        <SelectTrigger className="w-full bg-white/5 border-white/10 h-11 rounded-xl text-xs font-bold">
+                        <SelectTrigger className="w-full bg-background border-border h-10 rounded-lg text-xs font-medium">
                           <SelectValue placeholder="Seleccionar plan..." />
                         </SelectTrigger>
-                        <SelectContent className="glass-card bg-zinc-950/95 border-white/10 text-foreground rounded-2xl">
+                        <SelectContent className="bg-popover border-border text-foreground rounded-lg">
                           <SelectItem value="STARTER">Starter ($49/mes - Hasta 150 socios)</SelectItem>
                           <SelectItem value="PRO">Pro Performance ($99/mes - Hasta 500 socios)</SelectItem>
                           <SelectItem value="ENTERPRISE">Enterprise Multi-Branch ($199/mes - Ilimitado)</SelectItem>
@@ -448,13 +452,13 @@ export function SuperAdminClient({
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-white/10 space-y-4">
-                    <h4 className="text-xs uppercase font-bold tracking-widest text-primary">
+                  <div className="pt-3 border-t border-border space-y-4">
+                    <h4 className="text-xs font-semibold text-primary">
                       Administrador Principal del Gimnasio
                     </h4>
 
                     <div className="space-y-2">
-                      <Label className="text-xs uppercase font-semibold text-muted-foreground">
+                      <Label className="text-xs font-medium text-muted-foreground">
                         Nombre Completo del Administrador *
                       </Label>
                       <div className="relative">
@@ -465,7 +469,7 @@ export function SuperAdminClient({
                             setCreateForm((p) => ({ ...p, adminName: e.target.value }))
                           }
                           placeholder="Ej. Juan Pérez (Gerente)"
-                          className="pl-10 bg-white/5 border-white/10 h-11 rounded-xl"
+                          className="pl-10 bg-background border-border h-10 rounded-lg"
                           required
                         />
                       </div>
@@ -473,7 +477,7 @@ export function SuperAdminClient({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label className="text-xs uppercase font-semibold text-muted-foreground">
+                        <Label className="text-xs font-medium text-muted-foreground">
                           Email del Administrador *
                         </Label>
                         <div className="relative">
@@ -485,14 +489,14 @@ export function SuperAdminClient({
                               setCreateForm((p) => ({ ...p, adminEmail: e.target.value }))
                             }
                             placeholder="admin@bodyfit.com"
-                            className="pl-10 bg-white/5 border-white/10 h-11 rounded-xl"
+                            className="pl-10 bg-background border-border h-10 rounded-lg"
                             required
                           />
                         </div>
                       </div>
 
                       <div className="space-y-2">
-                        <Label className="text-xs uppercase font-semibold text-muted-foreground">
+                        <Label className="text-xs font-medium text-muted-foreground">
                           Contraseña Inicial (Opcional)
                         </Label>
                         <div className="relative">
@@ -504,7 +508,7 @@ export function SuperAdminClient({
                               setCreateForm((p) => ({ ...p, adminPassword: e.target.value }))
                             }
                             placeholder="Auto-generada si se omite"
-                            className="pl-10 bg-white/5 border-white/10 h-11 rounded-xl"
+                            className="pl-10 bg-background border-border h-10 rounded-lg"
                           />
                         </div>
                       </div>
@@ -512,22 +516,22 @@ export function SuperAdminClient({
                   </div>
                 </div>
 
-                <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
+                <div className="flex justify-end gap-2.5 pt-4 border-t border-border">
                   <Button
                     type="button"
                     variant="outline"
+                    size="sm"
                     onClick={() => setIsCreateOpen(false)}
-                    className="h-11 px-5 rounded-xl border-white/10"
                   >
                     Cancelar
                   </Button>
                   <Button
                     type="submit"
+                    size="sm"
                     disabled={submittingCreate}
-                    className="h-11 px-6 rounded-xl bg-primary text-primary-foreground font-bold"
                   >
                     {submittingCreate ? (
-                      <Loader2 className="size-4 animate-spin gap-2" />
+                      <Loader2 className="size-4 animate-spin" />
                     ) : (
                       "Crear Gimnasio & Administrador"
                     )}
@@ -536,102 +540,83 @@ export function SuperAdminClient({
               </form>
             </DialogContent>
           </Dialog>
-        </div>
-      </div>
+        }
+      />
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="glass-card p-6 border-white/5 space-y-2 relative overflow-hidden group hover:border-primary/30 transition-colors">
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-muted-foreground uppercase font-bold tracking-widest">
-              Gimnasios Totales
-            </p>
-            <div className="size-10 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center">
-              <Building2 className="size-5 text-primary" />
-            </div>
-          </div>
-          <h3 className="text-3xl font-serif font-bold text-foreground">
-            {stats.totalOrganizations}
-          </h3>
-          <p className="text-xs text-emerald-400 font-medium flex items-center gap-1 pt-1">
-            <CheckCircle2 className="size-3.5" />
-            {stats.activeOrganizations} cuentas activas en producción
-          </p>
-        </div>
-
-        <div className="glass-card p-6 border-white/5 space-y-2 relative overflow-hidden group hover:border-emerald-500/30 transition-colors">
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-muted-foreground uppercase font-bold tracking-widest">
-              Ingreso Recurrente (MRR)
-            </p>
-            <div className="size-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-              <DollarSign className="size-5 text-emerald-400" />
-            </div>
-          </div>
-          <h3 className="text-3xl font-serif font-bold text-foreground">
-            ${stats.estimatedMRR.toLocaleString("en-US")}
-          </h3>
-          <p className="text-xs text-muted-foreground font-sans pt-1">
-            Suma mensual de suscripciones SaaS
-          </p>
-        </div>
-
-        <div className="glass-card p-6 border-white/5 space-y-2 relative overflow-hidden group hover:border-blue-500/30 transition-colors">
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-muted-foreground uppercase font-bold tracking-widest">
-              Socios en la Red
-            </p>
-            <div className="size-10 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center">
-              <Users className="size-5 text-blue-400" />
-            </div>
-          </div>
-          <h3 className="text-3xl font-serif font-bold text-foreground">
-            {stats.totalMembers.toLocaleString("es-PE")}
-          </h3>
-          <p className="text-xs text-blue-400 font-medium pt-1">
-            Atletas procesados en el sistema
-          </p>
-        </div>
-
-        <div className="glass-card p-6 border-white/5 space-y-2 relative overflow-hidden group hover:border-purple-500/30 transition-colors">
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-muted-foreground uppercase font-bold tracking-widest">
-              Facturación Procesada
-            </p>
-            <div className="size-10 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center">
-              <TrendingUp className="size-5 text-purple-400" />
-            </div>
-          </div>
-          <h3 className="text-3xl font-serif font-bold text-foreground">
-            S/ {stats.totalRevenue.toLocaleString("es-PE", { minimumFractionDigits: 2 })}
-          </h3>
-          <p className="text-xs text-muted-foreground font-sans pt-1">
-            Procesado por pasarelas del SaaS
-          </p>
-        </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4 stagger">
+        <StatCard
+          hero
+          className="md:col-span-2 xl:col-span-4"
+          label="Ingreso Recurrente (MRR)"
+          value={
+            <NumberTicker
+              value={stats.estimatedMRR}
+              format={(n) => `$${n.toLocaleString("en-US")}`}
+            />
+          }
+          delta="SaaS Activo"
+          deltaTone="success"
+          hint="Suma mensual de suscripciones"
+          icon={DollarSign}
+        />
+        <StatCard
+          className="xl:col-span-3"
+          label="Gimnasios Totales"
+          value={<NumberTicker value={stats.totalOrganizations} />}
+          delta={`${stats.activeOrganizations} activas`}
+          deltaTone="success"
+          hint="Tenants registrados"
+          icon={Building2}
+        />
+        <StatCard
+          className="xl:col-span-3"
+          label="Facturación Procesada"
+          value={
+            <NumberTicker
+              value={stats.totalRevenue}
+              decimals={2}
+              format={(n) =>
+                `S/ ${n.toLocaleString("es-PE", { minimumFractionDigits: 2 })}`
+              }
+            />
+          }
+          hint="Procesado por pasarelas"
+          icon={TrendingUp}
+        />
+        <StatCard
+          className="xl:col-span-2"
+          label="Socios en Red"
+          value={<NumberTicker value={stats.totalMembers} />}
+          hint="Atletas activos"
+          deltaTone="info"
+          icon={Users}
+        />
       </div>
 
       {/* Main Content Tabs */}
-      <div className="space-y-6">
-        <div className="flex items-center gap-3 border-b border-white/10 pb-3">
-          <button type="button"
+      <div className="space-y-5">
+        <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-surface-2 border border-border">
+          <button
+            type="button"
             onClick={() => setActiveTab("directory")}
-            className={`px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-colors flex items-center gap-2 ${
+            className={`px-4 py-2 rounded-lg font-medium text-xs transition-all flex items-center gap-2 ${
               activeTab === "directory"
-                ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
-                : "bg-white/5 text-muted-foreground hover:text-foreground hover:bg-white/10"
+                ? "bg-card text-foreground shadow-1 ring-highlight"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <Building2 className="size-4" />
             Directorio de Gimnasios ({filteredOrgs.length})
           </button>
 
-          <button type="button"
+          <button
+            type="button"
             onClick={() => setActiveTab("plans")}
-            className={`px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-colors flex items-center gap-2 ${
+            className={`px-4 py-2 rounded-lg font-medium text-xs transition-colors flex items-center gap-2 ${
               activeTab === "plans"
-                ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
-                : "bg-white/5 text-muted-foreground hover:text-foreground hover:bg-white/10"
+                ? "bg-card text-foreground shadow-xs border border-border"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <Layers className="size-4" />
@@ -640,74 +625,70 @@ export function SuperAdminClient({
         </div>
 
         {activeTab === "directory" ? (
-          <section className="glass-card p-5 sm:p-8 border-white/5 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
-              <div>
-                <h2 className="text-2xl font-serif">Gimnasios Clientes Registrados</h2>
-                <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium">
-                  Gestión completa (Crear, Editar, Activar/Suspender, Eliminar)
-                </p>
-              </div>
-
+          <Section
+            title="Gimnasios Clientes Registrados"
+            description="Gestión completa (Crear, Editar, Activar/Suspender, Eliminar)"
+            action={
               <div className="relative w-full sm:w-72">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                 <Input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Buscar gimnasio o admin..."
-                  className="pl-10 bg-white/5 border-white/10 h-10 rounded-xl text-xs"
+                  className="pl-10 bg-background border-border h-9 rounded-lg text-xs"
                 />
               </div>
-            </div>
-
+            }
+          >
             {filteredOrgs.length === 0 ? (
-              <div className="-6 sm:-12 text-center text-muted-foreground space-y-3">
-                <Building2 className="size-12 mx-auto text-muted-foreground/40" />
-                <p className="text-sm font-medium">No se encontraron gimnasios registrados.</p>
-              </div>
+              <EmptyState
+                icon={Building2}
+                title="No se encontraron gimnasios registrados"
+                description="Ajusta el filtro de búsqueda o registra un nuevo gimnasio cliente."
+              />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs font-sans">
+              <div className="overflow-x-auto -mx-5 sm:-mx-6 px-5 sm:px-6">
+                <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-white/10 text-muted-foreground uppercase tracking-wider font-semibold">
-                      <th className="py-4 px-4">Gimnasio / Tenant</th>
-                      <th className="py-4 px-4">Admin Principal</th>
-                      <th className="py-4 px-4 text-center">Plan SaaS Contratado</th>
-                      <th className="py-4 px-4 text-center">Socios</th>
-                      <th className="py-4 px-4 text-center">Estado</th>
-                      <th className="py-4 px-4 text-right">Acciones CRUD</th>
+                    <tr className="border-b border-border text-muted-foreground font-medium">
+                      <th className="py-3 px-4">Gimnasio / Tenant</th>
+                      <th className="py-3 px-4">Admin Principal</th>
+                      <th className="py-3 px-4 text-center">Plan SaaS Contratado</th>
+                      <th className="py-3 px-4 text-center">Socios</th>
+                      <th className="py-3 px-4 text-center">Estado</th>
+                      <th className="py-3 px-4 text-right">Acciones CRUD</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/5">
+                  <tbody className="divide-y divide-border">
                     {filteredOrgs.map((org) => {
                       const adminEmail = org.users?.[0]?.email || "Sin asignar";
                       const adminName = org.users?.[0]?.name || "Admin";
                       const currentTier = org.planTier || "PRO";
 
                       return (
-                        <tr key={org.id} className="hover:bg-white/2 transition-colors">
-                          <td className="py-4 px-4">
+                        <tr key={org.id} className="hover:bg-surface/60 transition-colors">
+                          <td className="py-3.5 px-4">
                             <div className="flex items-center gap-3">
-                              <div className="size-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center font-bold text-primary text-sm uppercase">
+                              <div className="size-9 rounded-lg bg-primary/10 border border-primary/25 flex items-center justify-center font-semibold text-primary text-xs uppercase shrink-0">
                                 {org.name.substring(0, 2)}
                               </div>
                               <div>
-                                <p className="font-bold text-foreground text-sm">{org.name}</p>
-                                <p className="text-[11px] font-mono text-muted-foreground">
+                                <p className="font-semibold text-foreground text-sm">{org.name}</p>
+                                <p className="text-xs font-mono text-muted-foreground">
                                   {org.slug}.gymos.com
                                 </p>
                               </div>
                             </div>
                           </td>
 
-                          <td className="py-4 px-4">
+                          <td className="py-3.5 px-4">
                             <div>
-                              <p className="font-semibold text-foreground">{adminName}</p>
-                              <p className="text-[11px] text-muted-foreground">{adminEmail}</p>
+                              <p className="font-medium text-foreground">{adminName}</p>
+                              <p className="text-xs text-muted-foreground">{adminEmail}</p>
                             </div>
                           </td>
 
-                          <td className="py-4 px-4 text-center">
+                          <td className="py-3.5 px-4 text-center">
                             <Select
                               value={currentTier}
                               disabled={updatingPlanId === org.id}
@@ -715,10 +696,10 @@ export function SuperAdminClient({
                                 handleChangePlanTier(org.id, val as any)
                               }
                             >
-                              <SelectTrigger className="h-9 w-36 bg-white/5 border-white/10 text-xs font-bold rounded-xl">
+                              <SelectTrigger className="h-8 w-36 bg-background border-border text-xs font-medium rounded-lg mx-auto">
                                 <SelectValue placeholder="Plan..." />
                               </SelectTrigger>
-                              <SelectContent className="glass-card bg-zinc-950/95 border-white/10 text-foreground rounded-xl">
+                              <SelectContent className="bg-popover border-border text-foreground rounded-lg">
                                 <SelectItem value="STARTER">Starter ($49/mo)</SelectItem>
                                 <SelectItem value="PRO">Pro ($99/mo)</SelectItem>
                                 <SelectItem value="ENTERPRISE">Enterprise ($199/mo)</SelectItem>
@@ -726,36 +707,30 @@ export function SuperAdminClient({
                             </Select>
                           </td>
 
-                          <td className="py-4 px-4 text-center">
-                            <span className="font-bold font-mono text-sm text-foreground">
+                          <td className="py-3.5 px-4 text-center">
+                            <span className="font-semibold font-mono tabular-nums text-sm text-foreground">
                               {org._count?.members || 0}
                             </span>
                           </td>
 
-                          <td className="py-4 px-4 text-center">
-                            {org.isActive ? (
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[11px] font-bold uppercase tracking-wider">
-                                <CheckCircle2 className="size-3" />
-                                Activo
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-400 text-[11px] font-bold uppercase tracking-wider">
-                                <XCircle className="size-3" />
-                                Suspendido
-                              </span>
-                            )}
+                          <td className="py-3.5 px-4 text-center">
+                            <StatusBadge
+                              status={org.isActive ? "ACTIVE" : "SUSPENDED"}
+                              label={org.isActive ? "Activo" : "Suspendido"}
+                            />
                           </td>
 
-                          <td className="py-4 px-4 text-right">
-                            <div className="flex items-center justify-end gap-2">
+                          <td className="py-3.5 px-4 text-right">
+                            <div className="flex items-center justify-end gap-1.5">
                               {/* Edit Button */}
                               <Button
                                 onClick={() => openEditModal(org)}
                                 variant="outline"
-                                className="size-9 p-0 rounded-xl bg-white/5 border-white/10 text-foreground hover:bg-primary/20 hover:text-primary transition-colors"
+                                size="icon"
+                                className="size-8 rounded-lg hover:bg-primary/10 hover:text-primary"
                                 title="Editar Datos del Gimnasio"
                               >
-                                <Edit className="size-4" />
+                                <Edit className="size-3.5" />
                               </Button>
 
                               {/* Toggle Status Button */}
@@ -763,17 +738,18 @@ export function SuperAdminClient({
                                 onClick={() => handleToggleStatus(org.id, org.isActive)}
                                 disabled={togglingId === org.id}
                                 variant="outline"
-                                className={`size-9 p-0 rounded-xl transition-colors ${
+                                size="icon"
+                                className={`size-8 rounded-lg transition-colors ${
                                   org.isActive
-                                    ? "bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border-amber-500/30"
-                                    : "bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
+                                    ? "bg-warning-subtle hover:bg-warning/20 text-warning border-warning/30"
+                                    : "bg-success-subtle hover:bg-success/20 text-success border-success/30"
                                 }`}
                                 title={org.isActive ? "Suspender Acceso" : "Reactivar Gimnasio"}
                               >
                                 {togglingId === org.id ? (
-                                  <Loader2 className="size-4 animate-spin" />
+                                  <Loader2 className="size-3.5 animate-spin" />
                                 ) : (
-                                  <Power className="size-4" />
+                                  <Power className="size-3.5" />
                                 )}
                               </Button>
 
@@ -781,10 +757,11 @@ export function SuperAdminClient({
                               <Button
                                 onClick={() => setDeletingOrg(org)}
                                 variant="outline"
-                                className="size-9 p-0 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border-rose-500/30 transition-colors"
+                                size="icon"
+                                className="size-8 rounded-lg bg-danger-subtle hover:bg-danger/20 text-danger border-danger/30 transition-colors"
                                 title="Eliminar Gimnasio"
                               >
-                                <Trash2 className="size-4" />
+                                <Trash2 className="size-3.5" />
                               </Button>
                             </div>
                           </td>
@@ -795,76 +772,74 @@ export function SuperAdminClient({
                 </table>
               </div>
             )}
-          </section>
+          </Section>
         ) : (
           /* SaaS Plan Tiers Showcase */
-          <section className="glass-card p-5 sm:p-8 border-white/5 space-y-8 animate-enter-fast">
-            <div>
-              <h2 className="text-2xl font-serif">Planes SaaS & Paquetes de Suscripción</h2>
-              <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium">
-                Definición de límites, características y tarifas de los gimnasios en GymOS
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <Section
+            title="Planes SaaS & Paquetes de Suscripción"
+            description="Definición de límites, características y tarifas de los gimnasios en GymOS"
+          >
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
               {SAAS_PLANS.map((plan) => {
                 const Icon = plan.icon;
                 return (
                   <div
                     key={plan.tier}
-                    className={`-5 sm:-8 rounded-3xl bg-linear-to-b ${plan.color} border space-y-6 flex flex-col justify-between relative shadow-xl backdrop-blur-md hover:scale-105 transition-colors transition-transform`}
+                    className={`p-6 rounded-xl bg-surface border ${plan.accentBorder} space-y-5 flex flex-col justify-between relative`}
                   >
                     {plan.isPopular && (
-                      <div className="absolute -top-3.5 right-6 px-3 py-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold uppercase tracking-widest shadow-lg">
+                      <Badge className="absolute -top-2.5 right-4 text-xs font-semibold">
                         Más Vendido
-                      </div>
+                      </Badge>
                     )}
 
                     <div className="space-y-4">
                       <div className="flex items-center gap-3">
-                        <div className="size-10 rounded-2xl bg-white/10 border border-white/10 flex items-center justify-center">
+                        <div className={`size-10 rounded-lg border flex items-center justify-center ${plan.iconBg}`}>
                           <Icon className="size-5" />
                         </div>
                         <div>
-                          <h3 className="text-lg font-serif font-bold text-foreground">
+                          <h3 className="text-base font-semibold tracking-tight text-foreground">
                             {plan.name}
                           </h3>
-                          <span
-                            className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${plan.badgeColor}`}
+                          <Badge
+                            variant="outline"
+                            className={`text-xs font-medium mt-0.5 ${plan.badgeColor}`}
                           >
                             Tier {plan.tier}
-                          </span>
+                          </Badge>
                         </div>
                       </div>
 
-                      <div className="pt-2">
-                        <span className="text-2xl sm:text-4xl font-serif font-bold text-foreground">
+                      <div className="pt-1">
+                        <span className="text-3xl font-semibold font-mono tabular-nums text-foreground">
                           ${plan.price}
                         </span>
-                        <span className="text-xs text-muted-foreground font-sans">
+                        <span className="text-xs text-muted-foreground">
                           {" "}
                           / mes por gimnasio
                         </span>
                       </div>
 
-                      <ul className="space-y-3 pt-4 border-t border-white/10">
+                      <ul className="space-y-2.5 pt-4 border-t border-border">
                         {plan.features.map((feat) => (
                           <li
                             key={feat}
-                            className="flex items-center gap-2.5 text-xs text-foreground/90 font-sans"
+                            className="flex items-center gap-2.5 text-xs text-foreground/90"
                           >
-                            <CheckCircle2 className="size-4 text-emerald-400 shrink-0" />
+                            <CheckCircle2 className="size-4 text-success shrink-0" />
                             {feat}
                           </li>
                         ))}
                       </ul>
                     </div>
 
-                    <div className="pt-6 border-t border-white/10">
+                    <div className="pt-4 border-t border-border">
                       <Button
                         onClick={() => setIsCreateOpen(true)}
                         variant="outline"
-                        className="w-full h-11 rounded-xl bg-white/5 hover:bg-primary hover:text-primary-foreground font-bold text-xs uppercase tracking-wider border-white/10 transition-colors"
+                        size="sm"
+                        className="w-full"
                       >
                         Asignar a Nuevo Gimnasio
                       </Button>
@@ -873,16 +848,16 @@ export function SuperAdminClient({
                 );
               })}
             </div>
-          </section>
+          </Section>
         )}
       </div>
 
       {/* Edit Organization Modal */}
       {editingOrg && (
         <Dialog open={!!editingOrg} onOpenChange={() => setEditingOrg(null)}>
-          <DialogContent className="max-w-xl bg-card/95 border-white/10 backdrop-blur-2xl text-foreground">
+          <DialogContent className="max-w-xl bg-popover border-border text-foreground rounded-xl">
             <DialogHeader>
-              <DialogTitle className="text-2xl font-serif">
+              <DialogTitle className="text-lg font-semibold tracking-tight">
                 Editar Datos del Gimnasio
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground">
@@ -890,10 +865,10 @@ export function SuperAdminClient({
               </DialogDescription>
             </DialogHeader>
 
-            <form onSubmit={handleUpdateOrg} className="space-y-6 pt-4">
+            <form onSubmit={handleUpdateOrg} className="space-y-5 pt-2">
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label className="text-xs uppercase font-semibold text-muted-foreground">
+                  <Label className="text-xs font-medium text-muted-foreground">
                     Nombre del Gimnasio *
                   </Label>
                   <Input
@@ -901,14 +876,14 @@ export function SuperAdminClient({
                     onChange={(e) =>
                       setEditForm((p) => ({ ...p, name: e.target.value }))
                     }
-                    className="bg-white/5 border-white/10 h-11 rounded-xl"
+                    className="bg-background border-border h-10 rounded-lg"
                     required
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label className="text-xs uppercase font-semibold text-muted-foreground">
+                    <Label className="text-xs font-medium text-muted-foreground">
                       Slug / Identificador *
                     </Label>
                     <Input
@@ -916,13 +891,13 @@ export function SuperAdminClient({
                       onChange={(e) =>
                         setEditForm((p) => ({ ...p, slug: e.target.value }))
                       }
-                      className="bg-white/5 border-white/10 h-11 rounded-xl font-mono text-xs"
+                      className="bg-background border-border h-10 rounded-lg font-mono text-xs"
                       required
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs uppercase font-semibold text-muted-foreground">
+                    <Label className="text-xs font-medium text-muted-foreground">
                       Subdominio
                     </Label>
                     <Input
@@ -930,14 +905,14 @@ export function SuperAdminClient({
                       onChange={(e) =>
                         setEditForm((p) => ({ ...p, subdomain: e.target.value }))
                       }
-                      className="bg-white/5 border-white/10 h-11 rounded-xl font-mono text-xs"
+                      className="bg-background border-border h-10 rounded-lg font-mono text-xs"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label className="text-xs uppercase font-semibold text-muted-foreground">
+                    <Label className="text-xs font-medium text-muted-foreground">
                       Email Institucional
                     </Label>
                     <Input
@@ -946,12 +921,12 @@ export function SuperAdminClient({
                       onChange={(e) =>
                         setEditForm((p) => ({ ...p, email: e.target.value }))
                       }
-                      className="bg-white/5 border-white/10 h-11 rounded-xl text-xs"
+                      className="bg-background border-border h-10 rounded-lg text-xs"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs uppercase font-semibold text-muted-foreground">
+                    <Label className="text-xs font-medium text-muted-foreground">
                       Teléfono
                     </Label>
                     <Input
@@ -959,13 +934,13 @@ export function SuperAdminClient({
                       onChange={(e) =>
                         setEditForm((p) => ({ ...p, phone: e.target.value }))
                       }
-                      className="bg-white/5 border-white/10 h-11 rounded-xl text-xs"
+                      className="bg-background border-border h-10 rounded-lg text-xs"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-xs uppercase font-semibold text-muted-foreground">
+                  <Label className="text-xs font-medium text-muted-foreground">
                     Plan SaaS Contratado
                   </Label>
                   <Select
@@ -977,10 +952,10 @@ export function SuperAdminClient({
                       }))
                     }
                   >
-                    <SelectTrigger className="w-full bg-white/5 border-white/10 h-11 rounded-xl text-xs font-bold">
+                    <SelectTrigger className="w-full bg-background border-border h-10 rounded-lg text-xs font-medium">
                       <SelectValue placeholder="Seleccionar plan..." />
                     </SelectTrigger>
-                    <SelectContent className="glass-card bg-zinc-950/95 border-white/10 text-foreground rounded-2xl">
+                    <SelectContent className="bg-popover border-border text-foreground rounded-lg">
                       <SelectItem value="STARTER">Starter ($49/mes)</SelectItem>
                       <SelectItem value="PRO">Pro Performance ($99/mes)</SelectItem>
                       <SelectItem value="ENTERPRISE">Enterprise Multi-Branch ($199/mes)</SelectItem>
@@ -989,22 +964,22 @@ export function SuperAdminClient({
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
+              <div className="flex justify-end gap-2.5 pt-4 border-t border-border">
                 <Button
                   type="button"
                   variant="outline"
+                  size="sm"
                   onClick={() => setEditingOrg(null)}
-                  className="h-11 px-5 rounded-xl border-white/10"
                 >
                   Cancelar
                 </Button>
                 <Button
                   type="submit"
+                  size="sm"
                   disabled={submittingEdit}
-                  className="h-11 px-6 rounded-xl bg-primary text-primary-foreground font-bold"
                 >
                   {submittingEdit ? (
-                    <Loader2 className="size-4 animate-spin gap-2" />
+                    <Loader2 className="size-4 animate-spin" />
                   ) : (
                     "Guardar Cambios"
                   )}

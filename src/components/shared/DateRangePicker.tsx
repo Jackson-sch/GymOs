@@ -70,14 +70,14 @@ export function DateRangePicker({
   return (
     <div className={cn("flex flex-col space-y-2", className)}>
       {showPresets && (
-        <div className="flex items-center gap-1.5 flex-wrap justify-end">
-          <span className="text-[9px] uppercase font-bold text-muted-foreground mr-1">Rápido:</span>
+        <div className="flex items-center gap-1 flex-wrap justify-end">
+          <span className="text-xs font-medium text-muted-foreground mr-1">Rápido:</span>
           <Button
             type="button"
             size="sm"
             variant="ghost"
             onClick={() => handleQuickPreset(7)}
-            className="h-6 text-[9px] font-bold px-2 rounded-lg hover:bg-white/10"
+            className="h-7 text-xs font-medium px-2 rounded-md hover:bg-surface-2"
           >
             7D
           </Button>
@@ -86,7 +86,7 @@ export function DateRangePicker({
             size="sm"
             variant="ghost"
             onClick={() => handleQuickPreset(30)}
-            className="h-6 text-[9px] font-bold px-2 rounded-lg hover:bg-white/10"
+            className="h-7 text-xs font-medium px-2 rounded-md hover:bg-surface-2"
           >
             30D
           </Button>
@@ -95,7 +95,7 @@ export function DateRangePicker({
             size="sm"
             variant="ghost"
             onClick={() => handleQuickPreset("month")}
-            className="h-6 text-[9px] font-bold px-2 rounded-lg hover:bg-white/10"
+            className="h-7 text-xs font-medium px-2 rounded-md hover:bg-surface-2"
           >
             Este Mes
           </Button>
@@ -104,7 +104,7 @@ export function DateRangePicker({
             size="sm"
             variant="ghost"
             onClick={() => handleQuickPreset("year")}
-            className="h-6 text-[9px] font-bold px-2 rounded-lg hover:bg-white/10"
+            className="h-7 text-xs font-medium px-2 rounded-md hover:bg-surface-2"
           >
             Año
           </Button>
@@ -115,7 +115,7 @@ export function DateRangePicker({
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            className="bg-white/5 hover:bg-white/10 border-white/10 rounded-xl h-11 px-4 font-bold text-xs gap-2.5 transition-colors"
+            className="bg-background hover:bg-surface-2 border-border rounded-lg h-10 px-3.5 font-medium text-xs gap-2 transition-colors"
           >
             <CalendarIcon className="size-4 text-primary shrink-0" />
             <span className="truncate">
@@ -128,7 +128,7 @@ export function DateRangePicker({
           </Button>
         </PopoverTrigger>
         <PopoverContent
-          className="p-0 glass-card border-white/10 bg-zinc-950/95 backdrop-blur-2xl w-auto rounded-3xl"
+          className="p-0 border-border bg-popover w-auto rounded-xl"
           align={align}
         >
           <Calendar
@@ -143,13 +143,13 @@ export function DateRangePicker({
             className="p-3"
           />
           {hasSelection && (
-            <div className="p-3 border-t border-white/5">
+            <div className="p-3 border-t border-border">
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={handleReset}
-                className="w-full h-9 text-[10px] uppercase tracking-widest font-bold hover:bg-rose-500/10 text-rose-400 transition-colors gap-2"
+                className="w-full h-9 text-xs font-medium hover:bg-danger-subtle text-danger transition-colors gap-2"
               >
                 <X className="size-3.5" />
                 Resetear Rango de Fechas

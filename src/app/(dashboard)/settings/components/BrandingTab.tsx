@@ -8,15 +8,16 @@ import { Badge } from "@/components/ui/badge";
 import { ImageUpload } from "@/components/shared/ImageUpload";
 import { Check, Eye } from "lucide-react";
 import Image from "next/image";
+import { Section } from "@/components/app";
+import { cn } from "@/lib/utils";
 
 interface BrandingTabProps {
   formState: Record<string, string>;
   handleChange: (key: string, value: string) => void;
 }
 
-// Preset theme colors matching Tailwind & GymOS aesthetics
 const COLOR_PRESETS = [
-  { name: "Emerald Neón", hex: "#10b981", label: "Salud & Vitalidad" },
+  { name: "Emerald Sobrio", hex: "#10b981", label: "Salud & Vitalidad" },
   { name: "Gold Luxury", hex: "#eab308", label: "VIP & Exclusivo" },
   { name: "Electric Violet", hex: "#8b5cf6", label: "Fitness Moderno" },
   { name: "Crimson Power", hex: "#f43f5e", label: "Crossfit & Fuerza" },
@@ -28,39 +29,36 @@ export function BrandingTab({ formState, handleChange }: BrandingTabProps) {
   const currentColor = formState["PRIMARY_COLOR"] || "#10b981";
 
   return (
-    <section className="glass-card p-6 sm:p-8 border-border space-y-8 animate-slide-right">
-      <div>
-        <h2 className="text-2xl font-serif mb-1 text-foreground">Identidad Visual & Marca (White-Label)</h2>
-        <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium">
-          Personalización de la apariencia corporativa para el Dashboard, Portal de Socios y comprobantes
-        </p>
-      </div>
-
+    <Section
+      title="Identidad Visual & Marca (White-Label)"
+      description="Personalización de la apariencia corporativa para el Dashboard, Portal de Socios y comprobantes"
+    >
       <div className="grid grid-cols-1 2xl:grid-cols-12 gap-6 xl:gap-8">
         {/* Form Column */}
         <div className="2xl:col-span-7 space-y-6">
-          <div className="space-y-2">
-            <Label className="text-xs font-semibold uppercase tracking-wider text-foreground">
-              Eslogan Editorial del Gimnasio
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium text-foreground">
+              Eslogan del Gimnasio
             </Label>
             <Input
               value={formState["GYM_SLOGAN"] || ""}
               onChange={(e) => handleChange("GYM_SLOGAN", e.target.value)}
               placeholder="Ej: La excelencia es un hábito diario"
-              className="bg-muted/40 border-border text-foreground h-11 rounded-xl text-xs"
+              className="bg-background border-border text-foreground h-10 rounded-lg text-sm"
             />
           </div>
 
           {/* Color Selection */}
-          <div className="space-y-3 pt-2">
+          <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <Label className="text-xs font-semibold uppercase tracking-wider text-foreground">
+              <Label className="text-xs font-medium text-foreground">
                 Color Primario de Marca
               </Label>
-              <span className="font-mono text-[11px] font-bold text-primary">{currentColor}</span>
+              <span className="font-mono text-xs font-semibold text-primary">
+                {currentColor}
+              </span>
             </div>
 
-            {/* Tailwind Presets */}
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
               {COLOR_PRESETS.map((preset) => {
                 const isSelected = currentColor.toLowerCase() === preset.hex.toLowerCase();
@@ -69,21 +67,24 @@ export function BrandingTab({ formState, handleChange }: BrandingTabProps) {
                     key={preset.hex}
                     type="button"
                     onClick={() => handleChange("PRIMARY_COLOR", preset.hex)}
-                    className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-colors ${
+                    className={cn(
+                      "flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-colors cursor-pointer",
                       isSelected
-                        ? "bg-primary/10 border-primary shadow-sm"
-                        : "bg-muted/40 border-border hover:border-primary/40"
-                    }`}
+                        ? "bg-primary/10 border-primary shadow-xs"
+                        : "bg-surface border-border hover:border-primary/40",
+                    )}
                   >
                     <span
-                      className="size-5 rounded-lg border border-black/10 dark:border-white/20 shrink-0 flex items-center justify-center"
+                      className="size-5 rounded-md border border-border shrink-0 flex items-center justify-center"
                       style={{ backgroundColor: preset.hex }}
                     >
-                      {isSelected && <Check className="size-3 text-black font-bold" />}
+                      {isSelected && <Check className="size-3 text-foreground" />}
                     </span>
-                    <div className="truncate">
-                      <p className="text-[11px] font-bold text-foreground truncate">{preset.name}</p>
-                      <p className="text-[9px] text-muted-foreground truncate">{preset.label}</p>
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-foreground truncate">
+                        {preset.name}
+                      </p>
+                      <p className="text-xs text-muted-foreground truncate">{preset.label}</p>
                     </div>
                   </button>
                 );
@@ -91,8 +92,8 @@ export function BrandingTab({ formState, handleChange }: BrandingTabProps) {
             </div>
 
             {/* Custom Color Input */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <div className="relative size-11 rounded-xl border border-border overflow-hidden shrink-0">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="relative size-10 rounded-lg border border-border overflow-hidden shrink-0">
                 <input
                   type="color"
                   aria-label="Color selector"
@@ -101,7 +102,7 @@ export function BrandingTab({ formState, handleChange }: BrandingTabProps) {
                   className="absolute inset-0 size-full cursor-pointer opacity-0 z-10"
                 />
                 <div
-                  className="size-full rounded-xl"
+                  className="size-full rounded-lg"
                   style={{ backgroundColor: currentColor }}
                 />
               </div>
@@ -109,18 +110,18 @@ export function BrandingTab({ formState, handleChange }: BrandingTabProps) {
                 value={formState["PRIMARY_COLOR"] || "#10b981"}
                 onChange={(e) => handleChange("PRIMARY_COLOR", e.target.value)}
                 placeholder="#10b981"
-                className="bg-muted/40 border-border text-foreground h-11 rounded-xl font-mono text-xs max-w-[150px]"
+                className="bg-background border-border text-foreground h-10 rounded-lg font-mono text-sm max-w-36"
               />
-              <p className="text-[10px] text-muted-foreground leading-tight">
-                Seleccione un valor Hexadecimal o elija entre los tonos predeterminados recomendados.
+              <p className="text-xs text-muted-foreground">
+                Selecciona un valor hexadecimal o elige uno de los tonos recomendados.
               </p>
             </div>
           </div>
 
           {/* Logos */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
-            <div className="space-y-3">
-              <Label className="text-xs font-semibold uppercase tracking-wider text-foreground">
+            <div className="space-y-2">
+              <Label className="text-xs font-medium text-foreground">
                 Logo Principal del Gimnasio
               </Label>
               <ImageUpload
@@ -128,44 +129,39 @@ export function BrandingTab({ formState, handleChange }: BrandingTabProps) {
                 onChange={(url) => handleChange("GYM_LOGO", url)}
                 onRemove={() => handleChange("GYM_LOGO", "")}
                 fit="contain"
-                className="w-full max-w-[200px]"
+                className="w-full max-w-48"
               />
             </div>
-            <div className="space-y-3">
-              <Label className="text-xs font-semibold uppercase tracking-wider text-foreground">
-                Favicon (32x32)
-              </Label>
+            <div className="space-y-2">
+              <Label className="text-xs font-medium text-foreground">Favicon (32x32)</Label>
               <ImageUpload
                 value={formState["GYM_FAVICON"] || ""}
                 onChange={(url) => handleChange("GYM_FAVICON", url)}
                 onRemove={() => handleChange("GYM_FAVICON", "")}
                 fit="contain"
-                className="w-full max-w-[120px]"
+                className="w-full max-w-32"
               />
             </div>
           </div>
         </div>
 
         {/* Live UI Preview Column */}
-        <div className="2xl:col-span-5 space-y-4">
-          <div className="p-6 rounded-3xl bg-muted/40 border border-border space-y-5">
+        <div className="2xl:col-span-5">
+          <div className="p-5 rounded-xl bg-surface border border-border space-y-4">
             <div className="flex items-center gap-2 border-b border-border pb-3 text-primary">
               <Eye className="size-4" />
-              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
+              <h3 className="text-xs font-semibold text-foreground">
                 Vista Previa en Vivo (Live Theme)
               </h3>
             </div>
 
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Previsualización en tiempo real de la marca para el <strong>Portal de Socios</strong>, correos de notificación y comprobantes:
+              Previsualización en tiempo real de la marca para el{" "}
+              <strong>Portal de Socios</strong>, correos y comprobantes:
             </p>
 
             {/* Mock Client Portal Card */}
-            <div className="p-5 rounded-2xl bg-card dark:bg-zinc-950/90 border border-border space-y-4 shadow-lg relative overflow-hidden">
-              <div
-                className="absolute -top-12 -right-12 size-32 rounded-full blur-2xl opacity-20 pointer-events-none"
-                style={{ backgroundColor: currentColor }}
-              />
+            <div className="p-5 rounded-xl bg-card border border-border space-y-4 shadow-xs">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
                   {formState["GYM_LOGO"] ? (
@@ -179,13 +175,13 @@ export function BrandingTab({ formState, handleChange }: BrandingTabProps) {
                     />
                   ) : (
                     <div
-                      className="size-7 rounded-lg flex items-center justify-center font-bold text-black text-xs shrink-0"
+                      className="size-7 rounded-lg flex items-center justify-center font-bold text-primary-foreground text-xs shrink-0"
                       style={{ backgroundColor: currentColor }}
                     >
                       G
                     </div>
                   )}
-                  <span className="font-serif font-bold text-sm text-foreground truncate">
+                  <span className="font-semibold text-sm text-foreground truncate">
                     {formState["GYM_NAME"] || "GymOS Platform"}
                   </span>
                 </div>
@@ -196,43 +192,47 @@ export function BrandingTab({ formState, handleChange }: BrandingTabProps) {
                     borderColor: `${currentColor}45`,
                     color: currentColor,
                   }}
-                  className="text-[9px] font-bold shrink-0"
+                  className="text-xs font-semibold shrink-0"
                 >
-                  ● ACTIVO
+                  ACTIVO
                 </Badge>
               </div>
 
               <div className="space-y-1">
-                <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">
+                <p className="text-xs text-muted-foreground font-medium">
                   Membresía VIP Anual
                 </p>
-                <p className="text-xs italic text-muted-foreground">
-                  "{formState["GYM_SLOGAN"] || "La excelencia es un hábito diario"}"
+                <p className="text-xs text-muted-foreground">
+                  &ldquo;{formState["GYM_SLOGAN"] || "La excelencia es un hábito diario"}&rdquo;
                 </p>
               </div>
 
-              <div className="pt-2">
-                <Button
-                  type="button"
-                  style={{ backgroundColor: currentColor, color: "#000" }}
-                  className="w-full h-auto min-h-9 py-2 px-3 whitespace-normal leading-tight rounded-xl font-bold text-[11px] uppercase tracking-wider shadow-md transition-transform hover:scale-[1.01]"
-                >
-                  Acceder al Portal de Socio
-                </Button>
-              </div>
+              <Button
+                type="button"
+                style={{ backgroundColor: currentColor, color: "#000" }}
+                className="w-full h-9 text-xs font-semibold"
+              >
+                Acceder al Portal de Socio
+              </Button>
             </div>
 
-            <div className="text-[11px] text-muted-foreground space-y-1.5 pt-2 border-t border-border">
-              <p className="font-semibold text-foreground">¿Dónde se utiliza esta configuración?</p>
-              <ul className="list-disc pl-4 space-y-1 text-muted-foreground">
-                <li>Acentos y botones primarios del <strong>Portal web de socios</strong>.</li>
-                <li>Logos y cabeceras de <strong>Facturas y Recibos PDF</strong>.</li>
-                <li>Notificaciones y correos transaccionales (Resend/Email).</li>
+            <div className="text-xs text-muted-foreground space-y-1.5 pt-2 border-t border-border">
+              <p className="font-semibold text-foreground">
+                ¿Dónde se utiliza esta configuración?
+              </p>
+              <ul className="list-disc pl-4 space-y-1">
+                <li>
+                  Acentos y botones primarios del <strong>Portal web de socios</strong>.
+                </li>
+                <li>
+                  Logos y cabeceras de <strong>Facturas y Recibos PDF</strong>.
+                </li>
+                <li>Notificaciones y correos transaccionales.</li>
               </ul>
             </div>
           </div>
         </div>
       </div>
-    </section>
+    </Section>
   );
 }

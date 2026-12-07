@@ -27,7 +27,7 @@ export function SettingsTabs({
     <aside className="xl:col-span-3">
       <nav
         aria-label="Secciones de configuración"
-        className="glass-card border-border p-2 rounded-2xl flex xl:flex-col gap-1 overflow-x-auto no-scrollbar xl:sticky xl:top-6"
+        className="surface-elevated p-2 rounded-2xl flex xl:flex-col gap-1 overflow-x-auto no-scrollbar xl:sticky xl:top-22"
       >
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
@@ -40,16 +40,25 @@ export function SettingsTabs({
                 if (tab.id !== activeTab) setCurrentPage(1);
               }}
               className={cn(
-                "shrink-0 xl:w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors duration-200 text-xs sm:text-sm font-medium text-left",
+                "group/tab relative shrink-0 xl:w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-[color,background-color] duration-200 text-xs sm:text-sm font-medium text-left cursor-pointer",
                 isActive
-                  ? "bg-primary text-primary-foreground shadow-sm shadow-primary/20 font-semibold"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
+                  ? "bg-sidebar-accent text-sidebar-accent-foreground ring-highlight"
+                  : "text-muted-foreground hover:text-foreground hover:bg-surface-2"
               )}
             >
+              <span
+                aria-hidden
+                className={cn(
+                  "hidden xl:block absolute left-0 top-1/2 -translate-y-1/2 w-1 rounded-r-full bg-primary shadow-glow transition-[height,opacity] duration-300 ease-out-expo",
+                  isActive ? "h-5 opacity-100" : "h-0 opacity-0"
+                )}
+              />
               <tab.icon
                 className={cn(
-                  "size-4 shrink-0",
-                  isActive ? "text-primary-foreground" : "text-muted-foreground",
+                  "size-4 shrink-0 transition-colors",
+                  isActive
+                    ? "text-sidebar-primary"
+                    : "text-muted-foreground group-hover/tab:text-foreground"
                 )}
               />
               <span className="truncate">{tab.label}</span>

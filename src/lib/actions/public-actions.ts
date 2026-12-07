@@ -1,99 +1,144 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { serialize } from "@/lib/utils";
+import { capitalizeProperName } from "@/lib/formats";
 import { addDays } from "date-fns";
 import { z } from "zod";
 
 const publicRegistrationSchema = z.object({
-  fullName: z.string().min(3, "El nombre completo es muy corto"),
+  fullName: z
+    .string()
+    .trim()
+    .min(3, "El nombre completo es muy corto")
+    .transform(capitalizeProperName),
   email: z.email({ message: "Correo electrónico no válido" }),
   phone: z.string().min(6, "Número de teléfono no válido"),
   dni: z.string().min(6, "DNI/Documento no válido"),
-  planId: z.string().optional()
+  password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
+  planId: z.string().optional(),
 });
 
 export async function getPublicPlansAction() {
   try {
     const plans = await prisma.plan.findMany({
       where: { isActive: true },
-      orderBy: { price: "asc" }
+      orderBy: { price: "asc" },
     });
     return { success: true, data: serialize(plans) };
-  } catch (err) {
+  } catch {
     return { success: false, error: "Error al cargar planes disponibles" };
   }
 }
 
-export async function registerPublicMemberAction(data: z.infer<typeof publicRegistrationSchema>) {
+export async function registerPublicMemberAction(
+  data: z.infer<typeof publicRegistrationSchema>
+) {
+  let createdAuthUserId: string | null = null;
+  const admin = createAdminClient();
+
   try {
     const validated = publicRegistrationSchema.parse(data);
+    const cleanEmail = validated.email.trim().toLowerCase();
 
-    // 1. Find User created by Better Auth client
-    const user = await prisma.user.findUnique({
-      where: { email: validated.email }
-    });
-
-    if (!user) {
-      return { success: false, error: "La cuenta de usuario no pudo ser localizada en el sistema." };
-    }
-
-    // 2. Update User role to MEMBER
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { 
-        role: "MEMBER",
-        ...(process.env.NODE_ENV === "development" ? { emailVerified: true } : {})
-      }
-    });
-
-    // 3. Verify if member already exists
     const existingMember = await prisma.member.findFirst({
       where: {
-        OR: [
-          { email: validated.email },
-          { dni: validated.dni }
-        ]
-      }
+        OR: [{ email: cleanEmail }, { dni: validated.dni }],
+      },
     });
 
     if (existingMember) {
-      return { success: false, error: "Ya existe un socio registrado con este correo o DNI en el sistema." };
+      return {
+        success: false,
+        error: "Ya existe un socio registrado con este correo o DNI en el sistema.",
+      };
     }
 
-    const member = await prisma.member.create({
-      data: {
-        fullName: validated.fullName,
-        email: validated.email,
-        phone: validated.phone,
-        dni: validated.dni,
-        status: "ACTIVE",
-        userId: user.id
-      }
+    const existingUser = await prisma.user.findUnique({
+      where: { email: cleanEmail },
+    });
+    if (existingUser) {
+      return {
+        success: false,
+        error: "Este correo ya está registrado. Inicia sesión en el portal.",
+      };
+    }
+
+    const plan = validated.planId
+      ? await prisma.plan.findUnique({ where: { id: validated.planId } })
+      : null;
+
+    const { data: authData, error: authError } = await admin.auth.admin.createUser({
+      email: cleanEmail,
+      password: validated.password,
+      email_confirm: true,
+      user_metadata: {
+        name: validated.fullName,
+        role: "MEMBER",
+      },
     });
 
-    // 4. If planId is selected, create initial membership
-    if (validated.planId) {
-      const plan = await prisma.plan.findUnique({
-        where: { id: validated.planId }
+    if (authError || !authData.user) {
+      return {
+        success: false,
+        error: authError?.message || "No se pudo crear la cuenta de usuario.",
+      };
+    }
+
+    createdAuthUserId = authData.user.id;
+
+    await prisma.$transaction(async (tx) => {
+      await tx.user.create({
+        data: {
+          id: authData.user.id,
+          email: cleanEmail,
+          name: validated.fullName,
+          role: "MEMBER",
+          organizationId: plan?.organizationId ?? null,
+          isActive: true,
+          mustChangePassword: false,
+        },
       });
+
+      const member = await tx.member.create({
+        data: {
+          fullName: validated.fullName,
+          email: cleanEmail,
+          phone: validated.phone,
+          dni: validated.dni,
+          status: "ACTIVE",
+          userId: authData.user.id,
+          organizationId: plan?.organizationId ?? null,
+        },
+      });
+
       if (plan) {
         const now = new Date();
-        await prisma.membership.create({
+        await tx.membership.create({
           data: {
             memberId: member.id,
             planId: plan.id,
             startDate: now,
             endDate: addDays(now, plan.durationDays),
-            status: "PENDING", // PENDING until paid online or in person
-            price: plan.price
-          }
+            status: "PENDING",
+            price: plan.price,
+          },
         });
       }
-    }
+    });
 
-    return { success: true, message: "¡Registro exitoso! Bienvenido a la plataforma digital de GymOS." };
+    return {
+      success: true,
+      message: "¡Registro exitoso! Bienvenido a la plataforma digital de GymOS.",
+    };
   } catch (error: any) {
-    return { success: false, error: error.message || "Error en el procesamiento del registro público" };
+    if (createdAuthUserId) {
+      await admin.auth.admin.deleteUser(createdAuthUserId).catch(() => {});
+    }
+    return {
+      success: false,
+      error: error.message || "Error en el procesamiento del registro público",
+    };
   }
 }

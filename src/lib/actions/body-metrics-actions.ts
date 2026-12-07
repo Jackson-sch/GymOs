@@ -3,7 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { verifySession } from "@/lib/security";
+import { requireTenant, tenantWhere } from "@/lib/security";
 
 const bodyMetricSchema = z.object({
   memberId: z.string(),
@@ -24,13 +24,15 @@ function calculateBMI(weight: number, height: number): number {
 }
 
 export async function getBodyMetrics(memberId: string) {
-  const session = await verifySession();
-  const userRole = (session.user as any).role;
-  if (userRole === "MEMBER") {
-    const member = await prisma.member.findUnique({ where: { userId: session.user.id } });
+  const tenant = await requireTenant();
+  if (tenant.role === "MEMBER") {
+    const member = await prisma.member.findUnique({ where: { userId: tenant.user.id } });
     if (!member || member.id !== memberId) {
       throw new Error("FORBIDDEN: No tienes acceso a las métricas corporales de otros socios");
     }
+  } else {
+    const member = await prisma.member.findFirst({ where: { id: memberId, ...tenantWhere(tenant) }, select: { id: true } });
+    if (!member) throw new Error("FORBIDDEN: Socio no encontrado en tu organización");
   }
   return await prisma.bodyMetric.findMany({
     where: { memberId },
@@ -39,13 +41,15 @@ export async function getBodyMetrics(memberId: string) {
 }
 
 export async function getLatestBodyMetric(memberId: string) {
-  const session = await verifySession();
-  const userRole = (session.user as any).role;
-  if (userRole === "MEMBER") {
-    const member = await prisma.member.findUnique({ where: { userId: session.user.id } });
+  const tenant = await requireTenant();
+  if (tenant.role === "MEMBER") {
+    const member = await prisma.member.findUnique({ where: { userId: tenant.user.id } });
     if (!member || member.id !== memberId) {
       throw new Error("FORBIDDEN: No tienes acceso a las métricas corporales de otros socios");
     }
+  } else {
+    const member = await prisma.member.findFirst({ where: { id: memberId, ...tenantWhere(tenant) }, select: { id: true } });
+    if (!member) throw new Error("FORBIDDEN: Socio no encontrado en tu organización");
   }
   return await prisma.bodyMetric.findFirst({
     where: { memberId },
@@ -64,8 +68,10 @@ export async function createBodyMetric(data: {
   photoBackUrl?: string | null;
   photoSideUrl?: string | null;
 }) {
-  await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER", "RECEPTIONIST"]);
+  const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER", "RECEPTIONIST"]);
   const parsed = bodyMetricSchema.parse(data);
+  const member = await prisma.member.findFirst({ where: { id: parsed.memberId, ...tenantWhere(tenant) }, select: { id: true } });
+  if (!member) return { success: false, error: "Socio no encontrado en tu organización" };
   
   const bmi = parsed.weight && parsed.height 
     ? calculateBMI(parsed.weight, parsed.height)
@@ -83,10 +89,10 @@ export async function createBodyMetric(data: {
 }
 
 export async function updateBodyMetric(id: string, data: Partial<z.infer<typeof bodyMetricSchema>>) {
-  await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+  const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
   const parsed = bodyMetricSchema.partial().parse(data);
   
-  const existing = await prisma.bodyMetric.findUnique({ where: { id } });
+  const existing = await prisma.bodyMetric.findFirst({ where: { id, member: tenantWhere(tenant) } });
   if (!existing) {
     return { success: false, error: "Métrica no encontrada" };
   }
@@ -106,8 +112,8 @@ export async function updateBodyMetric(id: string, data: Partial<z.infer<typeof 
 }
 
 export async function deleteBodyMetric(id: string) {
-  await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
-  const existing = await prisma.bodyMetric.findUnique({ where: { id } });
+  const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+  const existing = await prisma.bodyMetric.findFirst({ where: { id, member: tenantWhere(tenant) } });
   if (!existing) {
     return { success: false, error: "Métrica no encontrada" };
   }

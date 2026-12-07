@@ -2,14 +2,19 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
-import { verifySession } from "@/lib/security";
+import { requireTenant, tenantWhere } from "@/lib/security";
 import { serialize } from "@/lib/utils";
+import { createAuditLog } from "@/lib/audit";
+import { createNotification } from "@/lib/actions/notification-actions";
+import { generateClassOccurrences, isLateCancellation } from "@/lib/class-recurrence";
+import type { Prisma, ClassStatus, BookingStatus } from "@prisma/client";
 
 // --- CLASES ---
 export async function getClassesAction() {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
     const classes = await prisma.class.findMany({
+      where: tenantWhere(tenant),
       include: {
         trainer: true,
         _count: { select: { bookings: true } }
@@ -22,8 +27,6 @@ export async function getClassesAction() {
   }
 }
 
-import { type ClassStatus, type BookingStatus } from "@prisma/client";
-
 export interface ClassInput {
   name: string;
   description?: string | null;
@@ -35,13 +38,24 @@ export interface ClassInput {
   status?: ClassStatus | string;
   isRecurring?: boolean;
   recurrenceWeeks?: string | number;
+  recurrenceDays?: number[];
 }
 
 export async function createClassAction(data: ClassInput) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN"]);
-    const duration = typeof data.durationMins === 'string' ? parseInt(data.durationMins) : data.durationMins;
-    const capacity = typeof data.maxCapacity === 'string' ? parseInt(data.maxCapacity) : data.maxCapacity;
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
+    const trainer = await prisma.trainer.findFirst({
+      where: { id: data.trainerId, ...tenantWhere(tenant) },
+      select: { id: true, organizationId: true, branchId: true },
+    });
+    if (!trainer) {
+      return { success: false, error: "Entrenador no encontrado en tu organización" };
+    }
+    const orgId = trainer.organizationId ?? tenant.organizationId ?? null;
+    const branchId = trainer.branchId ?? tenant.branchId ?? null;
+
+    const duration = typeof data.durationMins === "string" ? parseInt(data.durationMins) : data.durationMins;
+    const capacity = typeof data.maxCapacity === "string" ? parseInt(data.maxCapacity) : data.maxCapacity;
     const startDate = new Date(data.startTime);
 
     if (isNaN(duration) || isNaN(capacity)) {
@@ -52,33 +66,50 @@ export async function createClassAction(data: ClassInput) {
       return { success: false, error: "Fecha y hora inválida" };
     }
 
-    // Lógica de Recurrencia
-    if (data.isRecurring && data.recurrenceWeeks) {
-      const weeks = typeof data.recurrenceWeeks === 'string' ? parseInt(data.recurrenceWeeks) : data.recurrenceWeeks;
-      const classPromises = Array.from({ length: weeks }, (_, i) => {
-        const currentStartTime = new Date(startDate.getTime() + (i * 7 * 24 * 60 * 60 * 1000));
-        const currentEndTime = new Date(currentStartTime.getTime() + duration * 60000);
-
-        return prisma.class.create({
-          data: {
-            name: data.name,
-            description: data.description,
-            startTime: currentStartTime,
-            endTime: currentEndTime,
-            durationMins: duration,
-            maxCapacity: capacity,
-            trainerId: data.trainerId,
-            location: data.location || "Sala Principal",
-            status: "SCHEDULED",
-            isRecurring: true,
-            recurrence: { index: i, total: weeks }
-          }
-        });
+    if (data.isRecurring && (data.recurrenceWeeks || data.recurrenceDays?.length)) {
+      const weeks =
+        typeof data.recurrenceWeeks === "string"
+          ? parseInt(data.recurrenceWeeks || "1", 10)
+          : (data.recurrenceWeeks ?? 1);
+      const occurrences = generateClassOccurrences({
+        startTime: startDate,
+        durationMins: duration,
+        recurrenceWeeks: Number.isFinite(weeks) ? weeks : 1,
+        recurrenceDays: data.recurrenceDays,
       });
-      const createdClasses = await Promise.all(classPromises);
+
+      const createdClasses = await prisma.$transaction(
+        occurrences.map((occ) =>
+          prisma.class.create({
+            data: {
+              name: data.name,
+              description: data.description,
+              startTime: occ.startTime,
+              endTime: occ.endTime,
+              durationMins: duration,
+              maxCapacity: capacity,
+              trainerId: data.trainerId,
+              location: data.location || "Sala Principal",
+              status: "SCHEDULED",
+              isRecurring: true,
+              recurrence: {
+                index: occ.index,
+                total: occ.total,
+                days: data.recurrenceDays ?? [],
+              },
+              organizationId: orgId,
+              branchId,
+            },
+          })
+        )
+      );
 
       revalidatePath("/classes");
-      return { success: true, data: serialize(createdClasses[0]), count: createdClasses.length };
+      return {
+        success: true,
+        data: serialize(createdClasses[0]),
+        count: createdClasses.length,
+      };
     }
 
     // Creación Individual (Estándar)
@@ -93,7 +124,9 @@ export async function createClassAction(data: ClassInput) {
         maxCapacity: capacity,
         trainerId: data.trainerId,
         location: data.location || "Sala Principal",
-        status: "SCHEDULED"
+        status: "SCHEDULED",
+        organizationId: orgId,
+        branchId,
       }
     });
 
@@ -107,7 +140,10 @@ export async function createClassAction(data: ClassInput) {
 
 export async function updateClassAction(id: string, data: ClassInput) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
+    const existingClass = await prisma.class.findFirst({ where: { id, ...tenantWhere(tenant) } });
+    if (!existingClass) return { success: false, error: "Clase no encontrada" };
+
     const duration = typeof data.durationMins === 'string' ? parseInt(data.durationMins) : data.durationMins;
     const capacity = typeof data.maxCapacity === 'string' ? parseInt(data.maxCapacity) : data.maxCapacity;
     const date = new Date(data.startTime);
@@ -146,10 +182,10 @@ export async function updateClassAction(id: string, data: ClassInput) {
 
 export async function completeClassAction(id: string) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const existingClass = await prisma.class.findFirst({ where: { id, ...tenantWhere(tenant) } });
+    if (!existingClass) return { success: false, error: "Clase no encontrada" };
     
-    // Al completar, opcionalmente marcamos a todos los CONFIRMED como ATTENDED 
-    // si el staff no lo hizo manualmente, pero por ahora solo cambiamos el estado de la clase
     const result = await prisma.class.update({
       where: { id },
       data: { status: "COMPLETED" }
@@ -166,7 +202,10 @@ export async function completeClassAction(id: string) {
 
 export async function deleteClassAction(id: string) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
+    const existingClass = await prisma.class.findFirst({ where: { id, ...tenantWhere(tenant) } });
+    if (!existingClass) return { success: false, error: "Clase no encontrada" };
+
     await prisma.class.delete({ where: { id } });
     revalidatePath("/classes");
     return { success: true };
@@ -177,9 +216,9 @@ export async function deleteClassAction(id: string) {
 
 export async function getClassDetailWithBookingsAction(classId: string) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
-    const gymClass = await prisma.class.findUnique({
-      where: { id: classId },
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const gymClass = await prisma.class.findFirst({
+      where: { id: classId, ...tenantWhere(tenant) },
       include: {
         trainer: true,
         bookings: {
@@ -207,45 +246,154 @@ export async function getClassDetailWithBookingsAction(classId: string) {
 
 // --- RESERVAS (BOOKINGS) ---
 
-export async function createBookingAction(classId: string, memberId: string) {
-  try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "RECEPTIONIST", "TRAINER"]);
+async function promoteNextWaitlistedBooking(
+  tx: Prisma.TransactionClient,
+  classId: string
+) {
+  const nextInLine = await tx.classBooking.findFirst({
+    where: { classId, status: "WAITLISTED" },
+    orderBy: { bookedAt: "asc" },
+  });
+  if (!nextInLine) return null;
 
-    // 1. Verificar capacidad
-    const gymClass = await prisma.class.findUnique({
-      where: { id: classId },
-      include: { _count: { select: { bookings: true } } }
+  return await tx.classBooking.update({
+    where: { id: nextInLine.id },
+    data: { status: "CONFIRMED" },
+  });
+}
+
+async function transitionBookingStatus(
+  bookingId: string,
+  targetStatus: BookingStatus
+) {
+  const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "RECEPTIONIST", "TRAINER"]);
+  const orgFilter = tenantWhere(tenant);
+
+  const txResult = await prisma.$transaction(async (tx) => {
+    const existing = await tx.classBooking.findFirst({
+      where: { id: bookingId, class: orgFilter },
+      include: { class: true },
     });
-
-    if (!gymClass) return { success: false, error: "Clase no encontrada" };
-    if (gymClass._count.bookings >= gymClass.maxCapacity) {
-      return { success: false, error: "La clase está llena" };
+    if (!existing) {
+      throw new Error("Reserva no encontrada");
     }
 
-    // 2. Verificar si ya existe
-    const existing = await prisma.classBooking.findUnique({
-      where: { classId_memberId: { classId, memberId } }
+    await tx.classBooking.update({
+      where: { id: bookingId },
+      data: { status: targetStatus },
     });
 
+    const promoted =
+      existing.status === "CONFIRMED" && targetStatus === "CANCELLED"
+        ? await promoteNextWaitlistedBooking(tx, existing.classId)
+        : null;
+
+    const lateCancellation =
+      targetStatus === "CANCELLED"
+        ? isLateCancellation(existing.class.startTime, new Date())
+        : false;
+
+    return { existing, promoted, lateCancellation };
+  });
+
+  if (txResult.promoted) {
+    await createNotification(
+      txResult.promoted.memberId,
+      "Cupo Confirmado",
+      `¡Buenas noticias! Se liberó un cupo para ${txResult.existing.class.name} y tu reserva fue confirmada automáticamente.`,
+      "SUCCESS"
+    );
+  }
+
+  if (targetStatus === "CANCELLED" || targetStatus === "NO_SHOW") {
+    await createAuditLog({
+      action: targetStatus === "CANCELLED" ? "BOOKING_CANCEL" : "BOOKING_NO_SHOW",
+      entity: "ClassBooking",
+      entityId: bookingId,
+      newData: {
+        classId: txResult.existing.classId,
+        memberId: txResult.existing.memberId,
+        lateCancellation: txResult.lateCancellation,
+        promotedMemberId: txResult.promoted?.memberId ?? null,
+      },
+    });
+  }
+
+  revalidatePath("/classes");
+  return {
+    success: true as const,
+    lateCancellation: txResult.lateCancellation,
+    promotedMemberId: txResult.promoted?.memberId ?? null,
+  };
+}
+
+export async function createBookingAction(classId: string, memberId: string) {
+  try {
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "RECEPTIONIST", "TRAINER"]);
+    const orgFilter = tenantWhere(tenant);
+
+    const [gymClass, member] = await Promise.all([
+      prisma.class.findFirst({
+        where: { id: classId, ...orgFilter },
+        include: {
+          _count: { select: { bookings: { where: { status: "CONFIRMED" } } } },
+        },
+      }),
+      prisma.member.findFirst({
+        where: { id: memberId, ...orgFilter },
+        select: { id: true },
+      }),
+    ]);
+
+    if (!gymClass) return { success: false, error: "Clase no encontrada" };
+    if (!member) return { success: false, error: "Socio no encontrado en tu organización" };
+
+    const existing = await prisma.classBooking.findUnique({
+      where: { classId_memberId: { classId, memberId } },
+    });
+
+    if (existing && existing.status !== "CANCELLED") {
+      return {
+        success: false,
+        error:
+          existing.status === "WAITLISTED"
+            ? "El socio ya está en lista de espera"
+            : "El socio ya está inscrito",
+      };
+    }
+
+    const nextStatus: BookingStatus =
+      gymClass._count.bookings >= gymClass.maxCapacity ? "WAITLISTED" : "CONFIRMED";
+
     if (existing) {
-      if (existing.status === "CANCELLED") {
-        // Reactivar
-        await prisma.classBooking.update({
-          where: { id: existing.id },
-          data: { status: "CONFIRMED", bookedAt: new Date() }
-        });
-      } else {
-        return { success: false, error: "El socio ya está inscrito" };
-      }
+      await prisma.classBooking.update({
+        where: { id: existing.id },
+        data: { status: nextStatus, bookedAt: new Date() },
+      });
     } else {
-      // 3. Crear reserva
       await prisma.classBooking.create({
-        data: { classId, memberId, status: "CONFIRMED" }
+        data: { classId, memberId, status: nextStatus },
       });
     }
 
+    if (nextStatus === "WAITLISTED") {
+      await createNotification(
+        memberId,
+        "Lista de Espera",
+        `Estás en lista de espera para ${gymClass.name}. Te avisaremos si se libera un cupo.`,
+        "INFO"
+      );
+    }
+
     revalidatePath("/classes");
-    return { success: true };
+    return {
+      success: true,
+      waitlisted: nextStatus === "WAITLISTED",
+      message:
+        nextStatus === "WAITLISTED"
+          ? "Clase llena: socio agregado a lista de espera"
+          : "Socio inscrito correctamente",
+    };
   } catch (error) {
     console.error("Error creating booking:", error);
     return { success: false, error: "Error al registrar reserva" };
@@ -254,42 +402,43 @@ export async function createBookingAction(classId: string, memberId: string) {
 
 export async function updateBookingStatusAction(bookingId: string, status: BookingStatus) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "RECEPTIONIST", "TRAINER"]);
-    
-    await prisma.classBooking.update({
-      where: { id: bookingId },
-      data: { status }
-    });
-
-    revalidatePath("/classes");
-    return { success: true };
+    return await transitionBookingStatus(bookingId, status);
   } catch (error) {
-    return { success: false, error: "Error al actualizar estado" };
+    return {
+      success: false as const,
+      error: error instanceof Error ? error.message : "Error al actualizar estado",
+    };
   }
 }
 
 export async function cancelBookingAction(bookingId: string) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "RECEPTIONIST", "TRAINER"]);
-    
-    await prisma.classBooking.update({
-      where: { id: bookingId },
-      data: { status: "CANCELLED" }
-    });
-
-    revalidatePath("/classes");
-    return { success: true };
+    return await transitionBookingStatus(bookingId, "CANCELLED");
   } catch (error) {
-    return { success: false, error: "Error al cancelar reserva" };
+    return {
+      success: false as const,
+      error: error instanceof Error ? error.message : "Error al cancelar reserva",
+    };
+  }
+}
+
+export async function markClassNoShowAction(bookingId: string) {
+  try {
+    return await transitionBookingStatus(bookingId, "NO_SHOW");
+  } catch (error) {
+    return {
+      success: false as const,
+      error: error instanceof Error ? error.message : "Error al marcar inasistencia",
+    };
   }
 }
 
 // Para el ComboBox de búsqueda de socios en el diálogo de clase
 export async function getMembersForBookingAction() {
   try {
-    await verifySession();
+    const tenant = await requireTenant();
     const members = await prisma.member.findMany({
-      where: { status: "ACTIVE" },
+      where: { status: "ACTIVE", ...tenantWhere(tenant) },
       select: { id: true, fullName: true, dni: true },
       orderBy: { fullName: "asc" }
     });

@@ -3,12 +3,13 @@
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { verifySession } from "@/lib/security";
+import { requireTenant, tenantWhere } from "@/lib/security";
 import { serialize } from "@/lib/utils";
+import { capitalizeProperName } from "@/lib/formats";
 import crypto from "crypto";
 
 const trainerSchema = z.object({
-  fullName: z.string().min(2, "Nombre requerido"),
+  fullName: z.string().trim().min(2, "Nombre requerido").transform(capitalizeProperName),
   email: z.email({ message: "Email inválido" }),
   dni: z.string().min(6, "DNI/Documento debe tener al menos 6 caracteres").or(z.literal("")).nullish(),
   phone: z.string().min(6, "Teléfono requerido"),
@@ -34,9 +35,9 @@ function cleanTrainerData<T extends Record<string, any>>(data: T) {
 
 export async function getTrainersAction() {
   try {
-    await verifySession();
+    const tenant = await requireTenant();
     const trainers = await prisma.trainer.findMany({
-      where: { isActive: true },
+      where: { isActive: true, ...tenantWhere(tenant) },
       orderBy: { fullName: "asc" },
     });
     return { success: true, data: serialize(trainers) };
@@ -47,8 +48,9 @@ export async function getTrainersAction() {
 
 export async function getTrainers() {
   try {
-    await verifySession();
+    const tenant = await requireTenant();
     const trainers = await prisma.trainer.findMany({
+      where: tenantWhere(tenant),
       orderBy: { fullName: "asc" },
     });
 
@@ -72,9 +74,9 @@ export async function getTrainers() {
 
 export async function getTrainerById(id: string) {
   try {
-    await verifySession();
-    const trainer = await prisma.trainer.findUnique({
-      where: { id },
+    const tenant = await requireTenant();
+    const trainer = await prisma.trainer.findFirst({
+      where: { id, ...tenantWhere(tenant) },
       include: { 
         classes: {
           include: {
@@ -98,7 +100,7 @@ export async function getTrainerById(id: string) {
 
 export async function createTrainer(data: z.infer<typeof trainerSchema>) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
     const parsed = trainerSchema.parse(data);
   
   const existingEmail = await prisma.trainer.findUnique({
@@ -122,6 +124,8 @@ export async function createTrainer(data: z.infer<typeof trainerSchema>) {
     data: {
       ...cleanTrainerData(parsed),
       specialties: parsed.specialties || [],
+      organizationId: tenant.organizationId ?? null,
+      branchId: tenant.branchId ?? null,
     } as any, // Cast to avoid strict Prisma type issues with the dynamic cleaning
   });
   
@@ -135,11 +139,11 @@ export async function createTrainer(data: z.infer<typeof trainerSchema>) {
 
 export async function updateTrainer(id: string, data: Partial<z.infer<typeof trainerSchema>>) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
     const parsed = trainerSchema.partial().parse(data);
   const cleanData = cleanTrainerData(parsed);
   
-  const existing = await prisma.trainer.findUnique({ where: { id } });
+  const existing = await prisma.trainer.findFirst({ where: { id, ...tenantWhere(tenant) } });
   if (!existing) {
     return { success: false, error: "Entrenador no encontrado" };
   }
@@ -178,8 +182,8 @@ export async function updateTrainer(id: string, data: Partial<z.infer<typeof tra
 
 export async function deleteTrainer(id: string) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN"]);
-    const existing = await prisma.trainer.findUnique({ where: { id } });
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
+    const existing = await prisma.trainer.findFirst({ where: { id, ...tenantWhere(tenant) } });
   if (!existing) {
     return { success: false, error: "Entrenador no encontrado" };
   }
@@ -199,16 +203,18 @@ export async function deleteTrainer(id: string) {
 
 export async function getTrainersStatsAction() {
   try {
-    await verifySession();
+    const tenant = await requireTenant();
+    const orgFilter = tenantWhere(tenant);
     
     const now = new Date();
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
 
     const [totalStaff, classesToday] = await Promise.all([
-      prisma.trainer.count({ where: { isActive: true } }),
+      prisma.trainer.count({ where: { isActive: true, ...orgFilter } }),
       prisma.class.count({
         where: {
+          ...orgFilter,
           startTime: {
             gte: startOfToday,
             lte: endOfToday
@@ -219,7 +225,7 @@ export async function getTrainersStatsAction() {
 
     // Calcular especialidades únicas
     const trainers = await prisma.trainer.findMany({
-      where: { isActive: true },
+      where: { isActive: true, ...orgFilter },
       select: { specialties: true }
     });
     
@@ -241,50 +247,52 @@ export async function getTrainersStatsAction() {
 
 export async function enableTrainerPortalAccessAction(trainerId: string) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
 
-    const trainer = await prisma.trainer.findUnique({
-      where: { id: trainerId }
+    const trainer = await prisma.trainer.findFirst({
+      where: { id: trainerId, ...tenantWhere(tenant) }
     });
 
     if (!trainer) return { success: false, error: "Entrenador no encontrado" };
     if (!trainer.email) return { success: false, error: "El entrenador debe tener un correo electrónico" };
 
-    const { auth } = await import("@/lib/auth");
+    const { inviteAuthUser } = await import("@/lib/supabase/auth-provisioning");
 
-    let user = await prisma.user.findUnique({
-      where: { email: trainer.email }
+    const { user, invited, tempPassword } = await inviteAuthUser({
+      email: trainer.email,
+      name: trainer.fullName,
+      role: "TRAINER",
+      organizationId: trainer.organizationId,
+      branchId: trainer.branchId,
+      redirectPath: "/portal/trainer",
     });
 
-    if (!user) {
-      // Usar el DNI como contraseña inicial o una clave aleatoria criptográficamente segura
-      const initialPassword = trainer.dni || (crypto.randomBytes(12).toString("hex") + "T1#");
-      const res = await auth.api.signUpEmail({
-        body: {
-          email: trainer.email,
-          password: initialPassword,
-          name: trainer.fullName,
-        }
-      });
-      user = res.user as any;
-    }
-
-    if (!user) return { success: false, error: "Error al crear usuario" };
-
-    // Asegurar rol TRAINER, activar y forzar cambio de contraseña
     await prisma.user.update({
       where: { id: user.id },
-      data: { 
+      data: {
         role: "TRAINER",
         isActive: true,
-        mustChangePassword: true,
-        emailVerified: true
-      }
+        organizationId: trainer.organizationId ?? user.organizationId,
+        branchId: trainer.branchId ?? user.branchId,
+      },
+    });
+
+    await prisma.trainer.update({
+      where: { id: trainerId },
+      data: { userId: user.id },
     });
 
     revalidatePath(`/trainers`);
 
-    return { success: true, message: "Acceso al portal habilitado" };
+    return {
+      success: true,
+      tempPassword,
+      message: invited
+        ? "Acceso al portal habilitado e invitación enviada"
+        : tempPassword
+          ? "Acceso al portal habilitado con contraseña temporal"
+          : "Acceso al portal habilitado",
+    };
   } catch (error: any) {
     console.error("Error enabling trainer portal access:", error);
     return { success: false, error: error.message || "Error al habilitar acceso" };
@@ -293,10 +301,10 @@ export async function enableTrainerPortalAccessAction(trainerId: string) {
 
 export async function disableTrainerPortalAccessAction(trainerId: string) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
 
-    const trainer = await prisma.trainer.findUnique({
-      where: { id: trainerId }
+    const trainer = await prisma.trainer.findFirst({
+      where: { id: trainerId, ...tenantWhere(tenant) }
     });
 
     if (!trainer) return { success: false, error: "Entrenador no encontrado" };

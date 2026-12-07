@@ -35,29 +35,26 @@ export function MemberPinDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button
-          variant="outline"
-          className="border-white/10 hover:bg-white/5 h-12 px-6 rounded-xl font-bold transition-colors duration-300 shadow-sm"
-        >
-          <KeyRound className="size-4 mr-2 text-primary" />
-          {member.pin ? "Cambiar PIN Kiosco" : "Asignar PIN Kiosco"}
+        <Button variant="outline" size="sm" className="h-9 px-3.5 gap-1.5">
+          <KeyRound className="size-3.5 text-primary" />
+          <span>{member.pin ? "Cambiar PIN Kiosco" : "Asignar PIN Kiosco"}</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="glass-card bg-zinc-950/95 backdrop-blur-2xl border-white/10 max-w-sm p-6 rounded-2xl shadow-2xl">
+      <DialogContent className="bg-popover border-border max-w-sm p-6 rounded-xl">
         <DialogHeader>
-          <DialogTitle className="font-serif text-xl flex items-center gap-2 text-foreground">
-            <KeyRound className="size-5 text-primary" />
+          <DialogTitle className="text-lg font-semibold flex items-center gap-2 text-foreground">
+            <KeyRound className="size-4 text-primary" />
             PIN de Kiosco
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-4 pt-2">
-          <p className="text-xs text-white/70 leading-relaxed">
+          <p className="text-xs text-muted-foreground leading-relaxed">
             Asigna un código de 4 a 6 dígitos para que{" "}
-            <strong className="text-white">{member.fullName}</strong> pueda hacer check-in
+            <strong className="text-foreground">{member.fullName}</strong> pueda hacer check-in
             rápidamente desde el Kiosco.
           </p>
-          <div className="space-y-2">
-            <Label className="text-[10px] uppercase tracking-widest text-white/60 font-bold ml-1">
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium text-muted-foreground">
               Código PIN Numérico
             </Label>
             <Input
@@ -66,13 +63,13 @@ export function MemberPinDialog({
               placeholder="Ej: 12345"
               value={newPin}
               onChange={(e) => onPinChange(e.target.value.replace(/\D/g, ""))}
-              className="bg-white/5 border-white/10 h-12 rounded-xl text-center font-mono tracking-[0.5em] text-xl placeholder:tracking-normal placeholder:text-xs"
+              className="bg-background border-border h-11 rounded-lg text-center font-mono tracking-widest text-lg placeholder:tracking-normal placeholder:text-xs"
             />
           </div>
           <Button
             onClick={onAssignPin}
             disabled={isAssigningPin || newPin.length < 4}
-            className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs uppercase tracking-widest shadow-lg shadow-primary/20 transition-colors duration-300"
+            className="w-full h-10"
           >
             {isAssigningPin ? <Activity className="size-4 mr-2 animate-spin" /> : null}
             {isAssigningPin ? "Guardando..." : "Guardar PIN"}

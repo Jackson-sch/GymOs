@@ -5,13 +5,22 @@ import { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { User, MoreHorizontal, Edit2, Trash2, ShieldCheck, ShieldAlert } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import Link from "next/link";
 import Image from "next/image";
-import { enableTrainerPortalAccessAction, disableTrainerPortalAccessAction } from "@/lib/actions/trainers-actions";
+import {
+  enableTrainerPortalAccessAction,
+  disableTrainerPortalAccessAction,
+} from "@/lib/actions/trainers-actions";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
-import { cn } from "@/lib/utils";
+import { StatusBadge } from "@/components/app";
+import { formatCurrency } from "@/lib/formats";
 
 interface ColumnsProps {
   onEdit: (trainer: any) => void;
@@ -50,47 +59,58 @@ const ActionCell = ({ row, onEdit, onDelete }: ActionCellProps) => {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="size-8 hover:bg-white/5">
+          <Button variant="ghost" size="icon" className="size-8" aria-label="Acciones">
             <MoreHorizontal className="size-4" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="glass-card border-white/10 bg-zinc-950/90 backdrop-blur-xl">
-          <DropdownMenuItem 
+        <DropdownMenuContent align="end" className="bg-popover border-border rounded-xl">
+          <DropdownMenuItem
             onClick={() => onEdit(row.original)}
-            className="gap-2 text-[10px] uppercase tracking-widest font-semibold focus:bg-white/10 cursor-pointer"
+            className="gap-2 text-xs font-medium cursor-pointer"
           >
-            <Edit2 className="size-3" />
+            <Edit2 className="size-3.5" />
             Editar
           </DropdownMenuItem>
           {row.original.hasPortalAccess ? (
-            <DropdownMenuItem 
+            <DropdownMenuItem
               onClick={() => setIsDisableOpen(true)}
-              className="gap-2 text-[10px] uppercase tracking-widest font-semibold focus:bg-amber-500/10 text-amber-500 cursor-pointer"
+              className="gap-2 text-xs font-medium text-warning focus:text-warning cursor-pointer"
             >
-              <ShieldAlert className="size-3" />
+              <ShieldAlert className="size-3.5" />
               Deshabilitar Portal
             </DropdownMenuItem>
           ) : (
-            <DropdownMenuItem 
+            <DropdownMenuItem
               onClick={async () => {
                 const res = await enableTrainerPortalAccessAction(row.original.id);
                 if (res.success) {
-                  toast.success(res.message);
+                  if (res.tempPassword) {
+                    toast.success(res.message, {
+                      description: `Contraseña temporal: ${res.tempPassword}`,
+                      duration: 15000,
+                      action: {
+                        label: "Copiar",
+                        onClick: () => navigator.clipboard.writeText(res.tempPassword!),
+                      },
+                    });
+                  } else {
+                    toast.success(res.message);
+                  }
                 } else {
                   toast.error(res.error);
                 }
               }}
-              className="gap-2 text-[10px] uppercase tracking-widest font-semibold focus:bg-emerald-500/10 text-emerald-500 cursor-pointer"
+              className="gap-2 text-xs font-medium text-success focus:text-success cursor-pointer"
             >
-              <ShieldCheck className="size-3" />
+              <ShieldCheck className="size-3.5" />
               Habilitar Portal
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem 
-            onClick={() => setIsDeleteOpen(true)} 
-            className="gap-2 text-[10px] uppercase tracking-widest font-semibold focus:bg-rose-500/20 text-rose-500 cursor-pointer"
+          <DropdownMenuItem
+            onClick={() => setIsDeleteOpen(true)}
+            className="gap-2 text-xs font-medium text-danger focus:text-danger cursor-pointer"
           >
-            <Trash2 className="size-3" />
+            <Trash2 className="size-3.5" />
             Eliminar
           </DropdownMenuItem>
         </DropdownMenuContent>
@@ -125,23 +145,26 @@ export const getColumns = ({ onEdit, onDelete }: ColumnsProps): ColumnDef<any>[]
     accessorKey: "fullName",
     header: "Entrenador",
     cell: ({ row }) => (
-      <Link href={`/trainers/${row.original.id}`} className="flex items-center gap-3 hover:underline">
-        <div className="size-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center overflow-hidden relative">
+      <Link
+        href={`/trainers/${row.original.id}`}
+        className="flex items-center gap-3 hover:underline"
+      >
+        <div className="size-9 rounded-lg bg-surface border border-border flex items-center justify-center overflow-hidden relative shrink-0">
           {row.original.photo ? (
-            <Image 
-              src={row.original.photo} 
-              alt={row.original.fullName} 
+            <Image
+              src={row.original.photo}
+              alt={row.original.fullName}
               fill
-              className="object-cover" 
-              sizes="40px"
+              className="object-cover"
+              sizes="36px"
             />
           ) : (
-            <User className="size-5 text-muted-foreground/30" />
+            <User className="size-4 text-muted-foreground" />
           )}
         </div>
-        <div>
-          <div className="font-medium">{row.original.fullName}</div>
-          <div className="text-sm text-muted-foreground">{row.original.email}</div>
+        <div className="min-w-0">
+          <div className="font-medium text-foreground truncate">{row.original.fullName}</div>
+          <div className="text-xs text-muted-foreground truncate">{row.original.email}</div>
         </div>
       </Link>
     ),
@@ -152,7 +175,7 @@ export const getColumns = ({ onEdit, onDelete }: ColumnsProps): ColumnDef<any>[]
     cell: ({ row }) => (
       <div className="flex flex-wrap gap-1">
         {(row.original.specialties || []).slice(0, 3).map((spec: string) => (
-          <Badge key={`spec-${row.original.id}-${spec}`} variant="secondary" className="text-[10px] uppercase tracking-widest px-2 font-bold bg-white/5 border-white/10">
+          <Badge key={`spec-${row.original.id}-${spec}`} variant="neutral" className="text-xs">
             {spec}
           </Badge>
         ))}
@@ -162,13 +185,17 @@ export const getColumns = ({ onEdit, onDelete }: ColumnsProps): ColumnDef<any>[]
   {
     accessorKey: "phone",
     header: "Teléfono",
-    cell: ({ row }) => <span className="text-muted-foreground text-xs">{row.original.phone}</span>,
+    cell: ({ row }) => (
+      <span className="text-muted-foreground text-xs font-mono tabular-nums">
+        {row.original.phone || "-"}
+      </span>
+    ),
   },
   {
     accessorKey: "commissionPct",
     header: "Comisión",
     cell: ({ row }) => (
-      <span className="text-muted-foreground text-xs">
+      <span className="text-muted-foreground text-xs font-mono tabular-nums">
         {row.original.commissionPct ? `${row.original.commissionPct}%` : "-"}
       </span>
     ),
@@ -177,8 +204,8 @@ export const getColumns = ({ onEdit, onDelete }: ColumnsProps): ColumnDef<any>[]
     accessorKey: "baseSalary",
     header: "Salario",
     cell: ({ row }) => (
-      <span className="text-muted-foreground text-xs">
-        {row.original.baseSalary ? `$${row.original.baseSalary}` : "-"}
+      <span className="text-foreground text-xs font-mono tabular-nums font-medium">
+        {row.original.baseSalary ? formatCurrency(Number(row.original.baseSalary)) : "-"}
       </span>
     ),
   },
@@ -186,15 +213,7 @@ export const getColumns = ({ onEdit, onDelete }: ColumnsProps): ColumnDef<any>[]
     accessorKey: "isActive",
     header: "Estado",
     cell: ({ row }) => (
-      <Badge 
-        variant={row.original.isActive ? "secondary" : "outline"}
-        className={cn(
-          "text-[10px] uppercase tracking-widest px-2 font-bold",
-          row.original.isActive ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" : "bg-zinc-500/10 text-zinc-500 border-zinc-500/20"
-        )}
-      >
-        {row.original.isActive ? "Activo" : "Inactivo"}
-      </Badge>
+      <StatusBadge status={row.original.isActive ? "ACTIVE" : "INACTIVE"} />
     ),
   },
   {

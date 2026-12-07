@@ -18,6 +18,7 @@ import { DashboardHeader } from "./components/DashboardHeader";
 import { DashboardKpis } from "./components/DashboardKpis";
 import { MaintenanceAlertsCard } from "./components/MaintenanceAlertsCard";
 import { QuickActionsBar } from "./components/QuickActionsBar";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const dashboardReducer = (state: any, action: any) => {
   switch (action.type) {
@@ -121,11 +122,24 @@ export default function DashboardPage() {
       : branches.find((b) => b.id === selectedBranchId)?.name || "Sede Seleccionada";
 
   if (!mounted) {
-    return <div className="w-full aspect-video animate-pulse bg-white/5 rounded-3xl" />;
+    return (
+      <div className="space-y-6 w-full pb-8">
+        <Skeleton className="h-20 w-full rounded-2xl" />
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4">
+          <Skeleton className="md:col-span-2 xl:col-span-5 h-36 rounded-2xl" />
+          <Skeleton className="xl:col-span-4 h-36 rounded-2xl" />
+          <Skeleton className="xl:col-span-3 h-36 rounded-2xl" />
+          <Skeleton className="xl:col-span-4 h-28 rounded-2xl" />
+          <Skeleton className="xl:col-span-4 h-28 rounded-2xl" />
+          <Skeleton className="xl:col-span-4 h-28 rounded-2xl" />
+        </div>
+        <Skeleton className="h-72 w-full rounded-2xl" />
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-8 animate-fade-in w-full pb-8">
+    <div className="space-y-6 w-full pb-8">
       <DashboardHeader
         selectedBranchId={selectedBranchId}
         selectedBranchName={selectedBranchName}
@@ -134,7 +148,12 @@ export default function DashboardPage() {
         onBranchChange={setSelectedBranchId}
       />
 
-      <DashboardKpis stats={stats} loading={loading} />
+      <DashboardKpis
+        stats={stats}
+        loading={loading}
+        occupancy={occupancy}
+        revenueTrendPoints={revenueData.map((d: any) => Number(d.value) || 0)}
+      />
 
       <QuickActionsBar
         selectedBranchId={selectedBranchId}

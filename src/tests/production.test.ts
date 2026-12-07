@@ -28,8 +28,7 @@ describe("Production Smoke Tests", () => {
   });
   
   test("Auth configuration is valid", () => {
-    expect(process.env.BETTER_AUTH_SECRET).toBeDefined();
-    // In production BETTER_AUTH_URL is typically required
-    // expect(process.env.BETTER_AUTH_URL).toBeDefined();
+    expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBeDefined();
+    expect(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY).toBeDefined();
   });
 });

@@ -122,38 +122,38 @@ export function JoinClient({ organization }: { organization: PublicOrganization 
 
   if (successData) {
     return (
-      <div className="min-h-screen bg-background premium-gradient flex items-center justify-center p-4">
-        <div className="max-w-md w-full glass-card p-5 sm:p-8 border-white/10 text-center space-y-6 animate-zoom-in-95">
-          <div className="size-16 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto shadow-2xl shadow-emerald-900/30">
-            <CheckCircle2 className="size-10" />
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-card p-6 sm:p-8 rounded-xl border border-border text-center space-y-6">
+          <div className="size-14 rounded-xl bg-success-subtle border border-success/30 text-success flex items-center justify-center mx-auto">
+            <CheckCircle2 className="size-8" />
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-3xl font-serif font-bold text-foreground">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
               ¡Inscripción Exitosa!
             </h2>
             <p className="text-xs text-muted-foreground">
-              Tu membresía en <span className="text-primary font-bold">{organization.name}</span> ha sido activada en tiempo real.
+              Tu membresía en <span className="text-primary font-semibold">{organization.name}</span> ha sido activada en tiempo real.
             </p>
           </div>
 
-          <div className="p-6 rounded-2xl bg-white/5 border border-white/10 space-y-4">
-            <div className="flex items-center justify-between text-xs border-b border-white/10 pb-3">
-              <span className="text-muted-foreground font-semibold">Socio:</span>
-              <span className="font-bold text-foreground">{successData.member.fullName}</span>
+          <div className="p-5 rounded-xl bg-surface border border-border space-y-3">
+            <div className="flex items-center justify-between text-xs border-b border-border pb-2.5">
+              <span className="text-muted-foreground font-medium">Socio:</span>
+              <span className="font-semibold text-foreground">{successData.member.fullName}</span>
             </div>
-            <div className="flex items-center justify-between text-xs border-b border-white/10 pb-3">
-              <span className="text-muted-foreground font-semibold">Plan Activado:</span>
-              <span className="font-bold text-primary">{selectedPlan?.name}</span>
+            <div className="flex items-center justify-between text-xs border-b border-border pb-2.5">
+              <span className="text-muted-foreground font-medium">Plan Activado:</span>
+              <span className="font-semibold text-primary">{selectedPlan?.name}</span>
             </div>
             <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground font-semibold">Acceso PWA Portal:</span>
-              <span className="font-mono text-xs text-emerald-400">{form.email}</span>
+              <span className="text-muted-foreground font-medium">Acceso PWA Portal:</span>
+              <span className="font-mono text-xs text-success">{form.email}</span>
             </div>
           </div>
 
-          <div className="pt-2 space-y-3">
-            <Button asChild className="w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold text-sm">
+          <div className="pt-1">
+            <Button asChild className="w-full h-11 rounded-lg font-semibold text-sm">
               <Link href="/login">
                 Iniciar Sesión en Portal de Alumno
                 <ArrowRight className="size-4 ml-2" />
@@ -166,41 +166,41 @@ export function JoinClient({ organization }: { organization: PublicOrganization 
   }
 
   return (
-    <div className="min-h-screen bg-background premium-gradient flex flex-col justify-between p-4 sm:p-8">
+    <div className="min-h-screen bg-background flex flex-col justify-between p-4 sm:p-8">
       {/* Top Header */}
-      <header className="max-w-5xl w-full mx-auto flex items-center justify-between py-4 border-b border-white/10">
+      <header className="max-w-5xl w-full mx-auto flex items-center justify-between py-4 border-b border-border">
         <div className="flex items-center gap-3">
-          <div className="size-10 rounded-2xl bg-primary/20 border border-primary/30 flex items-center justify-center overflow-hidden relative">
+          <div className="size-10 rounded-xl bg-primary/10 border border-primary/25 flex items-center justify-center overflow-hidden relative">
             {organization.logo ? (
               <Image src={organization.logo} alt={organization.name} fill className="object-cover" sizes="40px" />
             ) : (
-              <Dumbbell className="size-6 text-primary" />
+              <Dumbbell className="size-5 text-primary" />
             )}
           </div>
           <div>
-            <h1 className="text-xl font-serif font-bold text-foreground">{organization.name}</h1>
-            <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-              <ShieldCheck className="size-3 text-primary" /> Inscripción & Pago Seguro Online
+            <h1 className="text-lg font-semibold tracking-tight text-foreground">{organization.name}</h1>
+            <p className="text-xs text-muted-foreground flex items-center gap-1">
+              <ShieldCheck className="size-3.5 text-primary" /> Inscripción & Pago Seguro Online
             </p>
           </div>
         </div>
 
-        <Link href="/login" className="text-xs text-muted-foreground hover:text-foreground font-semibold transition-colors">
+        <Link href="/login" className="text-xs text-muted-foreground hover:text-foreground font-medium transition-colors">
           ¿Ya tienes cuenta? Inicia Sesión
         </Link>
       </header>
 
       {/* Form Container */}
-      <main className="max-w-4xl w-full mx-auto my-8 space-y-8 animate-fade-in">
+      <main className="max-w-4xl w-full mx-auto my-8 space-y-6">
         {/* Step Stepper */}
-        <div className="flex items-center justify-center gap-4 text-xs font-bold uppercase tracking-wider">
+        <div className="flex items-center justify-center gap-4 text-xs font-semibold uppercase tracking-wider">
           <div className={`flex items-center gap-2 ${step >= 1 ? "text-primary" : "text-muted-foreground"}`}>
-            <span className={`size-6 rounded-full flex items-center justify-center text-[10px] ${step >= 1 ? "bg-primary text-primary-foreground" : "bg-white/10"}`}>1</span>
+            <span className={`size-6 rounded-full flex items-center justify-center text-xs ${step >= 1 ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground border border-border"}`}>1</span>
             Elige tu Plan
           </div>
-          <span className="w-8 h-px bg-white/10" />
+          <span className="w-8 h-px bg-border" />
           <div className={`flex items-center gap-2 ${step >= 2 ? "text-primary" : "text-muted-foreground"}`}>
-            <span className={`size-6 rounded-full flex items-center justify-center text-[10px] ${step >= 2 ? "bg-primary text-primary-foreground" : "bg-white/10"}`}>2</span>
+            <span className={`size-6 rounded-full flex items-center justify-center text-xs ${step >= 2 ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground border border-border"}`}>2</span>
             Tus Datos & Pago
           </div>
         </div>
@@ -216,27 +216,27 @@ export function JoinClient({ organization }: { organization: PublicOrganization 
             onContinue={() => setStep(2)}
           />
         ) : (
-          <form onSubmit={handleRegister} className="glass-card p-5 sm:p-8 border-white/10 space-y-8 max-w-2xl mx-auto">
-            <div className="flex items-center justify-between border-b border-white/10 pb-4">
+          <form onSubmit={handleRegister} className="bg-card p-6 sm:p-8 rounded-xl border border-border space-y-6 max-w-2xl mx-auto">
+            <div className="flex items-center justify-between border-b border-border pb-4">
               <div>
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 font-semibold transition-colors mb-1"
+                  className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 font-medium transition-colors mb-1"
                 >
                   <ChevronLeft className="size-4" /> Cambiar Plan
                 </button>
-                <h2 className="text-xl font-serif font-bold">Datos Personales & Pago</h2>
+                <h2 className="text-lg font-semibold tracking-tight">Datos Personales & Pago</h2>
               </div>
               <div className="text-right">
-                <p className="text-xs text-muted-foreground uppercase font-bold">Plan Elegido</p>
-                <p className="text-sm font-bold text-primary">{selectedPlan?.name} (S/ {Number(selectedPlan?.price).toFixed(2)})</p>
+                <p className="text-xs text-muted-foreground font-medium">Plan Elegido</p>
+                <p className="text-sm font-semibold text-primary">{selectedPlan?.name} (S/ {Number(selectedPlan?.price).toFixed(2)})</p>
               </div>
             </div>
 
             <div className="space-y-4">
-              <div className="space-y-2">
-                <Label className="text-xs uppercase font-semibold text-muted-foreground">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-muted-foreground">
                   Nombre Completo *
                 </Label>
                 <div className="relative">
@@ -245,15 +245,15 @@ export function JoinClient({ organization }: { organization: PublicOrganization 
                     value={form.fullName}
                     onChange={(e) => setForm((p) => ({ ...p, fullName: e.target.value }))}
                     placeholder="Ej. María Elena Torres"
-                    className="pl-10 bg-white/5 border-white/10 h-11 rounded-xl"
+                    className="pl-10 bg-background border-border h-10 rounded-lg"
                     required
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label className="text-xs uppercase font-semibold text-muted-foreground">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-muted-foreground">
                     Correo Electrónico *
                   </Label>
                   <div className="relative">
@@ -263,14 +263,14 @@ export function JoinClient({ organization }: { organization: PublicOrganization 
                       value={form.email}
                       onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
                       placeholder="maria@gmail.com"
-                      className="pl-10 bg-white/5 border-white/10 h-11 rounded-xl"
+                      className="pl-10 bg-background border-border h-10 rounded-lg"
                       required
                     />
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <Label className="text-xs uppercase font-semibold text-muted-foreground">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-muted-foreground">
                     Teléfono celular *
                   </Label>
                   <div className="relative">
@@ -279,7 +279,7 @@ export function JoinClient({ organization }: { organization: PublicOrganization 
                       value={form.phone}
                       onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
                       placeholder="+51 987 654 321"
-                      className="pl-10 bg-white/5 border-white/10 h-11 rounded-xl"
+                      className="pl-10 bg-background border-border h-10 rounded-lg"
                       required
                     />
                   </div>
@@ -287,8 +287,8 @@ export function JoinClient({ organization }: { organization: PublicOrganization 
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label className="text-xs uppercase font-semibold text-muted-foreground">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-muted-foreground">
                     DNI / Documento (Opcional)
                   </Label>
                   <div className="relative">
@@ -297,13 +297,13 @@ export function JoinClient({ organization }: { organization: PublicOrganization 
                       value={form.dni}
                       onChange={(e) => setForm((p) => ({ ...p, dni: e.target.value }))}
                       placeholder="76543210"
-                      className="pl-10 bg-white/5 border-white/10 h-11 rounded-xl font-mono text-xs"
+                      className="pl-10 bg-background border-border h-10 rounded-lg font-mono text-xs"
                     />
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <Label className="text-xs uppercase font-semibold text-muted-foreground">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-muted-foreground">
                     Contraseña para Portal PWA
                   </Label>
                   <div className="relative">
@@ -313,17 +313,17 @@ export function JoinClient({ organization }: { organization: PublicOrganization 
                       value={form.password}
                       onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
                       placeholder="Crea tu contraseña segura"
-                      className="pl-10 bg-white/5 border-white/10 h-11 rounded-xl"
+                      className="pl-10 bg-background border-border h-10 rounded-lg"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="space-y-2 pt-4 border-t border-white/10">
-                <Label className="text-xs uppercase font-semibold text-muted-foreground">
+              <div className="space-y-2 pt-3 border-t border-border">
+                <Label className="text-xs font-medium text-muted-foreground">
                   Método de Pago Seguro
                 </Label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   {[
                     { id: "CARD", label: "Tarjeta", icon: CreditCard },
                     { id: "YAPE", label: "Yape", icon: Sparkles },
@@ -337,10 +337,10 @@ export function JoinClient({ organization }: { organization: PublicOrganization 
                         key={m.id}
                         type="button"
                         onClick={() => setForm((p) => ({ ...p, paymentMethod: m.id as any }))}
-                        className={`p-3 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition-colors ${
+                        className={`p-3 rounded-lg border text-xs font-semibold flex flex-col items-center justify-center gap-1.5 transition-colors ${
                           isSel
-                            ? "bg-primary/20 border-primary text-primary"
-                            : "bg-white/5 border-white/10 text-muted-foreground hover:bg-white/10"
+                            ? "bg-primary/10 border-primary text-primary"
+                            : "bg-surface border-border text-muted-foreground hover:bg-surface-2"
                         }`}
                       >
                         <Icon className="size-4" />
@@ -355,10 +355,10 @@ export function JoinClient({ organization }: { organization: PublicOrganization 
             <Button
               type="submit"
               disabled={submitting}
-              className="w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold text-sm tracking-wide shadow-xl shadow-primary/25 hover:bg-primary/90 transition-colors"
+              className="w-full h-11 rounded-lg font-semibold text-sm"
             >
               {submitting ? (
-                <Loader2 className="size-5 animate-spin gap-2" />
+                <Loader2 className="size-5 animate-spin" />
               ) : (
                 `Pagar y Activar Membresía (S/ ${Number(selectedPlan?.price).toFixed(2)})`
               )}
@@ -368,8 +368,8 @@ export function JoinClient({ organization }: { organization: PublicOrganization 
       </main>
 
       {/* Footer */}
-      <footer className="max-w-5xl w-full mx-auto py-6 border-t border-white/10 text-center text-xs text-muted-foreground">
-        Powered by <span className="font-bold text-primary">GymOS Enterprise Multi-Tenant</span> &copy; 2026
+      <footer className="max-w-5xl w-full mx-auto py-5 border-t border-border text-center text-xs text-muted-foreground">
+        Powered by <span className="font-semibold text-primary">GymOS Enterprise Multi-Tenant</span> &copy; 2026
       </footer>
     </div>
   );

@@ -18,7 +18,8 @@ import {
 } from "@/lib/actions/settings-actions";
 import { getAuditLogsAction } from "@/lib/actions/audit-actions";
 import { toast } from "sonner";
-import { authClient } from "@/lib/auth-client";
+import { createClient } from "@/lib/supabase/client";
+import { useUser } from "@/hooks/use-user";
 import { useQueryState, parseAsString, parseAsInteger } from "nuqs";
 
 // Sub-components
@@ -104,8 +105,7 @@ export function SettingsClient({ initialData }: { initialData: any[] }) {
     parseAsInteger.withDefault(1).withOptions({ shallow: false }),
   );
 
-  const { data: sessionData } = authClient.useSession();
-  const user = sessionData?.user;
+  const { user } = useUser();
 
   const handlePasswordChange = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -114,12 +114,26 @@ export function SettingsClient({ initialData }: { initialData: any[] }) {
       return;
     }
 
+    if (!user?.email) {
+      toast.error("No se pudo verificar tu sesión actual");
+      return;
+    }
+
     setPasswordLoading(true);
     try {
-      const { error } = await authClient.changePassword({
-        newPassword: passwordForm.newPassword,
-        currentPassword: passwordForm.currentPassword,
-        revokeOtherSessions: true,
+      const supabase = createClient();
+      const { error: signInErr } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: passwordForm.currentPassword,
+      });
+
+      if (signInErr) {
+        toast.error("La contraseña actual es incorrecta");
+        return;
+      }
+
+      const { error } = await supabase.auth.updateUser({
+        password: passwordForm.newPassword,
       });
 
       if (error) {

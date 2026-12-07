@@ -14,10 +14,11 @@ import {
 import { Dumbbell, MoreVertical, Edit, Wrench, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/formats";
+import { StatusBadge } from "@/components/app";
 
 interface InventoryItemCardProps {
   item: any;
-  status: { label: string; color: string; bg: string };
+  status?: { label: string; color: string; bg: string };
   isOverdue: boolean;
   onEdit: (item: any) => void;
   onService: (item: any) => void;
@@ -26,125 +27,110 @@ interface InventoryItemCardProps {
 
 export function InventoryItemCard({
   item,
-  status,
   isOverdue,
   onEdit,
   onService,
   onDelete,
 }: InventoryItemCardProps) {
   return (
-    <Card className="glass-card border-border/70 dark:border-white/10 overflow-hidden hover:border-primary/30 transition-colors duration-300 group relative p-0 gap-0 backdrop-blur-md">
-      <div className="h-56 relative overflow-hidden bg-muted/40 dark:bg-black/40">
+    <Card className="bg-card border-border overflow-hidden hover:border-primary/40 transition-colors group relative p-0 gap-0 rounded-xl shadow-xs">
+      <div className="h-52 relative overflow-hidden bg-surface border-b border-border">
         {item.photo ? (
           <Image
             src={item.photo}
             alt={item.name}
             fill
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            className="object-cover transition-transform group-hover:scale-105 duration-700"
+            className="object-cover"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center opacity-20 group-hover:opacity-30 transition-opacity">
-            <Dumbbell className="w-20 h-20 text-primary" />
+          <div className="w-full h-full flex items-center justify-center text-muted-foreground/30">
+            <Dumbbell className="size-16" />
           </div>
         )}
 
-        <div className="absolute top-4 left-4">
-          <Badge
-            variant="outline"
-            className={cn(
-              "font-bold text-[9px] tracking-wider uppercase px-3 py-1 backdrop-blur-md shadow-lg",
-              status.bg,
-              status.color,
-            )}
-          >
-            {status.label}
-          </Badge>
+        <div className="absolute top-3 left-3">
+          <StatusBadge status={item.status} />
         </div>
 
-        <div className="absolute top-4 right-4">
+        <div className="absolute top-3 right-3">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="secondary"
                 size="icon"
-                className="h-8 w-8 rounded-xl bg-black/60 backdrop-blur-md border border-white/10 hover:bg-black text-white"
+                className="size-8 rounded-lg bg-card/90 border border-border text-foreground hover:bg-surface-2"
+                aria-label="Acciones del equipo"
               >
-                <MoreVertical className="w-4 h-4" />
+                <MoreVertical className="size-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
-              className="w-48 bg-zinc-950/95 backdrop-blur-xl border-white/10 rounded-2xl p-1 shadow-2xl"
+              className="w-48 bg-popover border-border rounded-xl p-1"
             >
               <DropdownMenuItem
                 onClick={() => onEdit(item)}
-                className="text-[10px] font-bold uppercase tracking-wider py-2.5 rounded-xl focus:bg-primary/10 cursor-pointer"
+                className="text-xs font-medium py-2 rounded-lg cursor-pointer"
               >
-                <Edit className="w-3.5 h-3.5 mr-2" /> Editar Equipo
+                <Edit className="size-3.5 mr-2" /> Editar Equipo
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => onService(item)}
-                className="text-[10px] font-bold uppercase tracking-wider py-2.5 rounded-xl focus:bg-emerald-500/10 text-emerald-400 cursor-pointer"
+                className="text-xs font-medium py-2 rounded-lg text-success focus:text-success cursor-pointer"
               >
-                <Wrench className="w-3.5 h-3.5 mr-2" /> Registrar Servicio
+                <Wrench className="size-3.5 mr-2" /> Registrar Servicio
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => onDelete(item.id)}
-                className="text-[10px] font-bold uppercase tracking-wider py-2.5 rounded-xl focus:bg-rose-500/10 text-rose-500 cursor-pointer"
+                className="text-xs font-medium py-2 rounded-lg text-danger focus:text-danger cursor-pointer"
               >
-                <Trash2 className="w-3.5 h-3.5 mr-2" /> Eliminar
+                <Trash2 className="size-3.5 mr-2" /> Eliminar
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       </div>
 
-      <CardContent className="p-6 space-y-4">
-        <div className="flex justify-between items-start">
-          <div>
-            <p className="text-[10px] font-bold text-primary uppercase tracking-widest">
-              {item.category}
-            </p>
-            <h3 className="text-xl font-serif font-bold text-foreground mt-1 group-hover:text-primary transition-colors">
+      <CardContent className="p-5 space-y-4">
+        <div className="flex justify-between items-start gap-2">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-primary truncate">{item.category}</p>
+            <h3 className="text-base font-semibold text-foreground mt-0.5 group-hover:text-primary transition-colors truncate">
               {item.name}
             </h3>
           </div>
           {isOverdue && (
-            <Badge
-              variant="outline"
-              className="bg-rose-500/10 border-rose-500/30 text-rose-400 text-[8px] font-bold uppercase animate-pulse"
-            >
+            <Badge variant="destructive" className="shrink-0">
               Vencido
             </Badge>
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-3 bg-muted/60 dark:bg-black/30 p-3 rounded-2xl border border-border dark:border-white/5 text-xs">
+        <div className="grid grid-cols-2 gap-3 bg-surface p-3 rounded-xl border border-border text-xs">
           <div>
-            <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest">
-              Último Mant.
-            </p>
-            <p className="font-semibold text-foreground mt-0.5">
+            <p className="text-xs text-muted-foreground">Último Mant.</p>
+            <p className="font-mono tabular-nums font-medium text-foreground mt-0.5">
               {item.lastMaintenance ? formatDate(item.lastMaintenance) : "Pendiente"}
             </p>
           </div>
           <div>
-            <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest">
-              Próximo Mant.
-            </p>
-            <p className={cn("font-semibold mt-0.5", isOverdue ? "text-rose-400" : "text-foreground")}>
+            <p className="text-xs text-muted-foreground">Próximo Mant.</p>
+            <p
+              className={cn(
+                "font-mono tabular-nums font-medium mt-0.5",
+                isOverdue ? "text-danger" : "text-foreground",
+              )}
+            >
               {item.nextMaintenance ? formatDate(item.nextMaintenance) : "No programado"}
             </p>
           </div>
         </div>
 
-        <div className="pt-2 flex justify-between items-center text-xs">
-          <div className="flex flex-col">
-            <span className="text-[8px] text-muted-foreground font-bold uppercase tracking-widest">
-              N° de Serie
-            </span>
-            <span className="font-mono text-[10px] text-muted-foreground">
+        <div className="pt-1 flex justify-between items-center text-xs border-t border-border">
+          <div className="flex flex-col pt-2">
+            <span className="text-xs text-muted-foreground">N° de Serie</span>
+            <span className="font-mono text-xs text-foreground">
               {item.serialNumber || "N/A"}
             </span>
           </div>
@@ -152,9 +138,9 @@ export function InventoryItemCard({
             variant="outline"
             size="sm"
             onClick={() => onService(item)}
-            className="h-8 rounded-xl border-white/10 hover:bg-white/10 text-[10px] uppercase font-bold tracking-wider"
+            className="mt-2 h-8 text-xs font-medium gap-1.5"
           >
-            <Wrench className="size-3 mr-1 text-primary" /> Mantenimiento
+            <Wrench className="size-3.5 text-primary" /> Mantenimiento
           </Button>
         </div>
       </CardContent>

@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, type SyntheticEvent } from "react";
 import { DataTable } from "@/components/shared/DataTable";
+import { Badge } from "@/components/ui/badge";
 import { Filter } from "lucide-react";
 import { toast } from "sonner";
 import { createExpenseAction, createExpenseCategoryAction } from "@/lib/actions/expenses-actions";
@@ -12,8 +13,15 @@ import { ExpenseCard } from "./components/ExpenseCard";
 import { ExpenseStatsCards } from "./components/ExpenseStatsCards";
 import { ExpenseControlBar } from "./components/ExpenseControlBar";
 import { CategoryPillsFilter } from "./components/CategoryPillsFilter";
+import { PageHeader, EmptyState } from "@/components/app";
 
-export function ExpensesClient({ expenses, categories }: { expenses: any[]; categories: any[] }) {
+export function ExpensesClient({
+  expenses,
+  categories,
+}: {
+  expenses: any[];
+  categories: any[];
+}) {
   // eslint-disable-next-line react-doctor/no-derived-useState
   const [data, setData] = useState(expenses);
   // eslint-disable-next-line react-doctor/no-derived-useState
@@ -53,7 +61,9 @@ export function ExpensesClient({ expenses, categories }: { expenses: any[]; cate
         e.category?.name?.toLowerCase().includes(query) ||
         e.reference?.toLowerCase().includes(query);
       const matchesCategory =
-        selectedCategory === "ALL" || e.category?.id === selectedCategory || e.category?.name === selectedCategory;
+        selectedCategory === "ALL" ||
+        e.category?.id === selectedCategory ||
+        e.category?.name === selectedCategory;
 
       let matchesDate = true;
       if (e.date) {
@@ -134,7 +144,10 @@ export function ExpensesClient({ expenses, categories }: { expenses: any[]; cate
     })
     .reduce((acc, curr) => acc + Number(curr.amount), 0);
 
-  const diff = lastMonthExpenses > 0 ? ((currentMonthExpenses - lastMonthExpenses) / lastMonthExpenses) * 100 : 0;
+  const diff =
+    lastMonthExpenses > 0
+      ? ((currentMonthExpenses - lastMonthExpenses) / lastMonthExpenses) * 100
+      : 0;
 
   const topCategory = useMemo(() => {
     const cats: Record<string, number> = {};
@@ -146,7 +159,18 @@ export function ExpensesClient({ expenses, categories }: { expenses: any[]; cate
   }, [data]);
 
   return (
-    <div className="space-y-8 w-full">
+    <div className="space-y-6 w-full">
+      <PageHeader
+        eyebrow="Control Financiero"
+        title="Egresos & Gastos"
+        description="Controla los egresos operativos, categorías de gasto y flujo de caja chica."
+        badge={
+          <Badge variant="neutral" className="font-mono tabular-nums">
+            {data.length} registros
+          </Badge>
+        }
+      />
+
       <ExpenseStatsCards
         currentMonthExpenses={currentMonthExpenses}
         totalExpenses={totalExpenses}
@@ -190,16 +214,9 @@ export function ExpensesClient({ expenses, categories }: { expenses: any[]; cate
       {/* Data Views */}
       <div className="space-y-6">
         {viewMode === "list" ? (
-          <div className="animate-enter-fast">
-            {/* SINGLE TABLE VIEW - showSearchInput={false} suppresses duplicate inner search bar */}
-            <DataTable
-              columns={columns}
-              data={filteredData}
-              showSearchInput={false}
-            />
-          </div>
+          <DataTable columns={columns} data={filteredData} showSearchInput={false} />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 animate-in fade-in zoom-in-95">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {filteredData.length > 0 ? (
               filteredData.map((expense) => (
                 <ExpenseCard
@@ -209,12 +226,12 @@ export function ExpensesClient({ expenses, categories }: { expenses: any[]; cate
                 />
               ))
             ) : (
-              <div className="col-span-full py-20 flex flex-col items-center justify-center text-center space-y-4 glass-card bg-white/5 border-dashed border-white/10 rounded-3xl">
-                <Filter className="size-12 text-muted-foreground opacity-20" />
-                <div className="space-y-1">
-                  <p className="text-base font-serif font-bold text-foreground">No se encontraron egresos</p>
-                  <p className="text-xs text-muted-foreground">Intente ajustando sus criterios o filtros de búsqueda</p>
-                </div>
+              <div className="col-span-full">
+                <EmptyState
+                  icon={Filter}
+                  title="No se encontraron egresos"
+                  description="Intenta ajustando tus criterios o filtros de búsqueda."
+                />
               </div>
             )}
           </div>

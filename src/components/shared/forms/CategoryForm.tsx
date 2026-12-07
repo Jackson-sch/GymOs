@@ -25,8 +25,8 @@ export default function CategoryForm({
   setIsCatOpen,
 }: CategoryFormProps) {
   return (
-    <form onSubmit={handleCreateCategory} className="space-y-6 pt-4">
-      <div className="space-y-2">
+    <form onSubmit={handleCreateCategory} className="space-y-5 pt-3">
+      <div className="space-y-1.5">
         <Label>Nombre de la Categoría</Label>
         <Input
           required
@@ -34,36 +34,37 @@ export default function CategoryForm({
           onChange={(e) =>
             setCatFormData((prev) => ({ ...prev, name: e.target.value }))
           }
-          className="bg-background/50 border-white/10 h-11"
+          className="bg-background border-border h-10"
         />
       </div>
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <Label>Descripción (Opcional)</Label>
         <Input
           value={catFormData.description}
           onChange={(e) =>
             setCatFormData((prev) => ({ ...prev, description: e.target.value }))
           }
-          className="bg-background/50 border-white/10 h-11"
+          className="bg-background border-border h-10"
         />
       </div>
-      <div className="flex justify-end gap-3 pt-4 border-t border-white/5">
+      <div className="flex justify-end gap-2.5 pt-4 border-t border-border">
         <Button
           type="button"
           variant="ghost"
+          size="sm"
           onClick={() => setIsCatOpen(false)}
         >
           Cancelar
         </Button>
         <Button
           type="submit"
+          size="sm"
           disabled={isSaving}
-          className="bg-primary text-primary-foreground"
         >
           {isSaving ? (
-            <Activity className="w-4 h-4 mr-2 animate-spin" />
+            <Activity className="w-4 h-4 mr-1.5 animate-spin" />
           ) : (
-            <Save className="w-4 h-4 mr-2" />
+            <Save className="w-4 h-4 mr-1.5" />
           )}
           Guardar Categoría
         </Button>

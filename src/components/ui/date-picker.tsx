@@ -60,41 +60,45 @@ export function DatePicker({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          disabled={disabled}
-          className={cn(
-            "w-full h-11 px-3.5 rounded-2xl justify-between text-left font-normal border-white/15 bg-white/5 hover:bg-white/10 text-xs transition-colors shadow-sm",
-            !selectedDate && "text-muted-foreground",
-            className
-          )}
-        >
-          <div className="flex items-center gap-2.5 truncate">
-            <CalendarIcon className="size-4 text-primary shrink-0" />
-            <span className="truncate font-medium">
-              {selectedDate ? (
-                format(selectedDate, "PPP", { locale: es })
-              ) : (
-                <span>{placeholder}</span>
-              )}
-            </span>
-          </div>
+      <div className="relative w-full">
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={disabled}
+            className={cn(
+              "w-full h-10 px-3.5 rounded-lg justify-between text-left font-normal border-border bg-background hover:bg-surface-2 text-xs transition-colors",
+              clearable && selectedDate && !disabled && "pr-9",
+              !selectedDate && "text-muted-foreground",
+              className
+            )}
+          >
+            <div className="flex items-center gap-2.5 truncate">
+              <CalendarIcon className="size-4 text-primary shrink-0" />
+              <span className="truncate font-medium">
+                {selectedDate ? (
+                  format(selectedDate, "PPP", { locale: es })
+                ) : (
+                  <span>{placeholder}</span>
+                )}
+              </span>
+            </div>
+          </Button>
+        </PopoverTrigger>
 
-          {clearable && selectedDate && (
-            <button
-              type="button"
-              onClick={handleClear}
-              className="p-1 rounded-full hover:bg-white/10 text-muted-foreground hover:text-foreground transition-colors shrink-0"
-              title="Limpiar fecha"
-              aria-label="Limpiar fecha"
-            >
-              <X className="size-3.5" />
-            </button>
-          )}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-0 glass-card bg-zinc-950/95 border-white/15 backdrop-blur-2xl rounded-3xl shadow-2xl" align="start">
+        {clearable && selectedDate && !disabled && (
+          <button
+            type="button"
+            onClick={handleClear}
+            className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-surface-2 text-muted-foreground hover:text-foreground transition-colors shrink-0"
+            title="Limpiar fecha"
+            aria-label="Limpiar fecha"
+          >
+            <X className="size-3.5" />
+          </button>
+        )}
+      </div>
+      <PopoverContent className="w-auto p-0 bg-popover border-border rounded-xl shadow-md" align="start">
         <Calendar
           mode="single"
           selected={selectedDate}

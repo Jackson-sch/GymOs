@@ -1,31 +1,16 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import Image from "next/image";
 import {
   CreditCard,
   Plus,
-  Sparkles,
-  CheckCircle2,
-  Clock,
-  ShieldCheck,
-  Zap,
-  Edit2,
-  Trash2,
-  MoreVertical,
-  Users,
-  Search,
-  Check,
   Award,
-  TrendingDown,
-  Gift,
-  Dumbbell,
-  Calendar,
+  TrendingUp,
+  RefreshCw,
+  Percent,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -34,12 +19,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { PlanForm } from "@/components/shared/forms/PlanForm";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { deletePlanAction, getPlanMembersAction } from "@/lib/actions/plans-actions";
@@ -47,8 +26,22 @@ import { MembershipPlanCard } from "./components/MembershipPlanCard";
 import { toast } from "sonner";
 import { formatCurrency } from "@/lib/formats";
 import { cn } from "@/lib/utils";
+import { PageHeader, StatCard, FilterBar, EmptyState, StatusBadge } from "@/components/app";
 
-export function MembershipsClient({ data }: { data: any[] }) {
+interface MembershipsStats {
+  bestSeller: string;
+  projectedIncome: number;
+  renewalRate: number;
+  conversionRate: number;
+}
+
+export function MembershipsClient({
+  data,
+  stats,
+}: {
+  data: any[];
+  stats?: MembershipsStats;
+}) {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState<any>(null);
   const [membersPlan, setMembersPlan] = useState<any>(null);
@@ -71,7 +64,7 @@ export function MembershipsClient({ data }: { data: any[] }) {
       } else {
         toast.error(result.error);
       }
-    } catch (error) {
+    } catch {
       toast.error("Error al intentar eliminar el plan");
     } finally {
       setIsDeleteLoading(false);
@@ -93,11 +86,13 @@ export function MembershipsClient({ data }: { data: any[] }) {
 
   // Compute base monthly rate across plans to show relative discount %
   const baseMonthlyPrice = useMemo(() => {
-    const monthPlans = data.filter((p) => Number(p.durationDays) >= 28 && Number(p.durationDays) <= 31);
+    const monthPlans = data.filter(
+      (p) => Number(p.durationDays) >= 28 && Number(p.durationDays) <= 31,
+    );
     if (monthPlans.length > 0) {
       return Math.min(...monthPlans.map((p) => Number(p.price)));
     }
-    return 150; // Fallback baseline
+    return 150;
   }, [data]);
 
   // Filtered plans dataset
@@ -119,69 +114,94 @@ export function MembershipsClient({ data }: { data: any[] }) {
   }, [data, search, categoryFilter]);
 
   return (
-    <div className="space-y-8 w-full">
-      {/* Control Bar: Search + Create Button + Category Pills */}
-      <div className="flex flex-col gap-3 glass-card p-4 rounded-3xl border-border/70 dark:border-white/10">
-        <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
-          {/* SINGLE UNIFIED SEARCH INPUT */}
-          <div className="relative flex-1 sm:max-w-md group">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-            <Input
-              placeholder="Buscar plan por nombre o beneficios..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-11 h-11 bg-muted/40 dark:bg-white/5 border-border/80 dark:border-white/10 rounded-2xl text-xs focus-visible:ring-primary/30 transition-colors"
-            />
-          </div>
+    <div className="space-y-6 w-full">
+      <PageHeader
+        eyebrow="Catálogo de Planes"
+        title="Planes de Membresía"
+        description="Configura los planes de acceso, beneficios y tarifas vigentes del gimnasio."
+        badge={
+          <Badge variant="neutral" className="font-mono tabular-nums">
+            {data.length} planes
+          </Badge>
+        }
+        actions={
+          <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+            <DialogTrigger asChild>
+              <Button size="sm" className="gap-1.5">
+                <Plus className="size-4" />
+                <span>Nuevo Plan</span>
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="bg-popover border-border w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto custom-scrollbar rounded-xl">
+              <DialogHeader>
+                <DialogTitle className="text-lg font-semibold text-foreground">
+                  Definir Plan de Membresía
+                </DialogTitle>
+                <DialogDescription className="text-xs text-muted-foreground">
+                  Crea una nueva oferta comercial diferenciada para los socios.
+                </DialogDescription>
+              </DialogHeader>
+              <PlanForm onSuccess={() => setIsCreateOpen(false)} />
+            </DialogContent>
+          </Dialog>
+        }
+      />
 
-          {/* Action Button */}
-          <div className="flex items-center justify-end shrink-0">
-            <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-              <DialogTrigger asChild>
-                <Button className="w-full sm:w-auto h-11 rounded-2xl bg-primary text-primary-foreground font-bold text-xs uppercase tracking-wider shadow-lg shadow-primary/20 hover:bg-primary/90 transition-colors">
-                  <Plus className="size-4 mr-2" /> Crear Nuevo Plan
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="glass-card border-white/10 bg-zinc-950/95 backdrop-blur-2xl w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto custom-scrollbar rounded-3xl">
-                <DialogHeader>
-                  <DialogTitle className="text-2xl sm:text-3xl font-serif text-foreground">Definir Plan Maestro</DialogTitle>
-                  <DialogDescription className="text-xs uppercase tracking-widest text-muted-foreground">
-                    Crea una nueva oferta comercial diferenciada para los socios de GymOS.
-                  </DialogDescription>
-                </DialogHeader>
-                <PlanForm onSuccess={() => setIsCreateOpen(false)} />
-              </DialogContent>
-            </Dialog>
-          </div>
+      {stats && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard label="Plan más Vendido" value={stats.bestSeller} icon={Award} />
+          <StatCard
+            label="Ingreso Proyectado"
+            value={formatCurrency(stats.projectedIncome)}
+            icon={TrendingUp}
+            delta="Mensual"
+            deltaTone="success"
+          />
+          <StatCard
+            label="Tasa de Renovación"
+            value={`${stats.renewalRate.toFixed(0)}%`}
+            icon={RefreshCw}
+          />
+          <StatCard
+            label="Conversión"
+            value={`${stats.conversionRate.toFixed(1)}%`}
+            icon={Percent}
+          />
         </div>
+      )}
 
-        {/* Category Filter Pills */}
-        <div className="flex flex-wrap items-center gap-1.5 bg-muted/50 dark:bg-black/40 p-1.5 rounded-2xl border border-border/70 dark:border-white/10 w-full sm:w-fit">
-          {[
-            { id: "ALL", label: "Todos los Planes" },
-            { id: "CLASSES", label: "Con Clases Grupales" },
-            { id: "GYM_ONLY", label: "Solo Musculación" },
-            { id: "LONG_TERM", label: "Larga Duración (90+ Días)" },
-          ].map((c) => (
-            <button
-              type="button"
-              key={c.id}
-              onClick={() => setCategoryFilter(c.id)}
-              className={cn(
-                "px-3.5 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-colors whitespace-nowrap",
-                categoryFilter === c.id
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/80 dark:hover:bg-white/5",
-              )}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <FilterBar
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Buscar plan por nombre o beneficios..."
+        filters={
+          <div className="flex flex-wrap items-center gap-1 bg-surface-2 p-1 rounded-lg border border-border">
+            {[
+              { id: "ALL", label: "Todos los Planes" },
+              { id: "CLASSES", label: "Con Clases Grupales" },
+              { id: "GYM_ONLY", label: "Solo Musculación" },
+              { id: "LONG_TERM", label: "Larga Duración (90+ Días)" },
+            ].map((c) => (
+              <button
+                type="button"
+                key={c.id}
+                onClick={() => setCategoryFilter(c.id)}
+                className={cn(
+                  "px-2.5 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap",
+                  categoryFilter === c.id
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground hover:bg-card",
+                )}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
       {/* Plans Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 items-stretch">
         {filteredPlans.length > 0 ? (
           filteredPlans.map((plan: any) => (
             <MembershipPlanCard
@@ -194,12 +214,12 @@ export function MembershipsClient({ data }: { data: any[] }) {
             />
           ))
         ) : (
-          <div className="col-span-full py-20 text-center glass-card border-dashed border-white/10 rounded-3xl space-y-3">
-            <CreditCard className="size-12 mx-auto text-primary/40" />
-            <p className="font-serif font-bold text-lg text-foreground">No hay planes coincidentes</p>
-            <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-              Intente ajustar el término de búsqueda o seleccione otro filtro de categoría.
-            </p>
+          <div className="col-span-full">
+            <EmptyState
+              icon={CreditCard}
+              title="No hay planes coincidentes"
+              description="Ajusta el término de búsqueda o selecciona otro filtro de categoría."
+            />
           </div>
         )}
       </div>
@@ -207,10 +227,12 @@ export function MembershipsClient({ data }: { data: any[] }) {
       {/* Edit Plan Dialog */}
       {editingPlan && (
         <Dialog open={!!editingPlan} onOpenChange={() => setEditingPlan(null)}>
-          <DialogContent className="glass-card border-white/10 bg-zinc-950/95 backdrop-blur-2xl w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto custom-scrollbar rounded-3xl">
+          <DialogContent className="bg-popover border-border w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto custom-scrollbar rounded-xl">
             <DialogHeader>
-              <DialogTitle className="text-3xl font-serif text-foreground">Editar Plan Maestro</DialogTitle>
-              <DialogDescription className="text-xs uppercase tracking-widest text-muted-foreground">
+              <DialogTitle className="text-lg font-semibold text-foreground">
+                Editar Plan de Membresía
+              </DialogTitle>
+              <DialogDescription className="text-xs text-muted-foreground">
                 Ajusta las condiciones comerciales de {editingPlan?.name}.
               </DialogDescription>
             </DialogHeader>
@@ -222,43 +244,43 @@ export function MembershipsClient({ data }: { data: any[] }) {
       {/* Active Members Modal for Selected Plan */}
       {membersPlan && (
         <Dialog open={!!membersPlan} onOpenChange={() => setMembersPlan(null)}>
-          <DialogContent className="glass-card border-white/10 bg-zinc-950/95 backdrop-blur-2xl max-w-lg rounded-3xl">
+          <DialogContent className="bg-popover border-border max-w-lg rounded-xl">
             <DialogHeader>
-              <DialogTitle className="text-2xl font-serif text-foreground">
-                Socios Inscritos en {membersPlan.name}
+              <DialogTitle className="text-lg font-semibold text-foreground">
+                Socios en {membersPlan.name}
               </DialogTitle>
-              <DialogDescription className="text-xs uppercase tracking-widest text-muted-foreground">
+              <DialogDescription className="text-xs text-muted-foreground">
                 Listado de socios con membresía activa bajo este plan.
               </DialogDescription>
             </DialogHeader>
 
-            <div className="space-y-3 max-h-100 overflow-y-auto pr-2 custom-scrollbar pt-2">
+            <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1 custom-scrollbar pt-2">
               {loadingMembers ? (
-                <div className="py-8 text-center text-xs font-semibold text-muted-foreground">
+                <div className="py-8 text-center text-xs font-medium text-muted-foreground">
                   Cargando socios activos...
                 </div>
               ) : planMembers.length === 0 ? (
-                <div className="py-8 text-center text-xs font-semibold text-muted-foreground">
+                <div className="py-8 text-center text-xs font-medium text-muted-foreground">
                   No hay socios activos registrados en este plan actualmente.
                 </div>
               ) : (
                 planMembers.map((m: any) => (
                   <div
                     key={m.id}
-                    className="flex items-center justify-between p-3 rounded-2xl border border-white/10 bg-white/5"
+                    className="flex items-center justify-between p-3 rounded-xl border border-border bg-surface"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="size-10 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center font-bold text-xs text-primary">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="size-9 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center font-semibold text-xs text-primary shrink-0">
                         {m.fullName?.substring(0, 2).toUpperCase()}
                       </div>
-                      <div>
-                        <p className="text-xs font-bold text-foreground">{m.fullName}</p>
-                        <p className="text-[10px] text-muted-foreground font-mono">{m.email || m.phone || "Sin contacto"}</p>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-foreground truncate">{m.fullName}</p>
+                        <p className="text-xs text-muted-foreground font-mono truncate">
+                          {m.email || m.phone || "Sin contacto"}
+                        </p>
                       </div>
                     </div>
-                    <Badge variant="outline" className="bg-emerald-500/10 text-emerald-400 border-emerald-500/30 text-[9px] font-mono font-bold">
-                      ACTIVO
-                    </Badge>
+                    <StatusBadge status="ACTIVE" />
                   </div>
                 ))
               )}

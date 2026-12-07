@@ -54,10 +54,10 @@ export function PaginationBar({
   const pageNumbers = getPageNumbers();
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 glass-card px-4 py-3.5 rounded-2xl border-border/70 dark:border-white/10 mt-6 backdrop-blur-md">
+    <div className="flex flex-wrap items-center justify-between gap-3 bg-card px-4 py-3 rounded-xl border border-border mt-6">
       <p className="text-xs font-medium text-muted-foreground whitespace-nowrap">
-        Mostrando <span className="text-foreground font-bold tabular-nums">{startItem}-{endItem}</span> de{" "}
-        <span className="text-foreground font-bold tabular-nums">{totalItems}</span> {itemLabel}
+        Mostrando <span className="text-foreground font-semibold font-mono tabular-nums">{startItem}-{endItem}</span> de{" "}
+        <span className="text-foreground font-semibold font-mono tabular-nums">{totalItems}</span> {itemLabel}
       </p>
 
       <div className="flex items-center gap-1 shrink-0">
@@ -67,7 +67,7 @@ export function PaginationBar({
           aria-label="Página anterior"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage <= 1}
-          className="h-8 px-2.5 rounded-xl text-xs font-semibold gap-1 border-border/70 dark:border-white/10 bg-muted/40 dark:bg-white/5 hover:bg-muted dark:hover:bg-white/10"
+          className="h-8 px-2.5 rounded-lg text-xs font-medium gap-1 border-border bg-background hover:bg-surface-2"
         >
           <ChevronLeft className="size-3.5" />
           <span className="hidden xl:inline">Anterior</span>
@@ -79,7 +79,7 @@ export function PaginationBar({
               variant="outline"
               size="sm"
               onClick={() => onPageChange(1)}
-              className="h-8 min-w-8 px-2 rounded-xl text-xs font-bold tabular-nums border-border/70 dark:border-white/10 bg-muted/40 dark:bg-white/5 hover:bg-muted dark:hover:bg-white/10"
+              className="h-8 min-w-8 px-2 rounded-lg text-xs font-semibold font-mono tabular-nums border-border bg-background hover:bg-surface-2"
             >
               1
             </Button>
@@ -95,10 +95,10 @@ export function PaginationBar({
             variant={p === currentPage ? "default" : "outline"}
             size="sm"
             onClick={() => onPageChange(p)}
-            className={`h-8 min-w-8 px-2 rounded-xl text-xs font-bold tabular-nums transition-colors ${
+            className={`h-8 min-w-8 px-2 rounded-lg text-xs font-semibold font-mono tabular-nums transition-colors ${
               p === currentPage
-                ? "bg-primary text-primary-foreground shadow-sm shadow-primary/20"
-                : "border-border/70 dark:border-white/10 bg-muted/40 dark:bg-white/5 hover:bg-muted dark:hover:bg-white/10 text-foreground"
+                ? "bg-primary text-primary-foreground"
+                : "border-border bg-background hover:bg-surface-2 text-foreground"
             }`}
           >
             {p}
@@ -114,7 +114,7 @@ export function PaginationBar({
               variant="outline"
               size="sm"
               onClick={() => onPageChange(totalPages)}
-              className="h-8 min-w-8 px-2 rounded-xl text-xs font-bold tabular-nums border-border/70 dark:border-white/10 bg-muted/40 dark:bg-white/5 hover:bg-muted dark:hover:bg-white/10"
+              className="h-8 min-w-8 px-2 rounded-lg text-xs font-semibold font-mono tabular-nums border-border bg-background hover:bg-surface-2"
             >
               {totalPages}
             </Button>
@@ -127,7 +127,7 @@ export function PaginationBar({
           aria-label="Página siguiente"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage >= totalPages}
-          className="h-8 px-2.5 rounded-xl text-xs font-semibold gap-1 border-border/70 dark:border-white/10 bg-muted/40 dark:bg-white/5 hover:bg-muted dark:hover:bg-white/10"
+          className="h-8 px-2.5 rounded-lg text-xs font-medium gap-1 border-border bg-background hover:bg-surface-2"
         >
           <span className="hidden xl:inline">Siguiente</span>
           <ChevronRight className="size-3.5" />
@@ -135,7 +135,7 @@ export function PaginationBar({
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
-        <span className="text-[10px] uppercase font-bold text-muted-foreground whitespace-nowrap">
+        <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
           Por pág:
         </span>
         <Select
@@ -144,16 +144,16 @@ export function PaginationBar({
         >
           <SelectTrigger
             aria-label="Elementos por página"
-            className="h-8 w-[72px] rounded-xl border-border/70 dark:border-white/10 bg-muted/40 dark:bg-white/5 text-xs font-bold tabular-nums"
+            className="h-8 w-[72px] rounded-lg border-border bg-background text-xs font-semibold font-mono tabular-nums"
           >
             <SelectValue />
           </SelectTrigger>
-          <SelectContent align="end" className="rounded-xl">
+          <SelectContent align="end" className="rounded-lg bg-popover border-border">
             {pageSizeOptions.map((opt) => (
               <SelectItem
                 key={opt}
                 value={String(opt)}
-                className="text-xs font-semibold tabular-nums"
+                className="text-xs font-semibold font-mono tabular-nums"
               >
                 {opt}
               </SelectItem>

@@ -1,74 +1,96 @@
 "use client";
 
-import React from "react";
-import { Sidebar } from "@/components/shared/Sidebar";
-import { cn } from "@/lib/utils";
-import { useUIStore } from "@/store/use-ui-store";
+import React, { useState } from "react";
+import Image from "next/image";
 import { Menu, Dumbbell } from "lucide-react";
-import {
-  Sheet,
-  SheetContent,
-  SheetTrigger,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sidebar } from "@/components/shared/Sidebar";
 import { NotificationCenter } from "@/components/shared/NotificationCenter";
 import { BranchSwitcher } from "@/components/shared/BranchSwitcher";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
-import Image from "next/image";
+import { CommandPalette, LivePulse } from "@/components/app";
+import { cn } from "@/lib/utils";
+import { useUIStore } from "@/store/use-ui-store";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 
 export function DashboardContent({
   children,
   branding,
+  userRole,
 }: {
   children: React.ReactNode;
   branding?: Record<string, string>;
+  userRole?: string;
 }) {
   const { isSidebarOpen } = useUIStore();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const showBranchSwitcher = userRole !== "SUPER_ADMIN";
 
   const gymName = branding?.["GYM_NAME"] || "GymOS";
   const gymLogo = branding?.["GYM_LOGO"];
 
   return (
-    <div className="flex min-h-screen bg-background premium-gradient overflow-x-hidden">
+    <div className="relative flex min-h-screen bg-background overflow-x-hidden">
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-0 h-120 overflow-hidden">
+        <div className="absolute inset-0 bg-mesh animate-mesh-drift" />
+        <div className="absolute inset-0 bg-grid" />
+      </div>
+      <div aria-hidden className="pointer-events-none fixed inset-0 z-0 bg-noise" />
+
       {/* Mobile Header */}
-      <header className="fixed top-0 left-0 right-0 h-16 glass-card border-white/5 z-50 flex items-center justify-between gap-2 px-3 sm:px-4 md:hidden">
+      <header className="fixed top-0 left-0 right-0 h-14 surface-glass border-b border-border z-50 flex items-center justify-between gap-2 px-3 sm:px-4 md:hidden">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="bg-primary/20 p-1.5 rounded-lg border border-white/10 overflow-hidden flex items-center justify-center size-8 shrink-0 relative">
+          <div className="bg-brand shadow-glow rounded-lg overflow-hidden flex items-center justify-center size-8 shrink-0 relative">
             {gymLogo ? (
               <Image src={gymLogo} alt={gymName} fill className="object-cover" sizes="32px" />
             ) : (
-              <Dumbbell className="size-5 text-primary" />
+              <Dumbbell className="size-4 text-primary-foreground" />
             )}
           </div>
-          <span className="font-serif text-base sm:text-lg tracking-tight truncate max-w-[80px] sm:max-w-[120px]">{gymName}</span>
+          <span className="font-display text-sm font-semibold truncate max-w-32">
+            {gymName}
+          </span>
         </div>
-        
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0">
-          <BranchSwitcher />
+
+        <div className="flex items-center gap-1.5 min-w-0 shrink-0">
+          <CommandPalette />
+          {showBranchSwitcher && <BranchSwitcher />}
           <ThemeToggle />
           <NotificationCenter />
-          <Sheet>
+          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
-              <button type="button" aria-label="Toggle menu" className="p-2 hover:bg-white/5 rounded-lg transition-colors shrink-0">
-                <Menu className="size-5 sm:size-6" />
+              <button
+                type="button"
+                aria-label="Abrir menú"
+                className="size-9 flex items-center justify-center rounded-lg border border-border bg-card hover:bg-muted transition-colors shrink-0"
+              >
+                <Menu className="size-4" />
               </button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-72 bg-background/80 backdrop-blur-xl border-white/5 p-0">
-              <SheetHeader className="p-6 text-left border-b border-white/5">
-                <SheetTitle className="flex items-center gap-3">
-                  <div className="bg-primary/20 p-2 rounded-xl border border-white/10 overflow-hidden flex items-center justify-center size-10 shrink-0 relative">
+            <SheetContent side="left" className="w-72 bg-sidebar border-sidebar-border p-0">
+              <SheetHeader className="p-4 text-left border-b border-sidebar-border">
+                <SheetTitle className="flex items-center gap-2.5">
+                  <div className="bg-brand shadow-glow rounded-lg overflow-hidden flex items-center justify-center size-8 shrink-0 relative">
                     {gymLogo ? (
-                      <Image src={gymLogo} alt={gymName} fill className="object-cover" sizes="40px" />
+                      <Image src={gymLogo} alt={gymName} fill className="object-cover" sizes="32px" />
                     ) : (
-                      <Dumbbell className="size-6 text-primary" />
+                      <Dumbbell className="size-4 text-primary-foreground" />
                     )}
                   </div>
-                  <span className="font-serif text-2xl truncate">{gymName}</span>
+                  <span className="font-display text-base font-semibold truncate">{gymName}</span>
                 </SheetTitle>
               </SheetHeader>
-              <div className="p-4 overflow-y-auto max-h-[calc(100vh-5.5rem)]">
-                <Sidebar isMobile branding={branding} />
+              <div className="p-2 overflow-y-auto max-h-[calc(100vh-4.5rem)]">
+                <Sidebar
+                  isMobile
+                  branding={branding}
+                  onNavigate={() => setMobileOpen(false)}
+                />
               </div>
             </SheetContent>
           </Sheet>
@@ -76,26 +98,38 @@ export function DashboardContent({
       </header>
 
       <Sidebar branding={branding} />
-      <main 
+
+      <main
         className={cn(
-          "flex-1 min-w-0 overflow-x-hidden transition-[margin] duration-500 ease-[cubic-bezier(0.23,1,0.32,1)]",
-          isSidebarOpen ? "md:ml-72" : "md:ml-28",
-          "ml-0"
+          "relative z-10 flex-1 min-w-0 overflow-x-hidden transition-[margin] duration-300 ease-out-expo ml-0",
+          isSidebarOpen ? "md:ml-70" : "md:ml-22"
         )}
       >
-        {/* Desktop Top Bar */}
-        <header className="hidden md:flex h-20 items-center justify-between p-5 sm:p-8 gap-4 border-b border-border/60">
-          <div className="flex items-center gap-3">
-            <BranchSwitcher />
-          </div>
+        {/* Desktop Floating Navbar */}
+        <div className="hidden md:block sticky top-3 z-30 px-4 sm:px-6 lg:px-8 pt-3">
+          <header className="max-w-7xl mx-auto h-14 px-3.5 rounded-2xl surface-glass border border-border shadow-2 ring-highlight grid grid-cols-[1fr_minmax(0,26rem)_1fr] items-center gap-3">
+            <div className="flex items-center gap-2 min-w-0">
+              {showBranchSwitcher ? (
+                <BranchSwitcher />
+              ) : (
+                <div className="inline-flex items-center rounded-xl border border-border bg-surface-2/80 px-3 py-1.5 ring-highlight">
+                  <LivePulse tone="primary" label="Torre SaaS Global" />
+                </div>
+              )}
+            </div>
 
-          <div className="flex items-center gap-3">
-            <ThemeToggle />
-            <NotificationCenter />
-          </div>
-        </header>
+            <div className="flex justify-center min-w-0">
+              <CommandPalette />
+            </div>
 
-        <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 pt-20 md:pt-8 min-w-0 overflow-x-hidden min-h-[calc(100vh-5rem)]">
+            <div className="flex items-center justify-end gap-2">
+              <ThemeToggle />
+              <NotificationCenter />
+            </div>
+          </header>
+        </div>
+
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pt-20 md:pt-7 min-w-0 overflow-x-hidden">
           {children}
         </div>
       </main>

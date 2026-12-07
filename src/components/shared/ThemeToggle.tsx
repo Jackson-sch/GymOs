@@ -46,12 +46,12 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
       title={theme === "dark" ? "Modo claro" : "Modo oscuro"}
-      className="size-9 flex items-center justify-center rounded-xl bg-white/5 hover:bg-white/10 dark:bg-white/5 dark:hover:bg-white/10 border border-border text-muted-foreground hover:text-foreground transition-colors"
+      className="size-9 flex items-center justify-center rounded-xl bg-surface-2/80 hover:bg-surface-3 border border-border hover:border-border-strong ring-highlight text-muted-foreground hover:text-foreground transition-colors"
     >
-      {mounted && theme === "light" ? (
-        <Moon className="size-4" />
-      ) : (
+      {mounted && theme === "dark" ? (
         <Sun className="size-4" />
+      ) : (
+        <Moon className="size-4" />
       )}
     </button>
   );

@@ -2,7 +2,6 @@
 
 import React from "react";
 import Image from "next/image";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -13,6 +12,7 @@ import {
 import { Users, Clock, MapPin, MoreVertical, Edit2, Trash2, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDate, formatTime } from "@/lib/formats";
+import { StatusBadge } from "@/components/app";
 
 interface ClassSessionCardProps {
   session: any;
@@ -33,6 +33,13 @@ export function ClassSessionCard({
   const maxCap = session.maxCapacity || 1;
   const pct = Math.min(100, Math.round((bookingsCount / maxCap) * 100));
 
+  const statusLabel =
+    session.status === "COMPLETED"
+      ? "Dictada"
+      : session.status === "IN_PROGRESS"
+        ? "En Curso"
+        : "Programada";
+
   return (
     <div
       role="button"
@@ -44,7 +51,7 @@ export function ClassSessionCard({
         }
       }}
       onClick={() => onSelect(session.id)}
-      className="glass-card group overflow-hidden border-white/15 hover:border-primary/40 bg-zinc-950/80 backdrop-blur-md rounded-3xl flex flex-col md:flex-row relative cursor-pointer transition-colors duration-300 shadow-xl"
+      className="group overflow-hidden bg-card text-card-foreground border border-border hover:border-primary/40 rounded-xl flex flex-col md:flex-row relative cursor-pointer transition-colors shadow-xs"
     >
       {/* Actions Dropdown */}
       <div className="absolute top-3 right-3 z-10">
@@ -53,87 +60,72 @@ export function ClassSessionCard({
             <Button
               variant="ghost"
               size="icon"
-              className="size-8 rounded-xl hover:bg-white/10 text-muted-foreground"
+              className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
               onClick={(e) => e.stopPropagation()}
+              aria-label="Acciones de sesión"
             >
               <MoreVertical className="size-4" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="end"
-            className="glass-card border-white/10 bg-zinc-950/95 backdrop-blur-2xl rounded-2xl"
-          >
+          <DropdownMenuContent align="end" className="bg-popover border-border rounded-xl">
             <DropdownMenuItem
-              className="gap-2 text-[10px] uppercase tracking-widest font-bold focus:bg-white/10 cursor-pointer"
+              className="gap-2 text-xs font-medium cursor-pointer"
               onClick={(e) => {
                 e.stopPropagation();
                 onEdit(session);
               }}
             >
-              <Edit2 className="size-3 text-primary" /> Editar Sesión
+              <Edit2 className="size-3.5 text-primary" /> Editar Sesión
             </DropdownMenuItem>
             <DropdownMenuItem
-              className="gap-2 text-[10px] uppercase tracking-widest font-bold focus:bg-rose-500/20 text-rose-400 cursor-pointer"
+              className="gap-2 text-xs font-medium text-danger focus:text-danger cursor-pointer"
               onClick={(e) => {
                 e.stopPropagation();
                 onDelete(session.id);
               }}
             >
-              <Trash2 className="size-3" /> Cancelar Clase
+              <Trash2 className="size-3.5" /> Cancelar Clase
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
 
       {/* Time Column */}
-      <div className="bg-white/5 p-6 md:w-36 flex flex-col items-center justify-center border-b md:border-b-0 md:border-r border-white/10 shrink-0">
-        <p className="text-3xl font-serif font-bold text-foreground leading-none mb-1.5">
+      <div className="bg-surface p-5 md:w-32 flex flex-col items-center justify-center border-b md:border-b-0 md:border-r border-border shrink-0">
+        <p className="text-2xl font-semibold font-mono tabular-nums text-foreground leading-none mb-1">
           {mounted ? formatTime(new Date(session.startTime), "HH:mm") : "--:--"}
         </p>
-        <p className="text-[9px] uppercase tracking-widest text-primary font-mono font-bold">
+        <p className="text-xs uppercase tracking-wider text-primary font-mono font-medium">
           {mounted ? formatDate(new Date(session.startTime), "aaaa") : "..."}
         </p>
       </div>
 
       {/* Session Details Column */}
-      <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
+      <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
         <div className="space-y-2">
-          <div className="flex items-center gap-3 pr-8">
-            <h3 className="text-xl font-serif font-bold text-foreground group-hover:text-primary transition-colors">
+          <div className="flex items-center gap-2.5 pr-8 flex-wrap">
+            <h3 className="text-base font-semibold text-foreground group-hover:text-primary transition-colors">
               {session.name}
             </h3>
-            <Badge
-              variant="outline"
-              className={cn(
-                "text-[9px] font-bold uppercase tracking-wider px-2.5 py-0.5",
-                session.status === "COMPLETED"
-                  ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-                  : session.status === "IN_PROGRESS"
-                  ? "bg-sky-500/10 text-sky-400 border-sky-500/30"
-                  : "bg-primary/10 text-primary border-primary/30",
-              )}
-            >
-              {session.status === "COMPLETED"
-                ? "Dictada"
-                : session.status === "IN_PROGRESS"
-                ? "En Curso"
-                : "Programada"}
-            </Badge>
+            <StatusBadge
+              status={session.status || "SCHEDULED"}
+              label={statusLabel}
+            />
           </div>
 
           {/* Technical Indicators */}
-          <div className="flex flex-wrap gap-4 text-xs font-semibold text-muted-foreground">
-            <div className="flex items-center gap-1.5 text-foreground/90">
+          <div className="flex flex-wrap gap-4 text-xs font-medium text-muted-foreground">
+            <div className="flex items-center gap-1.5 text-foreground tabular-nums">
               <Users className="size-3.5 text-primary shrink-0" />
               <span>
                 {bookingsCount} / {maxCap} Cupos
               </span>
             </div>
-            <div className="flex items-center gap-1.5 text-foreground/90">
+            <div className="flex items-center gap-1.5 text-foreground tabular-nums">
               <Clock className="size-3.5 text-primary shrink-0" />
               <span>{session.durationMins} Minutos</span>
             </div>
-            <div className="flex items-center gap-1.5 text-foreground/90">
+            <div className="flex items-center gap-1.5 text-foreground">
               <MapPin className="size-3.5 text-primary shrink-0" />
               <span>{session.location || "Sala Principal"}</span>
             </div>
@@ -142,21 +134,26 @@ export function ClassSessionCard({
 
         {/* Capacity Meter Bar */}
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>Aforo Reservado</span>
-            <span className={cn(pct >= 90 ? "text-rose-400 font-bold" : "text-emerald-400")}>
+            <span
+              className={cn(
+                "font-mono tabular-nums font-semibold",
+                pct >= 90 ? "text-danger" : pct >= 70 ? "text-warning" : "text-success",
+              )}
+            >
               {pct}% ({bookingsCount}/{maxCap})
             </span>
           </div>
-          <div className="h-2 w-full bg-black/40 rounded-full overflow-hidden border border-white/5">
+          <div className="h-2 w-full bg-surface-2 rounded-full overflow-hidden border border-border">
             <div
               className={cn(
-                "h-full rounded-full transition-colors duration-500",
+                "h-full rounded-full transition-all duration-300",
                 pct >= 90
-                  ? "bg-rose-500"
+                  ? "bg-danger"
                   : pct >= 70
-                  ? "bg-amber-500"
-                  : "bg-primary",
+                    ? "bg-warning"
+                    : "bg-primary",
               )}
               style={{ width: `${pct}%` }}
             />
@@ -164,9 +161,9 @@ export function ClassSessionCard({
         </div>
 
         {/* Trainer Footer */}
-        <div className="flex items-center justify-between pt-2 border-t border-white/5">
-          <div className="flex items-center gap-3">
-            <div className="size-8 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center font-bold text-primary text-xs overflow-hidden relative shrink-0">
+        <div className="flex items-center justify-between pt-3 border-t border-border">
+          <div className="flex items-center gap-2.5">
+            <div className="size-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center font-semibold text-primary text-xs overflow-hidden relative shrink-0">
               {session.trainer?.photo ? (
                 <Image
                   src={session.trainer.photo}
@@ -176,18 +173,18 @@ export function ClassSessionCard({
                   className="object-cover"
                 />
               ) : (
-                (session.trainer?.fullName?.[0] || "T")
+                session.trainer?.fullName?.[0] || "T"
               )}
             </div>
             <div>
-              <p className="text-xs font-bold text-foreground leading-tight">
+              <p className="text-xs font-semibold text-foreground leading-tight">
                 {session.trainer?.fullName || "Instructor Sin Asignar"}
               </p>
-              <p className="text-[10px] text-muted-foreground">Entrenador Sede</p>
+              <p className="text-xs text-muted-foreground">Entrenador Sede</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1 text-primary text-xs font-bold group-hover:translate-x-1 transition-transform">
+          <div className="flex items-center gap-1 text-primary text-xs font-medium">
             <span>Ver Asistentes</span>
             <ChevronRight className="size-4" />
           </div>

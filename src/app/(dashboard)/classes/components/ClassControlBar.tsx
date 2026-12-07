@@ -1,9 +1,8 @@
 "use client";
 
 import React, { type Dispatch } from "react";
-import { Search, Plus, MoreVertical } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -14,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { ClassForm } from "@/components/shared/forms/ClassForm";
 import { TrainerForm } from "@/components/shared/forms/TrainerForm";
+import { FilterBar } from "@/components/app";
 import { cn } from "@/lib/utils";
 
 interface ClassesState {
@@ -62,90 +62,87 @@ export function ClassControlBar({
   const { isCreateClassOpen, isCreateTrainerOpen } = state;
 
   return (
-    <div className="flex flex-col xl:flex-row justify-between items-stretch xl:items-center gap-4 glass-card p-4 rounded-3xl border-white/10">
-      <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center flex-1 min-w-0">
-        {/* Search Input */}
-        <div className="relative flex-1 min-w-0 w-full group">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-          <Input
-            placeholder="Buscar clase por nombre, instructor o sala..."
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className="pl-11 h-11 bg-white/5 border-white/10 rounded-2xl text-xs focus-visible:ring-primary/30 transition-colors"
-          />
-        </div>
-
-        {/* Status Filter Pills */}
-        <div className="flex items-center gap-1.5 bg-black/40 p-1 rounded-2xl border border-white/10 overflow-x-auto custom-scrollbar w-full md:w-auto">
+    <FilterBar
+      searchValue={search}
+      onSearchChange={onSearchChange}
+      searchPlaceholder="Buscar clase por nombre, instructor o sala..."
+      filters={
+        <div className="flex items-center gap-1 bg-surface-2 p-1 rounded-lg border border-border overflow-x-auto custom-scrollbar">
           {STATUS_FILTERS.map((s) => (
-            <button type="button"
+            <button
+              type="button"
               key={s.id}
               onClick={() => onStatusFilterChange(s.id)}
               className={cn(
-                "px-3.5 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-colors whitespace-nowrap",
+                "px-2.5 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap",
                 statusFilter === s.id
-                  ? "bg-primary text-primary-foreground shadow-md"
-                  : "text-muted-foreground hover:text-foreground hover:bg-white/5",
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground hover:bg-card",
               )}
             >
               {s.label}
             </button>
           ))}
         </div>
-      </div>
+      }
+      actions={
+        <>
+          <Dialog
+            open={isCreateTrainerOpen}
+            onOpenChange={(val) => dispatch({ type: "SET_CREATE_TRAINER_OPEN", payload: val })}
+          >
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-1.5">
+                <Plus className="size-3.5 text-primary" />
+                <span>Nuevo Entrenador</span>
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="bg-popover border-border w-[95vw] max-w-lg max-h-[90vh] overflow-y-auto custom-scrollbar rounded-xl">
+              <DialogHeader>
+                <DialogTitle className="text-lg font-semibold text-foreground">
+                  Registrar Entrenador
+                </DialogTitle>
+                <DialogDescription className="text-xs text-muted-foreground">
+                  Añade un nuevo instructor al staff técnico.
+                </DialogDescription>
+              </DialogHeader>
+              {isCreateTrainerOpen && (
+                <TrainerForm
+                  onSuccess={() => dispatch({ type: "SET_CREATE_TRAINER_OPEN", payload: false })}
+                />
+              )}
+            </DialogContent>
+          </Dialog>
 
-      {/* Dialog Actions */}
-      <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 justify-stretch sm:justify-end w-full xl:w-auto">
-        <Dialog
-          open={isCreateTrainerOpen}
-          onOpenChange={(val) => dispatch({ type: "SET_CREATE_TRAINER_OPEN", payload: val })}
-        >
-          <DialogTrigger asChild>
-            <Button
-              variant="outline"
-              className="flex-1 sm:flex-none h-11 rounded-2xl border-white/10 bg-white/5 hover:bg-white/10 font-bold text-xs uppercase tracking-wider transition-colors"
-            >
-              <Plus className="size-3.5 mr-2 text-primary shrink-0" /> Nuevo Entrenador
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="glass-card border-white/10 bg-zinc-950/95 backdrop-blur-2xl w-[95vw] max-w-lg max-h-[90vh] overflow-y-auto custom-scrollbar rounded-3xl">
-            <DialogHeader>
-              <DialogTitle className="text-3xl font-serif text-foreground">Staff Técnico</DialogTitle>
-              <DialogDescription className="text-xs uppercase tracking-widest text-muted-foreground">
-                Añade un nuevo instructor al equipo.
-              </DialogDescription>
-            </DialogHeader>
-            {isCreateTrainerOpen && (
-              <TrainerForm onSuccess={() => dispatch({ type: "SET_CREATE_TRAINER_OPEN", payload: false })} />
-            )}
-          </DialogContent>
-        </Dialog>
-
-        <Dialog
-          open={isCreateClassOpen}
-          onOpenChange={(val) => dispatch({ type: "SET_CREATE_CLASS_OPEN", payload: val })}
-        >
-          <DialogTrigger asChild>
-            <Button className="flex-1 sm:flex-none h-11 rounded-2xl bg-primary text-primary-foreground font-bold text-xs uppercase tracking-wider shadow-lg shadow-primary/20 hover:scale-105 active:scale-95 transition-transform">
-              <Plus className="size-4 mr-2 shrink-0" /> Programar Clase
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="glass-card border-white/10 bg-zinc-950/95 backdrop-blur-2xl w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto custom-scrollbar rounded-3xl">
-            <DialogHeader>
-              <DialogTitle className="text-3xl font-serif text-foreground">Nueva Sesión Grupal</DialogTitle>
-              <DialogDescription className="text-xs uppercase tracking-widest text-muted-foreground">
-                Define el horario, aforo y entrenador para la clase dirigidos.
-              </DialogDescription>
-            </DialogHeader>
-            {isCreateClassOpen && (
-              <ClassForm
-                trainers={trainers}
-                onSuccess={() => dispatch({ type: "SET_CREATE_CLASS_OPEN", payload: false })}
-              />
-            )}
-          </DialogContent>
-        </Dialog>
-      </div>
-    </div>
+          <Dialog
+            open={isCreateClassOpen}
+            onOpenChange={(val) => dispatch({ type: "SET_CREATE_CLASS_OPEN", payload: val })}
+          >
+            <DialogTrigger asChild>
+              <Button size="sm" className="gap-1.5">
+                <Plus className="size-4" />
+                <span>Programar Clase</span>
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="bg-popover border-border w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto custom-scrollbar rounded-xl">
+              <DialogHeader>
+                <DialogTitle className="text-lg font-semibold text-foreground">
+                  Nueva Sesión Grupal
+                </DialogTitle>
+                <DialogDescription className="text-xs text-muted-foreground">
+                  Define el horario, aforo y entrenador para la clase dirigida.
+                </DialogDescription>
+              </DialogHeader>
+              {isCreateClassOpen && (
+                <ClassForm
+                  trainers={trainers}
+                  onSuccess={() => dispatch({ type: "SET_CREATE_CLASS_OPEN", payload: false })}
+                />
+              )}
+            </DialogContent>
+          </Dialog>
+        </>
+      }
+    />
   );
 }

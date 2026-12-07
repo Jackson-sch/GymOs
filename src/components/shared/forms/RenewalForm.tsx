@@ -100,21 +100,21 @@ export function RenewalForm({ member, plans, onSuccess }: RenewalFormProps) {
   const paymentMethods = PAYMENT_METHODS;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-5">
       {/* Current Status */}
-      <div className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-3">
-        <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground font-bold">
+      <div className="bg-surface border border-border rounded-xl p-4 space-y-2.5">
+        <p className="text-xs font-semibold text-muted-foreground">
           Estado Actual
         </p>
         <div className="flex items-center justify-between">
-          <span className="text-sm font-medium">{member.fullName}</span>
+          <span className="text-sm font-semibold">{member.fullName}</span>
           {currentMembership ? (
             <Badge
               variant="outline"
-              className={`rounded-full text-[9px] uppercase tracking-widest px-2.5 ${
+              className={`rounded-full text-xs px-2.5 ${
                 currentMembership.status === "ACTIVE"
-                  ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
-                  : "bg-amber-500/10 text-amber-500 border-amber-500/20"
+                  ? "bg-success-subtle text-success border-success/30"
+                  : "bg-warning-subtle text-warning border-warning/30"
               }`}
             >
               {currentMembership.status === "ACTIVE" ? "Activo" : "Vencido"}
@@ -122,7 +122,7 @@ export function RenewalForm({ member, plans, onSuccess }: RenewalFormProps) {
           ) : (
             <Badge
               variant="outline"
-              className="rounded-full text-[9px] uppercase tracking-widest px-2.5 bg-rose-500/10 text-rose-500 border-rose-500/20"
+              className="rounded-full text-xs px-2.5 bg-danger-subtle text-danger border-danger/30"
             >
               Sin Plan
             </Badge>
@@ -130,7 +130,7 @@ export function RenewalForm({ member, plans, onSuccess }: RenewalFormProps) {
         </div>
         {currentMembership && (
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Clock className="w-3 h-3" />
+            <Clock className="w-3.5 h-3.5" />
             <span>
               Plan: {currentMembership.plan?.name || "—"} · Vence:{" "}
               {formatDate(currentMembership.endDate)}
@@ -140,15 +140,15 @@ export function RenewalForm({ member, plans, onSuccess }: RenewalFormProps) {
       </div>
 
       {/* Plan Selection */}
-      <div className="space-y-2">
-        <Label className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground font-bold">
+      <div className="space-y-1.5">
+        <Label className="text-xs font-medium text-muted-foreground">
           Nuevo Plan
         </Label>
         <Select value={selectedPlanId} onValueChange={setSelectedPlanId}>
-          <SelectTrigger className="bg-muted/40 border-border text-foreground rounded-xl h-12 w-full">
+          <SelectTrigger className="bg-background border-border text-foreground rounded-lg h-10 w-full">
             <SelectValue placeholder="Seleccionar plan..." />
           </SelectTrigger>
-          <SelectContent className="bg-popover border-border text-popover-foreground backdrop-blur-xl">
+          <SelectContent className="bg-popover border-border text-popover-foreground">
             {plans.flatMap((plan) => {
               if (!plan.isActive) return [];
               const days = plan.durationDays;
@@ -166,9 +166,9 @@ export function RenewalForm({ member, plans, onSuccess }: RenewalFormProps) {
               return [
                 <SelectItem key={plan.id} value={plan.id}>
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                    <ShieldCheck className="w-4 h-4 text-success" />
                     <span className="font-semibold">{plan.name}</span>
-                    <span className="text-[11px] font-bold text-primary px-2 py-0.5 rounded-md bg-primary/10">
+                    <span className="text-xs font-medium text-primary px-2 py-0.5 rounded-md bg-primary/10">
                       {periodLabel}
                     </span>
                     <span className="text-muted-foreground">
@@ -184,16 +184,16 @@ export function RenewalForm({ member, plans, onSuccess }: RenewalFormProps) {
 
       {/* Plan Preview */}
       {selectedPlan && (
-        <div className="bg-emerald-500/5 border border-emerald-500/10 rounded-xl p-4 space-y-3 animate-in slide-in-from-top-2">
+        <div className="bg-success-subtle border border-success/30 rounded-xl p-4 space-y-3">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-emerald-500" />
-            <p className="text-[10px] uppercase tracking-[0.2em] font-bold text-emerald-500">
+            <Sparkles className="w-4 h-4 text-success" />
+            <p className="text-xs font-semibold text-success">
               Resumen de Renovación
             </p>
           </div>
           <div className="grid grid-cols-2 gap-4 text-sm">
             <div>
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">
+              <p className="text-xs text-muted-foreground mb-0.5">
                 Inicio
               </p>
               <p className="font-medium">
@@ -201,7 +201,7 @@ export function RenewalForm({ member, plans, onSuccess }: RenewalFormProps) {
               </p>
             </div>
             <div>
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">
+              <p className="text-xs text-muted-foreground mb-0.5">
                 Vencimiento
               </p>
               <p className="font-medium">
@@ -209,7 +209,7 @@ export function RenewalForm({ member, plans, onSuccess }: RenewalFormProps) {
               </p>
             </div>
             <div>
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">
+              <p className="text-xs text-muted-foreground mb-0.5">
                 Duración
               </p>
               <p className="font-medium text-foreground">
@@ -225,10 +225,10 @@ export function RenewalForm({ member, plans, onSuccess }: RenewalFormProps) {
               </p>
             </div>
             <div>
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">
+              <p className="text-xs text-muted-foreground mb-0.5">
                 Monto
               </p>
-              <p className="font-medium text-emerald-500">
+              <p className="font-semibold font-mono text-success">
                 {formatCurrency(selectedPlan.price)}
               </p>
             </div>
@@ -237,15 +237,15 @@ export function RenewalForm({ member, plans, onSuccess }: RenewalFormProps) {
       )}
 
       {/* Payment Method */}
-      <div className="space-y-2">
-        <Label className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground font-bold">
+      <div className="space-y-1.5">
+        <Label className="text-xs font-medium text-muted-foreground">
           Método de Pago
         </Label>
         <Select value={paymentMethod} onValueChange={setPaymentMethod}>
-          <SelectTrigger className="bg-muted/40 border-border text-foreground rounded-xl h-12 w-full">
+          <SelectTrigger className="bg-background border-border text-foreground rounded-lg h-10 w-full">
             <SelectValue placeholder="Registrar pago (opcional)..." />
           </SelectTrigger>
-          <SelectContent className="bg-popover border-border text-popover-foreground backdrop-blur-xl">
+          <SelectContent className="bg-popover border-border text-popover-foreground">
             {paymentMethods.map((pm) => (
               <SelectItem key={pm.value} value={pm.value}>
                 <div className="flex items-center gap-2">
@@ -259,15 +259,15 @@ export function RenewalForm({ member, plans, onSuccess }: RenewalFormProps) {
       </div>
 
       {/* Notes */}
-      <div className="space-y-2">
-        <Label className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground font-bold">
+      <div className="space-y-1.5">
+        <Label className="text-xs font-medium text-muted-foreground">
           Notas (opcional)
         </Label>
         <Textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Ej: Renovación con descuento del 10%..."
-          className="bg-white/5 border-white/10 rounded-xl min-h-20 resize-none placeholder:text-muted-foreground/40"
+          className="bg-background border-border rounded-lg min-h-20 resize-none"
         />
       </div>
 
@@ -275,7 +275,7 @@ export function RenewalForm({ member, plans, onSuccess }: RenewalFormProps) {
       <Button
         type="submit"
         disabled={loading || !selectedPlanId}
-        className="w-full bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl h-12 text-[10px] uppercase tracking-widest font-bold shadow-lg shadow-emerald-500/20 gap-2"
+        className="w-full bg-success hover:bg-success/90 text-success-foreground rounded-lg h-11 text-xs font-semibold gap-2"
       >
         {loading ? (
           <>

@@ -2,7 +2,8 @@
 
 import { prisma } from "@/lib/prisma";
 import { serialize } from "@/lib/utils";
-import { auth } from "@/lib/auth";
+import { capitalizeProperName } from "@/lib/formats";
+import { provisionAuthUserWithPassword } from "@/lib/supabase/auth-provisioning";
 import crypto from "crypto";
 
 /**
@@ -70,6 +71,7 @@ export async function processPublicSelfRegistrationAction(data: {
 
     const cleanSlug = data.slug.toLowerCase().trim();
     const cleanEmail = data.email.toLowerCase().trim();
+    const normalizedFullName = capitalizeProperName(data.fullName);
 
     // 1. Validar que la organización exista y esté activa
     const organization = await prisma.organization.findUnique({
@@ -109,35 +111,16 @@ export async function processPublicSelfRegistrationAction(data: {
 
     // 4. Crear el Usuario para el Portal PWA de Alumnos (si se especificó contraseña o autogenerar)
     const userPassword = data.password || (crypto.randomBytes(8).toString("hex") + "A1#");
-    let userId: string | null = null;
-
-    let user = await prisma.user.findUnique({
-      where: { email: cleanEmail }
+    const { user } = await provisionAuthUserWithPassword({
+      email: cleanEmail,
+      password: userPassword,
+      name: normalizedFullName,
+      role: "MEMBER",
+      organizationId: organization.id,
+      branchId: data.branchId || null,
+      mustChangePassword: !data.password,
     });
-
-    if (!user) {
-      const res = await auth.api.signUpEmail({
-        body: {
-          email: cleanEmail,
-          password: userPassword,
-          name: data.fullName,
-        }
-      });
-      user = res.user as any;
-    }
-
-    if (user) {
-      userId = user.id;
-      await prisma.user.update({
-        where: { id: user.id },
-        data: {
-          role: "MEMBER",
-          organizationId: organization.id,
-          branchId: data.branchId || null,
-          emailVerified: true,
-        }
-      });
-    }
+    const userId = user.id;
 
     // 5. Transacción de creación de Miembro, Membresía y Pago
     const startDate = new Date();
@@ -150,7 +133,7 @@ export async function processPublicSelfRegistrationAction(data: {
           organizationId: organization.id,
           branchId: data.branchId || null,
           userId: userId,
-          fullName: data.fullName,
+          fullName: normalizedFullName,
           email: cleanEmail,
           phone: data.phone,
           dni: data.dni || null,

@@ -37,16 +37,14 @@ export function DataTable<TData, TValue>({
   showSearchInput = true,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
-  
-  // URL-driven search state with nuqs
+
   const [search, setSearch] = useQueryState(
-    "q", 
+    "q",
     parseAsString.withDefault("").withOptions({ shallow: true })
   );
 
-  // Sync TanStack filter with nuqs state - Memoized to prevent loops
-  const columnFilters = React.useMemo<ColumnFiltersState>(() => 
-    filterColumn && search ? [{ id: filterColumn, value: search }] : [],
+  const columnFilters = React.useMemo<ColumnFiltersState>(
+    () => (filterColumn && search ? [{ id: filterColumn, value: search }] : []),
     [filterColumn, search]
   );
 
@@ -67,41 +65,48 @@ export function DataTable<TData, TValue>({
   });
 
   return (
-    <div className="space-y-6">
-      {/* Search Bar - Premium Style with nuqs sync */}
+    <div className="space-y-4">
       {filterColumn && showSearchInput && (
-        <div className="flex items-center relative max-w-sm group">
-          <Search className="absolute left-4 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+        <div className="relative max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <Input
             placeholder={placeholder}
             value={search}
             onChange={(event) => setSearch(event.target.value || null)}
-            className="pl-11 h-12 bg-white/5 border-white/10 rounded-xl focus:ring-primary/30 transition-colors placeholder:text-muted-foreground/30 font-sans"
+            className="pl-9 h-10 rounded-xl bg-background border-border"
           />
         </div>
       )}
 
-      {/* Table Container - Liquid Glass */}
-      <div className="glass-card border-white/5 overflow-hidden">
+      <div className="surface-elevated rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-white/5 bg-white/2">
+              <tr className="border-b border-border bg-surface-2/80">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <React.Fragment key={headerGroup.id}>
                     {headerGroup.headers.map((header) => (
                       <th
                         key={header.id}
-                        className="px-6 py-4 text-[10px] uppercase tracking-[0.2em] font-bold text-muted-foreground font-sans"
+                        className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap"
                       >
                         {header.isPlaceholder ? null : (
                           <div
-                            role="button"
-                            tabIndex={0}
-                            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
+                            role={header.column.getCanSort() ? "button" : undefined}
+                            tabIndex={header.column.getCanSort() ? 0 : undefined}
+                            onKeyDown={(e) => {
+                              if (
+                                header.column.getCanSort() &&
+                                (e.key === "Enter" || e.key === " ")
+                              ) {
+                                e.preventDefault();
+                                e.currentTarget.click();
+                              }
+                            }}
                             className={cn(
-                              "flex items-center gap-2",
-                              header.column.getCanSort() && "cursor-pointer select-none hover:text-foreground transition-colors"
+                              "flex items-center gap-1.5",
+                              header.column.getCanSort() &&
+                                "cursor-pointer select-none hover:text-foreground transition-colors"
                             )}
                             onClick={header.column.getToggleSortingHandler()}
                           >
@@ -110,7 +115,7 @@ export function DataTable<TData, TValue>({
                               header.getContext()
                             )}
                             {header.column.getCanSort() && (
-                              <ArrowUpDown className="w-3 h-3 opacity-50" />
+                              <ArrowUpDown className="size-3.5 text-muted-foreground/70" />
                             )}
                           </div>
                         )}
@@ -120,22 +125,30 @@ export function DataTable<TData, TValue>({
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-border">
               {table.getRowModel().rows?.length ? (
                 table.getRowModel().rows.map((row) => (
                   <tr
                     key={row.id}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
+                    role={onRowClick ? "button" : undefined}
+                    tabIndex={onRowClick ? 0 : undefined}
+                    onKeyDown={(e) => {
+                      if (onRowClick && (e.key === "Enter" || e.key === " ")) {
+                        e.preventDefault();
+                        e.currentTarget.click();
+                      }
+                    }}
                     onClick={() => onRowClick?.(row.original)}
                     className={cn(
-                      "group transition-colors duration-200",
-                      onRowClick ? "cursor-pointer hover:bg-white/5" : "hover:bg-white/3"
+                      "border-b border-border/60 last:border-0 transition-colors duration-150 hover:bg-surface-2/70",
+                      onRowClick && "cursor-pointer"
                     )}
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <td key={`${row.id}-${cell.column.id}`} className="px-6 py-4 text-sm font-sans">
+                      <td
+                        key={`${row.id}-${cell.column.id}`}
+                        className="px-4 py-3.5 text-sm text-foreground"
+                      >
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </td>
                     ))}
@@ -143,7 +156,10 @@ export function DataTable<TData, TValue>({
                 ))
               ) : (
                 <tr>
-                  <td colSpan={columns.length} className="h-32 text-center text-muted-foreground italic font-serif">
+                  <td
+                    colSpan={columns.length}
+                    className="h-28 text-center text-sm text-muted-foreground"
+                  >
                     No se encontraron resultados.
                   </td>
                 </tr>
@@ -152,27 +168,29 @@ export function DataTable<TData, TValue>({
           </table>
         </div>
 
-        {/* Pagination - Minimalist */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-white/5 bg-white/2">
-          <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
-            Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}
+        <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-surface-2/50">
+          <div className="text-xs text-muted-foreground font-medium tabular-nums">
+            Página {table.getState().pagination.pageIndex + 1} de{" "}
+            {Math.max(1, table.getPageCount())}
           </div>
-          <div className="flex items-center gap-2">
-            <button type="button"
-              aria-label="Previous page"
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label="Página anterior"
               onClick={() => table.previousPage()}
               disabled={!table.getCanPreviousPage()}
-              className="p-2 rounded-lg hover:bg-white/5 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className="size-8 flex items-center justify-center rounded-lg border border-border bg-card hover:bg-muted text-foreground disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
-              <ChevronLeft className="w-5 h-5" />
+              <ChevronLeft className="size-4" />
             </button>
-            <button type="button"
-              aria-label="Next page"
+            <button
+              type="button"
+              aria-label="Siguiente página"
               onClick={() => table.nextPage()}
               disabled={!table.getCanNextPage()}
-              className="p-2 rounded-lg hover:bg-white/5 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className="size-8 flex items-center justify-center rounded-lg border border-border bg-card hover:bg-muted text-foreground disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
-              <ChevronRight className="w-5 h-5" />
+              <ChevronRight className="size-4" />
             </button>
           </div>
         </div>

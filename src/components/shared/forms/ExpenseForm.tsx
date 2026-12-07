@@ -41,11 +41,11 @@ export default function ExpenseForm({
   setIsOpen,
 }: ExpenseFormProps) {
   return (
-    <form onSubmit={handleCreateExpense} className="space-y-6 pt-4">
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
+    <form onSubmit={handleCreateExpense} className="space-y-5 pt-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="space-y-1.5">
           <Label>Monto</Label>
-          <InputGroup className="bg-background/50 border-white/10 h-11">
+          <InputGroup className="bg-background border-border h-10">
             <InputGroupAddon>S/.</InputGroupAddon>
             <InputGroupInput
               type="number"
@@ -55,12 +55,12 @@ export default function ExpenseForm({
               onChange={(e) =>
                 setFormData((prev) => ({ ...prev, amount: e.target.value }))
               }
-              className="text-lg font-mono"
+              className="text-base font-mono"
               placeholder="0.00"
             />
           </InputGroup>
         </div>
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <Label>Categoría</Label>
           <Select
             value={formData.categoryId}
@@ -68,10 +68,10 @@ export default function ExpenseForm({
               setFormData((prev) => ({ ...prev, categoryId: v }))
             }
           >
-            <SelectTrigger className="bg-background/50 border-white/10 h-11 w-full">
+            <SelectTrigger className="bg-background border-border h-10 w-full">
               <SelectValue placeholder="Seleccionar..." />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="bg-popover border-border">
               {catData.map((cat) => (
                 <SelectItem key={cat.id} value={cat.id}>
                   {cat.name}
@@ -82,7 +82,7 @@ export default function ExpenseForm({
         </div>
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <Label>Descripción del Gasto</Label>
         <Input
           required
@@ -90,35 +90,35 @@ export default function ExpenseForm({
           onChange={(e) =>
             setFormData((prev) => ({ ...prev, description: e.target.value }))
           }
-          className="bg-background/50 border-white/10 h-11"
+          className="bg-background border-border h-10"
           placeholder="Ej. Pago recibo de luz"
         />
       </div>
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <Label>N° Comprobante / Referencia (Opcional)</Label>
         <Input
           value={formData.reference}
           onChange={(e) =>
             setFormData((prev) => ({ ...prev, reference: e.target.value }))
           }
-          className="bg-background/50 border-white/10 h-11"
+          className="bg-background border-border h-10"
           placeholder="Ej. OPE-12345"
         />
       </div>
 
-      <div className="flex justify-end gap-3 pt-4 border-t border-white/5">
-        <Button type="button" variant="ghost" onClick={() => setIsOpen(false)}>
+      <div className="flex justify-end gap-2.5 pt-4 border-t border-border">
+        <Button type="button" variant="ghost" size="sm" onClick={() => setIsOpen(false)}>
           Cancelar
         </Button>
         <Button
           type="submit"
+          size="sm"
           disabled={isSaving}
-          className="bg-primary text-primary-foreground"
         >
           {isSaving ? (
-            <Activity className="w-4 h-4 mr-2 animate-spin" />
+            <Activity className="w-4 h-4 mr-1.5 animate-spin" />
           ) : (
-            <Save className="w-4 h-4 mr-2" />
+            <Save className="w-4 h-4 mr-1.5" />
           )}
           Registrar Gasto
         </Button>

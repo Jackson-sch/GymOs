@@ -57,7 +57,7 @@ export function Combobox({
             role="combobox"
             aria-expanded={open}
             className={cn(
-              "w-full justify-between bg-white/5 border-white/10 h-10 rounded-xl hover:bg-white/8 text-left font-normal px-3 transition-colors",
+              "w-full justify-between bg-background border-border h-10 rounded-lg hover:bg-surface-2 text-left font-normal px-3 transition-colors",
               triggerClassName
             )}
           >
@@ -66,22 +66,22 @@ export function Combobox({
               {selectedItem ? (
                 <span className="truncate">{selectedItem.label}</span>
               ) : (
-                <span className="text-muted-foreground/50 truncate">{placeholder}</span>
+                <span className="text-muted-foreground/70 truncate">{placeholder}</span>
               )}
             </div>
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent 
-          className="w-[var(--radix-popover-trigger-width)] p-0 bg-popover/95 dark:bg-black/95 backdrop-blur-2xl border-border dark:border-white/10 rounded-2xl overflow-hidden shadow-2xl z-[100]"
+        <PopoverContent
+          className="w-[var(--radix-popover-trigger-width)] p-0 bg-popover border-border rounded-xl overflow-hidden shadow-md z-[100]"
           align="start"
         >
           <Command className="bg-transparent">
-            <CommandInput 
-              placeholder={searchPlaceholder} 
-              className="h-11 border-none focus:ring-0 text-sm"
+            <CommandInput
+              placeholder={searchPlaceholder}
+              className="h-10 border-none focus:ring-0 text-sm"
             />
-            <CommandList className="max-h-[300px] custom-scrollbar">
+            <CommandList className="max-h-[300px]">
               <CommandEmpty className="py-6 text-center text-sm text-muted-foreground">
                 {emptyMessage}
               </CommandEmpty>
@@ -94,14 +94,14 @@ export function Combobox({
                       onSelect(item.value);
                       setOpen(false);
                     }}
-                    className="flex items-center gap-3 px-3 py-2.5 cursor-pointer aria-selected:bg-primary/10 aria-selected:text-primary transition-colors"
+                    className="flex items-center gap-3 px-3 py-2 cursor-pointer aria-selected:bg-primary/10 aria-selected:text-primary transition-colors"
                   >
                     <div className="flex flex-col min-w-0 flex-1">
                       <span className="font-medium text-sm truncate">
                         {item.label}
                       </span>
                       {item.description && (
-                        <span className="text-[10px] text-muted-foreground truncate">
+                        <span className="text-xs text-muted-foreground truncate">
                           {item.description}
                         </span>
                       )}

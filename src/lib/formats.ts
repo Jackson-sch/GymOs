@@ -63,3 +63,51 @@ export function formatPaymentMethod(method: string): string {
   };
   return map[method?.toUpperCase()] || method;
 }
+
+const SPANISH_NAME_PARTICLES = new Set([
+  "de",
+  "del",
+  "la",
+  "las",
+  "los",
+  "y",
+  "e",
+  "da",
+  "do",
+  "dos",
+  "das",
+]);
+
+function capitalizeSegment(segment: string): string {
+  if (!segment) return "";
+  return segment.charAt(0).toLocaleUpperCase("es-PE") + segment.slice(1);
+}
+
+/**
+ * Normaliza un nombre propio en formato Title Case respetando partículas conectoras
+ * en español (de, del, la, las, los, y, e, da, do, dos, das) salvo en la primera palabra,
+ * y capitalizando sub-segmentos separados por guion o apóstrofo.
+ */
+export function capitalizeProperName(input: string): string {
+  const collapsed = input.trim().replace(/\s+/g, " ");
+  if (!collapsed) return "";
+
+  return collapsed
+    .toLocaleLowerCase("es-PE")
+    .split(" ")
+    .map((word, index) => {
+      if (index > 0 && SPANISH_NAME_PARTICLES.has(word)) {
+        return word;
+      }
+      return word
+        .split("-")
+        .map((dashPart) =>
+          dashPart
+            .split("'")
+            .map((aposPart) => capitalizeSegment(aposPart))
+            .join("'")
+        )
+        .join("-");
+    })
+    .join(" ");
+}

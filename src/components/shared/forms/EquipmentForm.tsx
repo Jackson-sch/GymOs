@@ -90,12 +90,12 @@ export function EquipmentForm({ initialData, onSuccess }: EquipmentFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
         {/* Left Column: Photo + Notes */}
-        <div className="md:col-span-4 space-y-5">
-          <div className="flex flex-col items-center justify-center space-y-2 p-4 rounded-2xl bg-muted/40 border border-border">
-            <Label className="text-[10px] uppercase tracking-widest text-muted-foreground">
+        <div className="md:col-span-4 space-y-4">
+          <div className="flex flex-col items-center justify-center space-y-2 p-4 rounded-xl bg-surface border border-border">
+            <Label className="text-xs font-medium text-muted-foreground">
               Foto del Equipo
             </Label>
             <ImageUpload
@@ -105,14 +105,14 @@ export function EquipmentForm({ initialData, onSuccess }: EquipmentFormProps) {
             />
           </div>
 
-          <div className="space-y-2">
-            <Label className="text-[10px] uppercase tracking-widest text-muted-foreground">
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium text-muted-foreground">
               Notas de Mantenimiento
             </Label>
             <Textarea
               {...register("notes")}
               rows={4}
-              className="bg-muted/40 border-border text-foreground resize-none"
+              className="bg-background border-border text-foreground resize-none"
               placeholder="Detalles relevantes..."
             />
           </div>
@@ -120,34 +120,34 @@ export function EquipmentForm({ initialData, onSuccess }: EquipmentFormProps) {
 
         {/* Right Column: Equipment Fields (2-col grid) */}
         <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label className="text-[10px] uppercase tracking-widest text-muted-foreground">
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium text-muted-foreground">
               Nombre del Equipo
             </Label>
             <Input
               {...register("name")}
-              className="w-full h-10 bg-muted/40 border-border text-foreground"
+              className="w-full h-10 bg-background border-border text-foreground"
               placeholder="Treadmill X100"
             />
             {errors.name && (
-              <p className="text-[10px] text-rose-500 font-bold uppercase">
+              <p className="text-xs text-danger font-medium">
                 {errors.name.message}
               </p>
             )}
           </div>
 
-          <div className="space-y-2">
-            <Label className="text-[10px] uppercase tracking-widest text-muted-foreground">
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium text-muted-foreground">
               Categoría
             </Label>
             <Select
               onValueChange={(v) => setValue("category", v)}
               defaultValue={watch("category")}
             >
-              <SelectTrigger className="w-full h-10 bg-muted/40 border-border text-foreground">
+              <SelectTrigger className="w-full h-10 bg-background border-border text-foreground">
                 <SelectValue placeholder="Seleccionar..." />
               </SelectTrigger>
-              <SelectContent className="bg-popover border-border text-popover-foreground backdrop-blur-xl">
+              <SelectContent className="bg-popover border-border text-popover-foreground">
                 <SelectItem value="CARDIO">Cardio</SelectItem>
                 <SelectItem value="STRENGTH">Fuerza</SelectItem>
                 <SelectItem value="WEIGHTS">Pesas Libres</SelectItem>
@@ -156,29 +156,29 @@ export function EquipmentForm({ initialData, onSuccess }: EquipmentFormProps) {
             </Select>
           </div>
 
-          <div className="space-y-2">
-            <Label className="text-[10px] uppercase tracking-widest text-muted-foreground">
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium text-muted-foreground">
               N° de Serie
             </Label>
             <Input
               {...register("serialNumber")}
-              className="w-full h-10 bg-muted/40 border-border text-foreground"
+              className="w-full h-10 bg-background border-border text-foreground"
               placeholder="SN-123456"
             />
           </div>
 
-          <div className="space-y-2">
-            <Label className="text-[10px] uppercase tracking-widest text-muted-foreground">
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium text-muted-foreground">
               Estado Operativo
             </Label>
             <Select
               onValueChange={(v: any) => setValue("status", v)}
               defaultValue={status}
             >
-              <SelectTrigger className="w-full h-10 bg-muted/40 border-border text-foreground">
+              <SelectTrigger className="w-full h-10 bg-background border-border text-foreground">
                 <SelectValue placeholder="Seleccionar..." />
               </SelectTrigger>
-              <SelectContent className="bg-popover border-border text-popover-foreground backdrop-blur-xl">
+              <SelectContent className="bg-popover border-border text-popover-foreground">
                 <SelectItem value="OPERATIONAL">Operativo</SelectItem>
                 <SelectItem value="MAINTENANCE">Mantenimiento</SelectItem>
                 <SelectItem value="OUT_OF_SERVICE">Fuera de Servicio</SelectItem>
@@ -186,19 +186,19 @@ export function EquipmentForm({ initialData, onSuccess }: EquipmentFormProps) {
             </Select>
           </div>
 
-          <div className="space-y-2">
-            <Label className="text-[10px] uppercase tracking-widest text-muted-foreground">
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium text-muted-foreground">
               Precio Adquisición (S/.)
             </Label>
             <Input
               {...register("purchasePrice")}
-              className="w-full h-10 bg-muted/40 border-border text-foreground"
+              className="w-full h-10 bg-background border-border text-foreground"
               placeholder="0.00"
             />
           </div>
 
-          <div className="space-y-2">
-            <Label className="text-[10px] uppercase tracking-widest text-muted-foreground">
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium text-muted-foreground">
               Fecha Compra
             </Label>
             <DatePicker
@@ -211,8 +211,8 @@ export function EquipmentForm({ initialData, onSuccess }: EquipmentFormProps) {
             />
           </div>
 
-          <div className="space-y-2">
-            <Label className="text-[10px] uppercase tracking-widest text-muted-foreground">
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium text-muted-foreground">
               Último Mantenimiento
             </Label>
             <DatePicker
@@ -225,8 +225,8 @@ export function EquipmentForm({ initialData, onSuccess }: EquipmentFormProps) {
             />
           </div>
 
-          <div className="space-y-2">
-            <Label className="text-[10px] uppercase tracking-widest text-muted-foreground">
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium text-muted-foreground">
               Próximo Mantenimiento
             </Label>
             <DatePicker
@@ -244,7 +244,7 @@ export function EquipmentForm({ initialData, onSuccess }: EquipmentFormProps) {
       <Button
         type="submit"
         disabled={loading}
-        className="w-full bg-primary hover:bg-primary/90 text-primary-foreground h-11 rounded-xl font-bold uppercase tracking-widest gap-2"
+        className="w-full h-11 rounded-lg font-semibold gap-2"
       >
         {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
         {initialData ? "Actualizar Equipo" : "Registrar Activo"}

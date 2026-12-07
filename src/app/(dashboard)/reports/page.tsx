@@ -4,7 +4,8 @@ import {
   getAttendanceByDay,
   getMembershipsByPlan,
   getMembersByStatus,
-  getTopMembers
+  getTopMembers,
+  getAdvancedAnalyticsAction
 } from "@/lib/actions/reports-actions";
 import { ReportsClient } from "./ReportsClient";
 
@@ -18,13 +19,14 @@ export default async function ReportsPage({
   const startDate = from ? new Date(from + "T00:00:00") : undefined;
   const endDate = to ? new Date(to + "T23:59:59") : undefined;
 
-  const [kpis, revenueByMonth, attendanceByDay, membershipsByPlan, membersByStatus, topMembers] = await Promise.all([
+  const [kpis, revenueByMonth, attendanceByDay, membershipsByPlan, membersByStatus, topMembers, advancedAnalytics] = await Promise.all([
     getDashboardKPIs(),
     getRevenueByMonth(startDate, endDate),
     getAttendanceByDay(startDate, endDate),
     getMembershipsByPlan(),
     getMembersByStatus(),
     getTopMembers(10, startDate, endDate),
+    getAdvancedAnalyticsAction(),
   ]);
   
   return (
@@ -35,6 +37,7 @@ export default async function ReportsPage({
       membershipsByPlan={membershipsByPlan}
       membersByStatus={membersByStatus}
       topMembers={topMembers}
+      advancedAnalytics={advancedAnalytics}
     />
   );
 }

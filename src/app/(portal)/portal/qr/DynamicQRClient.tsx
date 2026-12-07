@@ -2,8 +2,6 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  ShieldCheck,
-  Clock,
   User,
   CheckCircle2,
   Lock,
@@ -11,6 +9,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import QRCode from "qrcode";
+import { ActivityRing, LivePulse, SpotlightCard } from "@/components/app";
 
 interface MemberPortalInfo {
   id: string;
@@ -89,13 +88,12 @@ export function DynamicQRClient({ member }: { member: MemberPortalInfo }) {
   const progressPct = (timeLeft / 30) * 100;
 
   return (
-    <div className="max-w-md mx-auto space-y-6 animate-fade-in pb-12">
-      <div className="text-center space-y-2">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[11px] font-bold uppercase tracking-widest">
-          <ShieldCheck className="size-3.5" />
-          Credencial Digital Segura
+    <div className="max-w-md mx-auto space-y-6 pb-12">
+      <div className="text-center space-y-2.5">
+        <div className="inline-flex items-center rounded-full border border-border bg-surface-2 px-3.5 py-1.5 ring-highlight">
+          <LivePulse tone="primary" label="Credencial Digital Segura" />
         </div>
-        <h1 className="text-3xl sm:text-4xl font-serif font-bold text-foreground">
+        <h1 className="font-display text-3xl font-semibold text-foreground">
           Pase de Ingreso QR
         </h1>
         <p className="text-xs text-muted-foreground max-w-xs mx-auto">
@@ -103,30 +101,32 @@ export function DynamicQRClient({ member }: { member: MemberPortalInfo }) {
         </p>
       </div>
 
-      <div className="glass-card p-6 sm:p-8 border-border/70 dark:border-white/10 space-y-6 relative overflow-hidden text-center shadow-2xl">
-        <div className="flex items-center justify-between border-b border-border/60 dark:border-white/10 pb-4">
-          <div className="flex items-center gap-2.5 text-left">
-            <div className="size-9 rounded-xl bg-primary/15 border border-primary/20 flex items-center justify-center text-primary">
-              <Dumbbell className="size-4 text-primary" />
+      <SpotlightCard className="relative overflow-hidden p-6 space-y-6 text-center animate-reveal">
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-mesh opacity-60" />
+
+        <div className="relative flex items-center justify-between border-b border-border pb-4">
+          <div className="flex items-center gap-3 text-left">
+            <div className="size-10 rounded-xl bg-brand shadow-glow flex items-center justify-center shrink-0">
+              <Dumbbell className="size-4 text-primary-foreground" />
             </div>
             <div>
-              <p className="font-serif font-bold text-sm text-foreground leading-none">
+              <p className="font-display font-semibold text-sm text-foreground leading-none">
                 {member.organizationName || "GymOS"}
               </p>
-              <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold mt-1">
+              <p className="text-xs text-muted-foreground font-medium mt-1">
                 Socio Activo
               </p>
             </div>
           </div>
 
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold uppercase tracking-wider">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-success-subtle border border-success/30 text-success text-xs font-medium">
             <CheckCircle2 className="size-3" />
             Válido
           </span>
         </div>
 
-        <div className="flex items-center justify-center gap-4 py-1">
-          <div className="size-16 rounded-2xl bg-muted/60 dark:bg-white/5 border border-border/80 dark:border-white/10 flex items-center justify-center overflow-hidden relative shadow-md shrink-0">
+        <div className="relative flex items-center justify-center gap-4 py-1">
+          <div className="size-16 rounded-xl bg-surface-2 border border-border ring-highlight flex items-center justify-center overflow-hidden relative shrink-0">
             {member.photo ? (
               <Image src={member.photo} alt={member.fullName} fill className="object-cover" sizes="64px" />
             ) : (
@@ -134,7 +134,7 @@ export function DynamicQRClient({ member }: { member: MemberPortalInfo }) {
             )}
           </div>
           <div className="text-left space-y-1 min-w-0">
-            <h3 className="text-lg font-serif font-bold text-foreground truncate">
+            <h3 className="font-display text-base font-semibold text-foreground truncate">
               {member.fullName}
             </h3>
             {member.dni && (
@@ -150,8 +150,8 @@ export function DynamicQRClient({ member }: { member: MemberPortalInfo }) {
           </div>
         </div>
 
-        <div className="relative p-5 rounded-3xl bg-muted/40 dark:bg-zinc-900/90 border border-border/70 dark:border-white/10 flex flex-col items-center justify-center space-y-4 shadow-inner">
-          <div className="relative size-56 p-3 rounded-2xl bg-white border border-border/60 flex items-center justify-center shadow-lg">
+        <div className="relative p-5 rounded-xl bg-surface/90 border border-border ring-highlight flex flex-col items-center justify-center space-y-4">
+          <div className="relative size-56 p-3 rounded-xl bg-white border border-border flex items-center justify-center shadow-2">
             {qrDataUrl ? (
               /* eslint-disable-next-html-element-suppression */
               <img
@@ -160,38 +160,47 @@ export function DynamicQRClient({ member }: { member: MemberPortalInfo }) {
                 className="size-48 object-contain rounded-lg"
               />
             ) : (
-              <div className="size-48 bg-muted rounded-xl animate-pulse flex items-center justify-center text-xs text-muted-foreground">
+              <div className="size-48 bg-surface-2 rounded-lg animate-pulse flex items-center justify-center text-xs text-muted-foreground">
                 Generando QR...
               </div>
             )}
-            <div className="absolute inset-0 rounded-2xl ring-2 ring-primary/25 pointer-events-none" />
+            <div className="absolute inset-0 rounded-xl ring-2 ring-primary/30 pointer-events-none" />
           </div>
 
-          <div className="w-full space-y-2 pt-1">
-            <div className="flex items-center justify-between text-xs text-muted-foreground font-sans px-1">
-              <span className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground">
-                <Lock className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                Token dinámico anti-capturas
-              </span>
-              <span className="font-mono text-xs font-bold text-primary flex items-center gap-1 tabular-nums">
-                <Clock className="size-3" />
-                {timeLeft}s
-              </span>
+          <div className="w-full flex items-center justify-between gap-3 pt-1">
+            <div className="flex-1 space-y-2 text-left">
+              <div className="flex items-center justify-between text-xs text-muted-foreground px-0.5">
+                <span className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+                  <Lock className="size-3.5 text-success" />
+                  Token dinámico anti-capturas
+                </span>
+              </div>
+              <div className="w-full h-2 rounded-full bg-surface-2 overflow-hidden">
+                <div
+                  className="h-full bg-primary transition-[width] duration-1000 ease-linear rounded-full"
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
             </div>
 
-            <div className="w-full h-2 rounded-full bg-muted dark:bg-white/10 overflow-hidden">
-              <div
-                className="h-full bg-primary transition-[width] duration-1000 ease-linear rounded-full"
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
+            <ActivityRing
+              value={timeLeft / 30}
+              size={44}
+              stroke={4}
+              toneClassName={timeLeft <= 5 ? "text-warning" : "text-primary"}
+              className="shrink-0"
+            >
+              <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
+                {timeLeft}
+              </span>
+            </ActivityRing>
           </div>
         </div>
 
-        <p className="text-[11px] text-muted-foreground font-sans">
+        <p className="relative text-xs text-muted-foreground">
           El código QR se regenera automáticamente cada 30 segundos por seguridad.
         </p>
-      </div>
+      </SpotlightCard>
     </div>
   );
 }

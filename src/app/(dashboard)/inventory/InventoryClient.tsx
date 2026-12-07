@@ -6,21 +6,12 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
-  MoreVertical,
   Edit,
-  Trash2,
   Dumbbell,
   ShieldAlert,
 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogContent,
@@ -41,7 +32,10 @@ import { cn } from "@/lib/utils";
 import { EquipmentStatus } from "@prisma/client";
 import { EquipmentForm } from "@/components/shared/forms/EquipmentForm";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
-import { deleteEquipmentAction, updateEquipmentAction } from "@/lib/actions/inventory-actions";
+import {
+  deleteEquipmentAction,
+  recordMaintenanceLogAction,
+} from "@/lib/actions/inventory-actions";
 import { MaintenanceSchedule } from "@/components/shared/MaintenanceSchedule";
 import { PaginationBar } from "@/components/shared/PaginationBar";
 import { useQueryState, parseAsInteger } from "nuqs";
@@ -50,41 +44,57 @@ import { formatDate } from "@/lib/formats";
 import { InventoryTabBar } from "./components/InventoryTabBar";
 import { InventoryControlBar } from "./components/InventoryControlBar";
 import { InventoryItemCard } from "./components/InventoryItemCard";
+import { PageHeader, StatCard, StatusBadge, Section, EmptyState } from "@/components/app";
 
 const getStatusInfo = (status: EquipmentStatus) => {
   switch (status) {
     case "OPERATIONAL":
       return {
         label: "Operativo",
-        color: "text-emerald-400",
-        bg: "bg-emerald-500/10 border-emerald-500/30",
+        color: "text-success",
+        bg: "bg-success-subtle border-success/30",
         icon: CheckCircle2,
       };
     case "MAINTENANCE":
       return {
         label: "En Mantenimiento",
-        color: "text-amber-400",
-        bg: "bg-amber-500/10 border-amber-500/30",
+        color: "text-warning",
+        bg: "bg-warning-subtle border-warning/30",
         icon: Clock,
       };
     case "OUT_OF_SERVICE":
       return {
         label: "Fuera de Servicio",
-        color: "text-rose-400",
-        bg: "bg-rose-500/10 border-rose-500/30",
+        color: "text-danger",
+        bg: "bg-danger-subtle border-danger/30",
         icon: AlertTriangle,
       };
     default:
       return {
         label: "Desconocido",
         color: "text-muted-foreground",
-        bg: "bg-muted/10 border-white/10",
+        bg: "bg-surface-2 border-border",
         icon: Clock,
       };
   }
 };
 
-export function InventoryClient({ data }: { data: any[] }) {
+interface InventoryKpis {
+  total: number;
+  operational: number;
+  maintenance: number;
+  outOfService: number;
+}
+
+export function InventoryClient({
+  data,
+  kpis,
+  alerts = [],
+}: {
+  data: any[];
+  kpis?: InventoryKpis;
+  alerts?: any[];
+}) {
   const [activeTab, setActiveTab] = useState<"EQUIPMENT" | "SCHEDULE" | "ALERTS">("EQUIPMENT");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
@@ -154,7 +164,7 @@ export function InventoryClient({ data }: { data: any[] }) {
       } else {
         toast.error(res.error);
       }
-    } catch (error) {
+    } catch {
       toast.error("Error al eliminar el equipo");
     } finally {
       setIsDeleteLoading(false);
@@ -164,15 +174,15 @@ export function InventoryClient({ data }: { data: any[] }) {
   const handleQuickService = async (item: any) => {
     setIsServicingLoading(true);
     try {
-      const today = new Date();
       const nextDate = new Date();
-      nextDate.setDate(nextDate.getDate() + 90); // 90 days interval
+      nextDate.setDate(nextDate.getDate() + 90);
 
-      const res = await updateEquipmentAction(item.id, {
-        ...item,
-        status: "OPERATIONAL",
-        lastMaintenance: today.toISOString(),
-        nextMaintenance: nextDate.toISOString(),
+      const res = await recordMaintenanceLogAction({
+        equipmentId: item.id,
+        type: "PREVENTIVE",
+        description: "Mantenimiento preventivo registrado desde inventario",
+        nextScheduledAt: nextDate.toISOString(),
+        newStatus: "OPERATIONAL",
       });
 
       if (res.success) {
@@ -181,7 +191,7 @@ export function InventoryClient({ data }: { data: any[] }) {
       } else {
         toast.error(res.error || "Error al actualizar servicio");
       }
-    } catch (error) {
+    } catch {
       toast.error("Error de comunicación con el servidor");
     } finally {
       setIsServicingLoading(false);
@@ -189,7 +199,65 @@ export function InventoryClient({ data }: { data: any[] }) {
   };
 
   return (
-    <div className="space-y-8 w-full">
+    <div className="space-y-6 w-full">
+      <PageHeader
+        eyebrow="Activos y Equipos"
+        title="Inventario"
+        description="Supervisa el estado técnico del equipamiento, mantenimientos preventivos e incidencias."
+        badge={
+          <Badge variant="neutral" className="font-mono tabular-nums">
+            {data.length} equipos
+          </Badge>
+        }
+      />
+
+      {alerts.length > 0 && (
+        <div className="p-5 rounded-xl border border-danger/30 bg-danger-subtle space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="size-9 rounded-lg bg-card border border-danger/30 flex items-center justify-center shrink-0">
+              <AlertTriangle className="size-4 text-danger" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-danger">
+                Alertas de Mantenimiento Crítico
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Atención técnica inmediata requerida
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+            {alerts.map((item: any) => (
+              <div
+                key={item.id}
+                className="bg-card p-3.5 rounded-lg border border-danger/20 space-y-2"
+              >
+                <div className="flex justify-between items-start gap-2">
+                  <p className="text-sm font-medium text-foreground truncate">{item.name}</p>
+                  <Badge variant="destructive" className="shrink-0">
+                    {item.status === "MAINTENANCE" ? "En Rep." : "Vencido"}
+                  </Badge>
+                </div>
+                <div className="flex justify-between items-center text-xs text-muted-foreground">
+                  <span>{item.category}</span>
+                  <span className="font-mono">{item.serialNumber || "S/D"}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {kpis && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard label="Total Equipos" value={kpis.total} icon={Dumbbell} />
+          <StatCard label="Operativos" value={kpis.operational} icon={CheckCircle2} />
+          <StatCard label="Mantenimiento" value={kpis.maintenance} icon={Clock} />
+          <StatCard label="Fuera de Servicio" value={kpis.outOfService} icon={AlertTriangle} />
+        </div>
+      )}
+
       <InventoryTabBar
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -200,7 +268,7 @@ export function InventoryClient({ data }: { data: any[] }) {
 
       {/* TAB 1: EQUIPMENT CATALOG */}
       {activeTab === "EQUIPMENT" && (
-        <div className="space-y-6">
+        <div className="space-y-5">
           <InventoryControlBar
             search={search}
             onSearchChange={(value) => {
@@ -219,32 +287,34 @@ export function InventoryClient({ data }: { data: any[] }) {
           {/* Dynamic Category Pills */}
           {categories.length > 0 && (
             <div className="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar">
-              <button type="button"
+              <button
+                type="button"
                 onClick={() => {
                   setCategoryFilter("ALL");
                   setPage(1);
                 }}
                 className={cn(
-                  "px-4 py-1.5 rounded-2xl text-[10px] font-bold uppercase tracking-wider border transition-colors shrink-0",
+                  "px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors shrink-0 cursor-pointer",
                   categoryFilter === "ALL"
-                    ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                    : "bg-muted/60 dark:bg-white/5 text-muted-foreground border-border/70 dark:border-white/10 hover:bg-muted dark:hover:bg-white/10 hover:text-foreground",
+                    ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                    : "bg-card text-muted-foreground border-border hover:bg-surface-2 hover:text-foreground",
                 )}
               >
                 Todas las Categorías
               </button>
               {categories.map((cat) => (
-                <button type="button"
+                <button
+                  type="button"
                   key={cat}
                   onClick={() => {
                     setCategoryFilter(cat);
                     setPage(1);
                   }}
                   className={cn(
-                    "px-4 py-1.5 rounded-2xl text-[10px] font-bold uppercase tracking-wider border transition-colors shrink-0",
+                    "px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors shrink-0 cursor-pointer",
                     categoryFilter === cat
-                      ? "bg-white text-black border-white shadow-sm"
-                      : "bg-white/5 text-muted-foreground border-white/10 hover:bg-white/10 hover:text-foreground",
+                      ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                      : "bg-card text-muted-foreground border-border hover:bg-surface-2 hover:text-foreground",
                   )}
                 >
                   {cat}
@@ -255,7 +325,7 @@ export function InventoryClient({ data }: { data: any[] }) {
 
           {/* GRID VIEW */}
           {viewMode === "grid" && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {paginatedData.map((item) => {
                 const status = getStatusInfo(item.status);
                 const isOverdue = item.nextMaintenance && new Date(item.nextMaintenance) < now;
@@ -275,100 +345,125 @@ export function InventoryClient({ data }: { data: any[] }) {
             </div>
           )}
 
-          {/* LIST VIEW (Data Table) */}
+          {/* LIST VIEW */}
           {viewMode === "list" && (
-            <div className="glass-card border-white/10 rounded-3xl overflow-hidden backdrop-blur-md">
+            <Section noPadding>
               <div className="overflow-x-auto">
                 <Table>
-                <TableHeader className="bg-white/5">
-                  <TableRow className="border-white/5 hover:bg-transparent">
-                    <TableHead className="text-muted-foreground font-bold text-xs py-4">Equipo</TableHead>
-                    <TableHead className="text-muted-foreground font-bold text-xs py-4">Categoría</TableHead>
-                    <TableHead className="text-muted-foreground font-bold text-xs py-4">N° Serie</TableHead>
-                    <TableHead className="text-muted-foreground font-bold text-xs py-4">Estado</TableHead>
-                    <TableHead className="text-muted-foreground font-bold text-xs py-4">Último Mant.</TableHead>
-                    <TableHead className="text-muted-foreground font-bold text-xs py-4">Próximo Mant.</TableHead>
-                    <TableHead className="text-muted-foreground font-bold text-xs py-4 text-right">Acciones</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {paginatedData.map((item) => {
-                    const status = getStatusInfo(item.status);
-                    const isOverdue = item.nextMaintenance && new Date(item.nextMaintenance) < now;
+                  <TableHeader className="bg-surface">
+                    <TableRow className="border-border hover:bg-transparent">
+                      <TableHead className="text-muted-foreground font-medium text-xs py-3">
+                        Equipo
+                      </TableHead>
+                      <TableHead className="text-muted-foreground font-medium text-xs py-3">
+                        Categoría
+                      </TableHead>
+                      <TableHead className="text-muted-foreground font-medium text-xs py-3">
+                        N° Serie
+                      </TableHead>
+                      <TableHead className="text-muted-foreground font-medium text-xs py-3">
+                        Estado
+                      </TableHead>
+                      <TableHead className="text-muted-foreground font-medium text-xs py-3">
+                        Último Mant.
+                      </TableHead>
+                      <TableHead className="text-muted-foreground font-medium text-xs py-3">
+                        Próximo Mant.
+                      </TableHead>
+                      <TableHead className="text-muted-foreground font-medium text-xs py-3 text-right">
+                        Acciones
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {paginatedData.map((item) => {
+                      const isOverdue = item.nextMaintenance && new Date(item.nextMaintenance) < now;
 
-                    return (
-                      <TableRow key={item.id} className="border-white/5 hover:bg-white/5 transition-colors">
-                        <TableCell className="py-4">
-                          <div className="flex items-center gap-3">
-                            <div className="size-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-primary shrink-0 overflow-hidden">
-                              {item.photo ? (
-                                <Image src={item.photo} alt={item.name} width={40} height={40} className="w-full h-full object-cover" />
-                              ) : (
-                                <Dumbbell className="size-5" />
-                              )}
+                      return (
+                        <TableRow
+                          key={item.id}
+                          className="border-border hover:bg-surface/80 transition-colors"
+                        >
+                          <TableCell className="py-3.5">
+                            <div className="flex items-center gap-3">
+                              <div className="size-9 rounded-lg bg-surface border border-border flex items-center justify-center text-primary shrink-0 overflow-hidden">
+                                {item.photo ? (
+                                  <Image
+                                    src={item.photo}
+                                    alt={item.name}
+                                    width={36}
+                                    height={36}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <Dumbbell className="size-4" />
+                                )}
+                              </div>
+                              <p className="text-sm font-medium text-foreground">{item.name}</p>
                             </div>
-                            <div>
-                              <p className="text-sm font-semibold text-foreground">{item.name}</p>
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {item.category}
+                          </TableCell>
+                          <TableCell className="font-mono text-xs text-muted-foreground">
+                            {item.serialNumber || "N/A"}
+                          </TableCell>
+                          <TableCell>
+                            <StatusBadge status={item.status} />
+                          </TableCell>
+                          <TableCell className="text-xs font-mono tabular-nums text-muted-foreground">
+                            {item.lastMaintenance
+                              ? formatDate(item.lastMaintenance)
+                              : "Pendiente"}
+                          </TableCell>
+                          <TableCell
+                            className={cn(
+                              "text-xs font-mono tabular-nums font-medium",
+                              isOverdue ? "text-danger" : "text-muted-foreground",
+                            )}
+                          >
+                            {item.nextMaintenance
+                              ? formatDate(item.nextMaintenance)
+                              : "No programado"}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <Button
+                                variant="outline"
+                                size="icon"
+                                onClick={() => setEditingItem(item)}
+                                className="size-8"
+                                aria-label="Editar equipo"
+                              >
+                                <Edit className="size-3.5" />
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setServicingItem(item)}
+                                className="h-8 px-2.5 text-xs text-primary gap-1"
+                              >
+                                <Wrench className="size-3.5" /> Servir
+                              </Button>
                             </div>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground font-medium">
-                          {item.category}
-                        </TableCell>
-                        <TableCell className="font-mono text-xs text-muted-foreground">
-                          {item.serialNumber || "N/A"}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className={cn("text-[9px] font-bold uppercase px-3 py-1", status.bg, status.color)}>
-                            {status.label}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-xs font-mono text-muted-foreground">
-                          {item.lastMaintenance ? formatDate(item.lastMaintenance) : "Pendiente"}
-                        </TableCell>
-                        <TableCell className={cn("text-xs font-mono font-semibold", isOverdue ? "text-rose-400" : "text-muted-foreground")}>
-                          {item.nextMaintenance ? formatDate(item.nextMaintenance) : "No programado"}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setEditingItem(item)}
-                              className="h-8 w-8 p-0 rounded-lg border-white/10"
-                            >
-                              <Edit className="size-3.5" />
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setServicingItem(item)}
-                              className="h-8 px-3 rounded-lg border-white/10 text-[10px] uppercase font-bold text-primary"
-                            >
-                              <Wrench className="size-3.5 mr-1" /> Servir
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
               </div>
-            </div>
+            </Section>
           )}
 
           {filteredData.length === 0 && (
-            <div className="text-center py-16 glass-card rounded-3xl border-dashed border-white/10">
-              <Dumbbell className="size-12 text-muted-foreground mx-auto mb-3 opacity-30" />
-              <h3 className="text-xl font-serif text-foreground">No se encontraron equipos</h3>
-              <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-                Pruebe ajustando los filtros de búsqueda o registre un nuevo equipo de gimnasio.
-              </p>
-            </div>
+            <EmptyState
+              icon={Dumbbell}
+              title="No se encontraron equipos"
+              description="Prueba ajustando los filtros de búsqueda o registra un nuevo equipo de gimnasio."
+            />
           )}
 
-          {/* Numeric Pagination Bar */}
           <PaginationBar
             currentPage={page || 1}
             totalPages={totalPages}
@@ -384,91 +479,106 @@ export function InventoryClient({ data }: { data: any[] }) {
 
       {/* TAB 2: SCHEDULE */}
       {activeTab === "SCHEDULE" && (
-        <div className="glass-card p-5 sm:p-8 rounded-3xl border-white/10">
-          <div className="mb-6">
-            <h3 className="text-2xl font-serif font-bold text-foreground">Cronograma de Mantenimientos Preventivos</h3>
-            <p className="text-xs text-muted-foreground mt-1">
-              Supervisión de la frecuencia técnica de revisiones para mantener la flota operativa.
-            </p>
-          </div>
+        <Section
+          title="Cronograma de Mantenimientos Preventivos"
+          description="Supervisión de la frecuencia técnica de revisiones para mantener la flota operativa."
+        >
           <MaintenanceSchedule data={data} />
-        </div>
+        </Section>
       )}
 
       {/* TAB 3: ALERTS & INCIDENTS */}
       {activeTab === "ALERTS" && (
-        <div className="space-y-6">
-          <div className="glass-card p-6 rounded-3xl border-rose-500/20 bg-rose-500/5">
-            <div className="flex items-center gap-3 mb-2">
-              <ShieldAlert className="size-6 text-rose-500 animate-pulse" />
-              <h3 className="text-xl font-serif font-bold text-rose-400">Atención Técnica Requerida</h3>
+        <div className="space-y-5">
+          <div className="p-5 rounded-xl border border-danger/30 bg-danger-subtle space-y-1">
+            <div className="flex items-center gap-2.5">
+              <ShieldAlert className="size-5 text-danger" />
+              <h3 className="text-base font-semibold text-danger">Atención Técnica Requerida</h3>
             </div>
             <p className="text-xs text-muted-foreground">
-              Equipos marcados fuera de servicio o con revisiones vencidas que requieren intervención urgente.
+              Equipos marcados fuera de servicio o con revisiones vencidas que requieren
+              intervención urgente.
             </p>
           </div>
 
-          <div className="glass-card border-white/10 rounded-3xl overflow-hidden backdrop-blur-md">
+          <Section noPadding>
             <div className="overflow-x-auto">
               <Table>
-              <TableHeader className="bg-white/5">
-                <TableRow className="border-white/5 hover:bg-transparent">
-                  <TableHead className="text-muted-foreground font-bold text-xs py-4">Equipo</TableHead>
-                  <TableHead className="text-muted-foreground font-bold text-xs py-4">Categoría</TableHead>
-                  <TableHead className="text-muted-foreground font-bold text-xs py-4">Estado Actual</TableHead>
-                  <TableHead className="text-muted-foreground font-bold text-xs py-4">Fecha Programada</TableHead>
-                  <TableHead className="text-muted-foreground font-bold text-xs py-4 text-right">Acción Urgente</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {overdueItems.map((item) => {
-                  const status = getStatusInfo(item.status);
-                  return (
-                    <TableRow key={item.id} className="border-white/5 hover:bg-white/5 transition-colors">
-                      <TableCell className="py-4 font-semibold text-foreground">{item.name}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{item.category}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className={cn("text-[9px] font-bold uppercase px-3 py-1", status.bg, status.color)}>
-                          {status.label}
-                        </Badge>
+                <TableHeader className="bg-surface">
+                  <TableRow className="border-border hover:bg-transparent">
+                    <TableHead className="text-muted-foreground font-medium text-xs py-3">
+                      Equipo
+                    </TableHead>
+                    <TableHead className="text-muted-foreground font-medium text-xs py-3">
+                      Categoría
+                    </TableHead>
+                    <TableHead className="text-muted-foreground font-medium text-xs py-3">
+                      Estado Actual
+                    </TableHead>
+                    <TableHead className="text-muted-foreground font-medium text-xs py-3">
+                      Fecha Programada
+                    </TableHead>
+                    <TableHead className="text-muted-foreground font-medium text-xs py-3 text-right">
+                      Acción Urgente
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {overdueItems.map((item) => (
+                    <TableRow
+                      key={item.id}
+                      className="border-border hover:bg-surface/80 transition-colors"
+                    >
+                      <TableCell className="py-3.5 font-medium text-foreground">
+                        {item.name}
                       </TableCell>
-                      <TableCell className="font-mono text-xs text-rose-400 font-semibold">
+                      <TableCell className="text-xs text-muted-foreground">
+                        {item.category}
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge status={item.status} />
+                      </TableCell>
+                      <TableCell className="font-mono tabular-nums text-xs text-danger font-medium">
                         {item.nextMaintenance ? formatDate(item.nextMaintenance) : "Vencido"}
                       </TableCell>
                       <TableCell className="text-right">
                         <Button
                           size="sm"
                           onClick={() => setServicingItem(item)}
-                          className="h-9 px-4 rounded-xl bg-primary text-primary-foreground font-bold text-xs uppercase tracking-wider shadow-lg shadow-primary/20"
+                          className="h-8 gap-1.5"
                         >
-                          <Wrench className="size-3.5 mr-1.5" /> Marcar Reparado
+                          <Wrench className="size-3.5" /> Marcar Reparado
                         </Button>
                       </TableCell>
                     </TableRow>
-                  );
-                })}
-                {overdueItems.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={5} className="h-32 text-center text-emerald-400 text-xs font-semibold">
-                      ¡Excelente! No hay equipos con alertas de mantenimiento vencidas.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
+                  ))}
+                  {overdueItems.length === 0 && (
+                    <TableRow>
+                      <TableCell
+                        colSpan={5}
+                        className="h-28 text-center text-success text-xs font-medium"
+                      >
+                        No hay equipos con alertas de mantenimiento vencidas.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
             </div>
-          </div>
+          </Section>
         </div>
       )}
 
       {/* Equipment Create Modal */}
       {isCreateOpen && (
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-          <DialogContent className="glass-card bg-popover/95 dark:bg-zinc-950/95 border-border sm:max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl">
+          <DialogContent className="bg-popover border-border sm:max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl">
             <DialogHeader>
-              <DialogTitle className="text-2xl font-serif text-foreground">Registrar Nuevo Equipo</DialogTitle>
+              <DialogTitle className="text-lg font-semibold text-foreground">
+                Registrar Nuevo Equipo
+              </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground">
-                Añada una nueva máquina o accesorio al inventario del gimnasio.
+                Añade una nueva máquina o accesorio al inventario del gimnasio.
               </DialogDescription>
             </DialogHeader>
             <EquipmentForm onSuccess={() => setIsCreateOpen(false)} />
@@ -479,11 +589,13 @@ export function InventoryClient({ data }: { data: any[] }) {
       {/* Equipment Edit Modal */}
       {editingItem && (
         <Dialog open={!!editingItem} onOpenChange={() => setEditingItem(null)}>
-          <DialogContent className="glass-card bg-popover/95 dark:bg-zinc-950/95 border-border sm:max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl">
+          <DialogContent className="bg-popover border-border sm:max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl">
             <DialogHeader>
-              <DialogTitle className="text-2xl font-serif text-foreground">Editar Equipo</DialogTitle>
+              <DialogTitle className="text-lg font-semibold text-foreground">
+                Editar Equipo
+              </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground">
-                Actualice los datos de {editingItem.name}.
+                Actualiza los datos de {editingItem.name}.
               </DialogDescription>
             </DialogHeader>
             <EquipmentForm initialData={editingItem} onSuccess={() => setEditingItem(null)} />

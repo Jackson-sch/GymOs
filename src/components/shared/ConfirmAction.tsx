@@ -36,25 +36,25 @@ export function ConfirmAction({
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
-      <AlertDialogContent className="glass-card border-white/10 bg-black/95 backdrop-blur-2xl">
+      <AlertDialogContent className="bg-popover border-border rounded-xl">
         <AlertDialogHeader>
-          <AlertDialogTitle className="font-serif text-2xl text-white">
+          <AlertDialogTitle className="font-semibold tracking-tight text-lg text-foreground">
             {title}
           </AlertDialogTitle>
-          <AlertDialogDescription className="text-muted-foreground">
+          <AlertDialogDescription className="text-muted-foreground text-sm">
             {description}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel className="bg-white/5 border-white/10 hover:bg-white/10 text-white">
+          <AlertDialogCancel className="bg-background border-border hover:bg-surface-2 text-foreground">
             {cancelText}
           </AlertDialogCancel>
           <AlertDialogAction
             disabled={isLoading}
             className={`${
               variant === "destructive"
-                ? "bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-lg shadow-destructive/20"
-                : "bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20"
+                ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                : "bg-primary text-primary-foreground hover:bg-primary/90"
             } border-none`}
             onClick={(e) => {
               e.preventDefault();

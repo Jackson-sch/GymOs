@@ -71,31 +71,31 @@ export function QuickActionsBar({
   };
 
   return (
-    <div className="glass-card p-4 rounded-3xl border-white/10 bg-zinc-950/80 backdrop-blur-md flex flex-wrap items-center justify-between gap-3 shadow-md">
-      <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground ml-2 flex items-center gap-2">
-        <Zap className="size-4 text-primary shrink-0" /> Accesos Directos Rápidos (Modales en Vivo):
+    <div className="surface-elevated rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 ring-highlight">
+      <span className="text-xs font-medium text-muted-foreground flex items-center gap-2.5">
+        <span className="size-8 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
+          <Zap className="size-4" />
+        </span>
+        Acciones rápidas de recepción
       </span>
       <div className="flex flex-wrap items-center gap-2">
         <Dialog open={isQrOpen} onOpenChange={setIsQrOpen}>
           <DialogTrigger asChild>
-            <Button
-              size="sm"
-              className="h-9 rounded-xl bg-emerald-500 text-black font-bold text-xs uppercase tracking-wider hover:scale-105 transition-transform"
-            >
+            <Button size="sm" className="h-9 rounded-lg text-xs font-medium">
               <QrCode className="size-3.5 mr-1.5" /> Marcación QR
             </Button>
           </DialogTrigger>
-          <DialogContent className="glass-card border-white/10 bg-zinc-950/95 backdrop-blur-2xl max-w-lg rounded-3xl">
+          <DialogContent className="bg-card border border-border max-w-lg rounded-2xl">
             <DialogHeader>
-              <DialogTitle className="text-3xl font-serif text-foreground">
-                Escáner de Acceso QR
+              <DialogTitle className="text-lg font-semibold text-foreground">
+                Escáner de acceso QR
               </DialogTitle>
-              <DialogDescription className="text-xs uppercase tracking-widest text-muted-foreground">
+              <DialogDescription className="text-sm text-muted-foreground">
                 Apunta la cámara al código QR del socio para registrar su entrada en{" "}
                 {selectedBranchName}.
               </DialogDescription>
             </DialogHeader>
-            <div className="pt-4">
+            <div className="pt-2">
               {isQrOpen && <QRScanner onScan={handleQrScan} />}
             </div>
           </DialogContent>
@@ -103,19 +103,16 @@ export function QuickActionsBar({
 
         <Dialog open={isMemberOpen} onOpenChange={setIsMemberOpen}>
           <DialogTrigger asChild>
-            <Button
-              size="sm"
-              className="h-9 rounded-xl bg-primary text-primary-foreground font-bold text-xs uppercase tracking-wider hover:scale-105 transition-transform"
-            >
-              <Plus className="size-3.5 mr-1.5" /> Nuevo Socio
+            <Button size="sm" variant="secondary" className="h-9 rounded-lg text-xs font-medium">
+              <Plus className="size-3.5 mr-1.5" /> Nuevo socio
             </Button>
           </DialogTrigger>
-          <DialogContent className="glass-card border-white/10 bg-zinc-950/95 backdrop-blur-2xl w-[95vw] max-w-4xl max-h-[90vh] overflow-y-auto custom-scrollbar rounded-3xl">
+          <DialogContent className="bg-card border border-border w-[95vw] max-w-4xl max-h-[90vh] overflow-y-auto custom-scrollbar rounded-2xl">
             <DialogHeader>
-              <DialogTitle className="text-3xl font-serif text-foreground">
-                Registrar Nuevo Socio
+              <DialogTitle className="text-lg font-semibold text-foreground">
+                Registrar nuevo socio
               </DialogTitle>
-              <DialogDescription className="text-xs uppercase tracking-widest text-muted-foreground">
+              <DialogDescription className="text-sm text-muted-foreground">
                 Ingresa los datos personales y de membresía para dar de alta al socio.
               </DialogDescription>
             </DialogHeader>
@@ -139,20 +136,16 @@ export function QuickActionsBar({
           }}
         >
           <DialogTrigger asChild>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-9 rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold uppercase tracking-wider text-foreground"
-            >
-              <CreditCard className="size-3.5 mr-1.5 text-primary" /> Registrar Pago
+            <Button variant="outline" size="sm" className="h-9 rounded-lg text-xs font-medium">
+              <CreditCard className="size-3.5 mr-1.5 text-muted-foreground" /> Registrar pago
             </Button>
           </DialogTrigger>
-          <DialogContent className="glass-card border-white/10 bg-zinc-950/95 backdrop-blur-2xl max-w-xl rounded-3xl">
+          <DialogContent className="bg-card border border-border max-w-xl rounded-2xl">
             <DialogHeader>
-              <DialogTitle className="text-3xl font-serif text-foreground">
-                Registrar Pago en Caja
+              <DialogTitle className="text-lg font-semibold text-foreground">
+                Registrar pago en caja
               </DialogTitle>
-              <DialogDescription className="text-xs uppercase tracking-widest text-muted-foreground">
+              <DialogDescription className="text-sm text-muted-foreground">
                 Vincula un socio a un plan y registra el ingreso financiero.
               </DialogDescription>
             </DialogHeader>
@@ -179,20 +172,16 @@ export function QuickActionsBar({
           }}
         >
           <DialogTrigger asChild>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-9 rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold uppercase tracking-wider text-foreground"
-            >
-              <Calendar className="size-3.5 mr-1.5 text-primary" /> Programar Clase
+            <Button variant="outline" size="sm" className="h-9 rounded-lg text-xs font-medium">
+              <Calendar className="size-3.5 mr-1.5 text-muted-foreground" /> Programar clase
             </Button>
           </DialogTrigger>
-          <DialogContent className="glass-card border-white/10 bg-zinc-950/95 backdrop-blur-2xl w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto custom-scrollbar rounded-3xl">
+          <DialogContent className="bg-card border border-border w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto custom-scrollbar rounded-2xl">
             <DialogHeader>
-              <DialogTitle className="text-3xl font-serif text-foreground">
-                Programar Clase Grupal
+              <DialogTitle className="text-lg font-semibold text-foreground">
+                Programar clase grupal
               </DialogTitle>
-              <DialogDescription className="text-xs uppercase tracking-widest text-muted-foreground">
+              <DialogDescription className="text-sm text-muted-foreground">
                 Define el horario, capacidad y entrenador a cargo de la sesión.
               </DialogDescription>
             </DialogHeader>

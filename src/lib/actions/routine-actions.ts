@@ -1,11 +1,9 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { serialize } from "@/lib/utils";
-import { verifySession } from "../security";
+import { requireTenant, tenantWhere } from "../security";
 
 
 /**
@@ -13,10 +11,10 @@ import { verifySession } from "../security";
  */
 export async function getTrainerPortalDataAction() {
   try {
-    const session = await verifySession(["TRAINER", "ADMIN", "SUPER_ADMIN"]);
+    const tenant = await requireTenant(["TRAINER", "ADMIN", "SUPER_ADMIN"]);
 
-    const trainer = await prisma.trainer.findUnique({
-      where: { userId: session.user.id },
+    const trainer = await prisma.trainer.findFirst({
+      where: { userId: tenant.user.id, ...tenantWhere(tenant) },
       include: {
         classes: {
           where: {
@@ -104,10 +102,10 @@ export async function getTrainerPortalDataAction() {
  */
 export async function getMemberFullDetailAction(memberId: string) {
   try {
-    await verifySession(["TRAINER", "ADMIN", "SUPER_ADMIN"]);
+    const tenant = await requireTenant(["TRAINER", "ADMIN", "SUPER_ADMIN"]);
 
-    const member = await prisma.member.findUnique({
-      where: { id: memberId },
+    const member = await prisma.member.findFirst({
+      where: { id: memberId, ...tenantWhere(tenant) },
       include: {
         memberships: {
           include: { plan: true },

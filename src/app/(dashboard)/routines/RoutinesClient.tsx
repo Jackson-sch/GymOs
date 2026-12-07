@@ -2,47 +2,20 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import {
-  Plus,
   Dumbbell,
-  Search,
   ClipboardList,
   Video,
   LayoutGrid,
   List,
   Loader2,
   Users,
-  Flame,
-  Play,
   Sparkles,
-  ChevronLeft,
-  ChevronRight,
+  UserCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { toast } from "sonner";
 import {
   createExerciseAction,
@@ -55,6 +28,7 @@ import { PlanCard } from "./components/PlanCard";
 import { RoutineSimulator } from "./components/RoutineSimulator";
 import { NewExerciseDialog } from "./components/NewExerciseDialog";
 import { PaginationBar } from "@/components/shared/PaginationBar";
+import { PageHeader, StatCard, FilterBar, EmptyState, Section } from "@/components/app";
 
 interface RoutinesClientProps {
   initialExercises: any[];
@@ -180,7 +154,7 @@ export function RoutinesClient({
       } else {
         toast.error(res.error || "Error al crear el ejercicio");
       }
-    } catch (err) {
+    } catch {
       toast.error("Error de servidor al guardar el ejercicio");
     } finally {
       setCreatingEx(false);
@@ -261,8 +235,7 @@ export function RoutinesClient({
   }, [groupedRoutines, plansPage, plansPageSize]);
 
   const activePlan = useMemo(
-    () =>
-      planName ? groupedRoutines.find((g) => g.name === planName) : null,
+    () => (planName ? groupedRoutines.find((g) => g.name === planName) : null),
     [planName, groupedRoutines],
   );
 
@@ -288,67 +261,46 @@ export function RoutinesClient({
   const totalAssignedMembers = new Set(routines.map((r) => r.memberId)).size;
 
   return (
-    <div className="space-y-8 animate-fade-in-fast w-full pb-8">
-      {/* Studio Header & Stats */}
-      <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6 glass-card p-5 sm:p-8 rounded-3xl border-border/70 dark:border-white/10">
-        <div className="space-y-1.5 min-w-0">
-          <div className="flex items-center gap-2 text-primary">
-            <Flame className="size-4" />
-            <span className="text-[10px] uppercase tracking-[0.3em] font-bold">
-              Workout & Training Hub
-            </span>
-          </div>
-          <h1 className="text-3xl sm:text-5xl font-serif font-bold leading-tight text-foreground">
-            Rutinas & Catálogo Deportivo
-          </h1>
-          <p className="text-sm text-muted-foreground font-sans max-w-xl">
-            Diseño de planes personalizados, prescripción de cargas e instrucción audiovisual para socios.
-          </p>
-        </div>
+    <div className="space-y-6 w-full pb-8">
+      <PageHeader
+        eyebrow="Programación Física"
+        title="Rutinas & Catálogo Deportivo"
+        description="Diseño de planes personalizados, prescripción de cargas y biblioteca de ejercicios."
+        badge={
+          <Badge variant="neutral" className="font-mono tabular-nums">
+            {groupedRoutines.length} planes
+          </Badge>
+        }
+      />
 
-        {/* Studio KPI Stats */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full xl:w-auto shrink-0">
-          <button
-            type="button"
-            onClick={() => setActiveTab("rutinas")}
-            className="glass-card px-4 py-3 rounded-2xl border-border/80 text-center hover:border-primary/40 transition-colors cursor-pointer"
-          >
-            <p className="text-[9px] uppercase font-bold text-muted-foreground tracking-wider">
-              Planes
-            </p>
-            <p className="text-2xl font-serif font-bold text-primary tabular-nums">
-              {groupedRoutines.length}
-            </p>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("ejercicios")}
-            className="glass-card px-4 py-3 rounded-2xl border-border/80 text-center hover:border-primary/40 transition-colors cursor-pointer"
-          >
-            <p className="text-[9px] uppercase font-bold text-muted-foreground tracking-wider">
-              Ejercicios
-            </p>
-            <p className="text-2xl font-serif font-bold text-foreground tabular-nums">
-              {exercises.length}
-            </p>
-          </button>
-          <div className="glass-card px-4 py-3 rounded-2xl border-border/80 text-center">
-            <p className="text-[9px] uppercase font-bold text-muted-foreground tracking-wider">
-              Socios
-            </p>
-            <p className="text-2xl font-serif font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-              {totalAssignedMembers}
-            </p>
-          </div>
-          <div className="glass-card px-4 py-3 rounded-2xl border-border/80 text-center">
-            <p className="text-[9px] uppercase font-bold text-muted-foreground tracking-wider">
-              Entrenadores
-            </p>
-            <p className="text-2xl font-serif font-bold text-amber-600 dark:text-amber-400 tabular-nums">
-              {trainers.length}
-            </p>
-          </div>
-        </div>
+      {/* Studio KPI Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <button
+          type="button"
+          onClick={() => setActiveTab("rutinas")}
+          className="text-left cursor-pointer"
+        >
+          <StatCard
+            label="Planes Activos"
+            value={groupedRoutines.length}
+            icon={ClipboardList}
+            className="hover:border-primary/40 transition-colors"
+          />
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("ejercicios")}
+          className="text-left cursor-pointer"
+        >
+          <StatCard
+            label="Ejercicios"
+            value={exercises.length}
+            icon={Dumbbell}
+            className="hover:border-primary/40 transition-colors"
+          />
+        </button>
+        <StatCard label="Socios con Rutina" value={totalAssignedMembers} icon={Users} />
+        <StatCard label="Entrenadores" value={trainers.length} icon={UserCheck} />
       </div>
 
       {/* Main Tabs Navigation */}
@@ -357,42 +309,30 @@ export function RoutinesClient({
         onValueChange={setActiveTab}
         className="space-y-6"
       >
-        <TabsList className="bg-muted/70 border border-border/80 p-1.5 rounded-2xl grid grid-cols-2 max-w-md w-full">
+        <TabsList className="bg-surface-2 border border-border p-1 rounded-xl grid grid-cols-2 max-w-md w-full">
           <TabsTrigger
             value="rutinas"
-            className="rounded-xl py-2 px-4 text-xs font-bold gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-colors uppercase tracking-wider"
+            className="rounded-lg py-2 px-4 text-xs font-medium gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-colors"
           >
             <ClipboardList className="size-4" />
             <span>Planes ({groupedRoutines.length})</span>
           </TabsTrigger>
           <TabsTrigger
             value="ejercicios"
-            className="rounded-xl py-2 px-4 text-xs font-bold gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-colors uppercase tracking-wider"
+            className="rounded-lg py-2 px-4 text-xs font-medium gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-colors"
           >
             <Dumbbell className="size-4" />
             <span>Ejercicios ({exercises.length})</span>
           </TabsTrigger>
         </TabsList>
 
-        {/* ========================================== */}
         {/* TAB 1: PLANES DE ENTRENAMIENTO */}
-        {/* ========================================== */}
-        <TabsContent
-          value="rutinas"
-          className="space-y-6 outline-hidden animate-fade-in-fast"
-        >
-          {/* Search & Actions Bar */}
-          <div className="flex flex-col md:flex-row gap-4 items-center justify-between glass-card p-4 rounded-2xl border-border">
-            <div className="relative flex-1 max-w-md w-full">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-              <Input
-                placeholder="Buscar plan por nombre, socio o entrenador..."
-                className="pl-10 h-10 rounded-xl bg-muted/40 border-border text-xs focus-visible:ring-primary/40"
-                value={routineSearchTerm ?? ""}
-                onChange={(e) => setRoutineSearchTerm(e.target.value)}
-              />
-            </div>
-            <div className="flex items-center gap-3 w-full md:w-auto justify-end">
+        <TabsContent value="rutinas" className="space-y-6 outline-hidden">
+          <FilterBar
+            searchValue={routineSearchTerm ?? ""}
+            onSearchChange={setRoutineSearchTerm}
+            searchPlaceholder="Buscar plan por nombre, socio o entrenador..."
+            actions={
               <RoutineAssignmentDialog
                 members={members}
                 trainers={trainers}
@@ -401,12 +341,11 @@ export function RoutinesClient({
                   setRoutines((prev) => [newRoutine, ...prev])
                 }
               />
-            </div>
-          </div>
+            }
+          />
 
-          {/* Routine Plans Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
-            {paginatedGroups.map((group, idx) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5">
+            {paginatedGroups.map((group) => (
               <PlanCard
                 key={group.name || group.id}
                 group={group}
@@ -417,18 +356,13 @@ export function RoutinesClient({
           </div>
 
           {groupedRoutines.length === 0 && (
-            <div className="text-center py-16 glass-card rounded-3xl border-dashed border-white/10">
-              <ClipboardList className="size-12 text-muted-foreground mx-auto mb-3 opacity-30" />
-              <h3 className="text-xl font-serif text-foreground">
-                No se encontraron planes
-              </h3>
-              <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-                Pruebe con otro término de búsqueda o asigne una nueva rutina a un alumno.
-              </p>
-            </div>
+            <EmptyState
+              icon={ClipboardList}
+              title="No se encontraron planes"
+              description="Prueba con otro término de búsqueda o asigna una nueva rutina a un socio."
+            />
           )}
 
-          {/* Plans Pagination Bar */}
           <PaginationBar
             currentPage={plansPage || 1}
             totalPages={totalPlanPages}
@@ -441,39 +375,26 @@ export function RoutinesClient({
           />
         </TabsContent>
 
-        {/* ========================================== */}
         {/* TAB 2: CATÁLOGO DE EJERCICIOS */}
-        {/* ========================================== */}
-        <TabsContent
-          value="ejercicios"
-          className="space-y-8 outline-hidden animate-fade-in-fast"
-        >
-          {/* Search, Muscle Group Pills & Controls */}
-          <div className="space-y-4 glass-card p-4 rounded-2xl border-border">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="relative flex-1 max-w-md w-full">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                <Input
-                  placeholder="Buscar ejercicio por nombre o grupo muscular..."
-                  className="pl-10 h-10 rounded-xl bg-muted/40 border-border text-xs focus-visible:ring-primary/40"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-
-              <div className="flex items-center gap-3 w-full md:w-auto justify-end">
-                {/* View Mode Toggle */}
-                <div className="flex items-center p-1 rounded-xl bg-muted/60 border border-border">
+        <TabsContent value="ejercicios" className="space-y-6 outline-hidden">
+          <FilterBar
+            searchValue={searchTerm}
+            onSearchChange={setSearchTerm}
+            searchPlaceholder="Buscar ejercicio por nombre o grupo muscular..."
+            actions={
+              <>
+                <div className="flex items-center p-1 rounded-lg bg-surface-2 border border-border">
                   <button
                     type="button"
                     onClick={() => setViewMode("grid")}
                     className={cn(
-                      "p-2 rounded-lg transition-colors",
+                      "p-1.5 rounded-md transition-colors cursor-pointer",
                       viewMode === "grid"
-                        ? "bg-primary text-primary-foreground shadow-sm"
+                        ? "bg-primary text-primary-foreground shadow-xs"
                         : "text-muted-foreground hover:text-foreground",
                     )}
                     title="Vista Cuadrícula"
+                    aria-label="Vista Cuadrícula"
                   >
                     <LayoutGrid className="size-4" />
                   </button>
@@ -481,34 +402,34 @@ export function RoutinesClient({
                     type="button"
                     onClick={() => setViewMode("list")}
                     className={cn(
-                      "p-2 rounded-lg transition-colors",
+                      "p-1.5 rounded-md transition-colors cursor-pointer",
                       viewMode === "list"
-                        ? "bg-primary text-primary-foreground shadow-sm"
+                        ? "bg-primary text-primary-foreground shadow-xs"
                         : "text-muted-foreground hover:text-foreground",
                     )}
                     title="Vista Lista"
+                    aria-label="Vista Lista"
                   >
                     <List className="size-4" />
                   </button>
                 </div>
 
-                {/* Seed Open Source Catalog Button */}
                 <Button
                   variant="outline"
+                  size="sm"
                   onClick={handleSeedCatalog}
                   disabled={isSeeding}
-                  className="rounded-xl gap-2 h-10 px-4 font-bold text-xs uppercase tracking-wider border-border bg-muted/40 hover:bg-muted text-foreground"
+                  className="h-9 gap-1.5"
                   title="Importar catálogo open-source gratuito (+800 ejercicios)"
                 >
                   {isSeeding ? (
                     <Loader2 className="size-4 animate-spin text-primary" />
                   ) : (
-                    <Sparkles className="size-4 text-amber-500" />
+                    <Sparkles className="size-4 text-warning" />
                   )}
                   {isSeeding ? "Sincronizando..." : "Poblar Catálogo (+800)"}
                 </Button>
 
-                {/* Add New Exercise Dialog */}
                 <NewExerciseDialog
                   open={isNewExOpen}
                   onOpenChange={setIsNewExOpen}
@@ -517,54 +438,50 @@ export function RoutinesClient({
                   onSubmit={handleCreateExerciseSubmit}
                   isLoading={creatingEx}
                 />
-              </div>
-            </div>
+              </>
+            }
+          />
 
-            {/* Muscle Group Quick Pills */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar">
-              <span className="text-[10px] uppercase font-bold text-muted-foreground mr-1 shrink-0">
-                Grupo:
-              </span>
-              {MUSCLE_GROUPS.map((mg) => (
-                <button
-                  key={mg.id}
-                  type="button"
-                  onClick={() => setSelectedMuscle(mg.id)}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors whitespace-nowrap ${
-                    selectedMuscle === mg.id
-                      ? "bg-primary text-primary-foreground shadow-md shadow-primary/20"
-                      : "bg-white/5 text-muted-foreground hover:text-foreground hover:bg-white/10"
-                  }`}
-                >
-                  {mg.label}
-                </button>
-              ))}
-            </div>
+          {/* Muscle Group Quick Pills */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar">
+            <span className="text-xs font-medium text-muted-foreground mr-1 shrink-0">
+              Grupo:
+            </span>
+            {MUSCLE_GROUPS.map((mg) => (
+              <button
+                key={mg.id}
+                type="button"
+                onClick={() => setSelectedMuscle(mg.id)}
+                className={cn(
+                  "px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap cursor-pointer",
+                  selectedMuscle === mg.id
+                    ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                    : "bg-card border-border text-muted-foreground hover:text-foreground hover:bg-surface-2",
+                )}
+              >
+                {mg.label}
+              </button>
+            ))}
           </div>
 
           {/* Exercises Presentation View */}
           {viewMode === "grid" ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
               {paginatedExercises.map((ex) => (
                 <div
                   key={ex.id}
-                  className="glass-card p-5 rounded-3xl border-white/10 hover:border-primary/30 transition-colors group flex flex-col justify-between backdrop-blur-md bg-white/2"
+                  className="bg-card p-5 rounded-xl border border-border hover:border-primary/40 transition-colors group flex flex-col justify-between shadow-xs"
                 >
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="size-10 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-primary group-hover:border-primary/40 transition-colors">
-                        <Dumbbell className="size-5" />
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="size-9 rounded-lg bg-surface border border-border flex items-center justify-center text-primary shrink-0">
+                        <Dumbbell className="size-4" />
                       </div>
-                      <Badge
-                        variant="outline"
-                        className="text-[9px] font-bold uppercase tracking-wider bg-primary/10 text-primary border-primary/30"
-                      >
-                        {ex.muscleGroup || "General"}
-                      </Badge>
+                      <Badge variant="neutral">{ex.muscleGroup || "General"}</Badge>
                     </div>
 
                     <div>
-                      <h4 className="text-base font-serif font-bold text-foreground leading-tight group-hover:text-primary transition-colors">
+                      <h4 className="text-sm font-semibold text-foreground leading-snug group-hover:text-primary transition-colors">
                         {ex.name}
                       </h4>
                       <p className="text-xs text-muted-foreground line-clamp-2 mt-1 leading-relaxed">
@@ -573,51 +490,42 @@ export function RoutinesClient({
                     </div>
                   </div>
 
-                  <div className="pt-4 mt-3 border-t border-white/5 flex items-center justify-between">
+                  <div className="pt-3 mt-4 border-t border-border flex items-center justify-between">
                     {ex.demoUrl || ex.videoUrl ? (
                       <a
                         href={ex.demoUrl || ex.videoUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[10px] font-bold text-primary uppercase tracking-wider flex items-center gap-1.5 hover:underline"
+                        className="text-xs font-medium text-primary flex items-center gap-1.5 hover:underline"
                       >
-                        <Video className="size-3.5" /> Ver Demo Video
+                        <Video className="size-3.5" /> Ver Demo
                       </a>
                     ) : (
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
-                        Guía Estándar
-                      </span>
+                      <span className="text-xs text-muted-foreground">Guía Estándar</span>
                     )}
-                    <span className="text-[10px] text-muted-foreground font-mono">
-                      ID #{ex.id.substring(0, 5)}
+                    <span className="text-xs text-muted-foreground font-mono">
+                      #{ex.id.substring(0, 5)}
                     </span>
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="glass-card border-white/10 rounded-3xl overflow-hidden backdrop-blur-md">
-              <div className="divide-y divide-white/5">
+            <Section noPadding>
+              <div className="divide-y divide-border">
                 {paginatedExercises.map((ex) => (
                   <div
                     key={ex.id}
-                    className="p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-white/5 transition-colors"
+                    className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-surface/80 transition-colors"
                   >
-                    <div className="flex items-center gap-4">
-                      <div className="size-10 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
-                        <Dumbbell className="size-5" />
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="size-9 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
+                        <Dumbbell className="size-4" />
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="text-sm font-bold text-foreground">
-                            {ex.name}
-                          </h4>
-                          <Badge
-                            variant="outline"
-                            className="text-[9px] font-bold uppercase bg-white/5 border-white/10"
-                          >
-                            {ex.muscleGroup || "General"}
-                          </Badge>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h4 className="text-sm font-semibold text-foreground">{ex.name}</h4>
+                          <Badge variant="neutral">{ex.muscleGroup || "General"}</Badge>
                         </div>
                         <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
                           {ex.description || "Sin descripción de ejecución."}
@@ -630,7 +538,7 @@ export function RoutinesClient({
                         href={ex.demoUrl || ex.videoUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[10px] font-bold text-primary uppercase tracking-wider flex items-center gap-1 hover:underline shrink-0"
+                        className="text-xs font-medium text-primary flex items-center gap-1 hover:underline shrink-0"
                       >
                         <Video className="size-3.5" /> Demo Video
                       </a>
@@ -638,22 +546,17 @@ export function RoutinesClient({
                   </div>
                 ))}
               </div>
-            </div>
+            </Section>
           )}
 
           {filteredExercises.length === 0 && (
-            <div className="text-center py-16 glass-card rounded-3xl border-dashed border-white/10">
-              <Dumbbell className="size-12 text-muted-foreground mx-auto mb-3 opacity-30" />
-              <h3 className="text-xl font-serif text-foreground">
-                No se encontraron ejercicios
-              </h3>
-              <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-                Pruebe filtrando por otro grupo muscular o agregue uno nuevo al catálogo.
-              </p>
-            </div>
+            <EmptyState
+              icon={Dumbbell}
+              title="No se encontraron ejercicios"
+              description="Prueba filtrando por otro grupo muscular o agrega uno nuevo al catálogo."
+            />
           )}
 
-          {/* Exercise Catalog Pagination Bar */}
           <PaginationBar
             currentPage={exercisePage || 1}
             totalPages={totalExercisePages}
@@ -667,7 +570,6 @@ export function RoutinesClient({
         </TabsContent>
       </Tabs>
 
-      {/* Routine Simulator Modal */}
       {simulatingPlan && (
         <RoutineSimulator
           isOpen={!!simulatingPlan}

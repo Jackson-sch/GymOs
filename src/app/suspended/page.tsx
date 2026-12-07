@@ -1,16 +1,12 @@
 import React from "react";
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { checkActiveAccess } from "@/lib/security";
+import { checkActiveAccess, getServerSession } from "@/lib/security";
 import { SuspendedClient } from "./SuspendedClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function SuspendedPage() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getServerSession();
 
   if (!session?.user) {
     redirect("/login");

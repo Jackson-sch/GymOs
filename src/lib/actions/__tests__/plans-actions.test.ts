@@ -16,6 +16,15 @@ import { getPlansAction } from '../plans-actions';
 
 vi.mock('@/lib/security', () => ({
   verifySession: vi.fn().mockResolvedValue(true),
+  requireTenant: vi.fn().mockResolvedValue({
+    user: { id: 'user-1', role: 'ADMIN', organizationId: 'org-1' },
+    organizationId: 'org-1',
+    branchId: null,
+    role: 'ADMIN',
+  }),
+  tenantWhere: vi.fn((t: { organizationId: string | null }) =>
+    t.organizationId ? { organizationId: t.organizationId } : {}
+  ),
 }));
 
 describe('Plans Server Actions', () => {

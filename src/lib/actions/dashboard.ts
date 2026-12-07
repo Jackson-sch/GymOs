@@ -3,14 +3,15 @@
 import { prisma } from "@/lib/prisma";
 import { startOfMonth, subMonths, format, endOfMonth, startOfDay, endOfDay } from "date-fns";
 import { es } from "date-fns/locale";
-import { verifySession } from "@/lib/security";
+import { requireTenant, tenantWhere } from "@/lib/security";
 
 function getBranchWhere(branchId?: string) {
   return branchId && branchId !== "ALL" ? { branchId } : {};
 }
 
 export async function getDashboardStats(branchId?: string) {
-  await verifySession();
+  const tenant = await requireTenant();
+  const orgFilter = tenantWhere(tenant);
   const now = new Date();
   const currentMonthStart = startOfMonth(now);
   const prevMonthStart = startOfMonth(subMonths(now, 1));
@@ -20,6 +21,7 @@ export async function getDashboardStats(branchId?: string) {
   next7Days.setDate(next7Days.getDate() + 7);
 
   const bWhere = getBranchWhere(branchId);
+  const scopeWhere = { ...orgFilter, ...bWhere };
 
   const [
     activeMembers,
@@ -31,24 +33,25 @@ export async function getDashboardStats(branchId?: string) {
     expiringMembershipsCount,
     classesTodayCount,
   ] = await Promise.all([
-    prisma.member.count({ where: { ...bWhere, status: "ACTIVE" } }),
+    prisma.member.count({ where: { ...scopeWhere, status: "ACTIVE" } }),
     prisma.member.count({
-      where: { ...bWhere, createdAt: { gte: currentMonthStart } },
+      where: { ...scopeWhere, createdAt: { gte: currentMonthStart } },
     }),
     prisma.member.count({
-      where: { ...bWhere, createdAt: { gte: prevMonthStart, lte: prevMonthEnd } },
+      where: { ...scopeWhere, createdAt: { gte: prevMonthStart, lte: prevMonthEnd } },
     }),
     prisma.payment.aggregate({
-      where: { ...bWhere, status: "COMPLETED", paidAt: { gte: currentMonthStart } },
+      where: { ...scopeWhere, status: "COMPLETED", paidAt: { gte: currentMonthStart } },
       _sum: { amount: true },
     }),
     prisma.payment.aggregate({
-      where: { ...bWhere, status: "COMPLETED", paidAt: { gte: prevMonthStart, lte: prevMonthEnd } },
+      where: { ...scopeWhere, status: "COMPLETED", paidAt: { gte: prevMonthStart, lte: prevMonthEnd } },
       _sum: { amount: true },
     }),
     prisma.attendance.count({
       where: {
         ...bWhere,
+        member: orgFilter,
         checkIn: {
           gte: startOfDay(new Date()),
           lte: endOfDay(new Date()),
@@ -58,7 +61,7 @@ export async function getDashboardStats(branchId?: string) {
     prisma.membership.count({
       where: {
         status: "ACTIVE",
-        ...(branchId && branchId !== "ALL" ? { member: { branchId } } : {}),
+        member: scopeWhere,
         endDate: {
           gte: now,
           lte: next7Days,
@@ -67,7 +70,7 @@ export async function getDashboardStats(branchId?: string) {
     }),
     prisma.class.count({
       where: {
-        ...bWhere,
+        ...scopeWhere,
         startTime: {
           gte: startOfDay(now),
           lte: endOfDay(now),
@@ -100,7 +103,8 @@ export async function getDashboardStats(branchId?: string) {
 }
 
 export async function getRevenueData(branchId?: string) {
-  await verifySession();
+  const tenant = await requireTenant();
+  const orgFilter = tenantWhere(tenant);
   const months = Array.from({ length: 6 }).map((_, i) => subMonths(new Date(), 5 - i));
   const bWhere = getBranchWhere(branchId);
 
@@ -108,6 +112,7 @@ export async function getRevenueData(branchId?: string) {
     months.map(async (month) => {
       const result = await prisma.payment.aggregate({
         where: {
+          ...orgFilter,
           ...bWhere,
           status: "COMPLETED",
           paidAt: {
@@ -128,14 +133,15 @@ export async function getRevenueData(branchId?: string) {
 }
 
 export async function getPlanComposition(branchId?: string) {
-  await verifySession();
-  const bFilter = branchId && branchId !== "ALL" ? { member: { branchId } } : {};
+  const tenant = await requireTenant();
+  const orgFilter = tenantWhere(tenant);
+  const bFilter = branchId && branchId !== "ALL" ? { branchId } : {};
 
   const plans = await prisma.plan.findMany({
-    where: { isActive: true },
+    where: { isActive: true, ...orgFilter },
     include: {
       _count: {
-        select: { memberships: { where: { status: "ACTIVE", ...bFilter } } },
+        select: { memberships: { where: { status: "ACTIVE", member: { ...orgFilter, ...bFilter } } } },
       },
     },
   });
@@ -150,17 +156,19 @@ export async function getPlanComposition(branchId?: string) {
 }
 
 export async function getRecentActivity(branchId?: string) {
-  await verifySession();
+  const tenant = await requireTenant();
+  const orgFilter = tenantWhere(tenant);
   const bWhere = getBranchWhere(branchId);
 
   const [auditLogs, attendances] = await Promise.all([
     prisma.auditLog.findMany({
+      where: orgFilter,
       take: 10,
       orderBy: { createdAt: "desc" },
       include: { user: true },
     }),
     prisma.attendance.findMany({
-      where: bWhere,
+      where: { ...bWhere, member: orgFilter },
       take: 10,
       orderBy: { checkIn: "desc" },
       include: { member: true },
@@ -196,12 +204,14 @@ export async function getRecentActivity(branchId?: string) {
 }
 
 export async function getAttendanceHeatmap(branchId?: string) {
-  await verifySession();
+  const tenant = await requireTenant();
+  const orgFilter = tenantWhere(tenant);
   const bWhere = getBranchWhere(branchId);
 
   const attendances = await prisma.attendance.findMany({
     where: {
       ...bWhere,
+      member: orgFilter,
       checkIn: {
         gte: subMonths(new Date(), 1),
       },
@@ -237,7 +247,8 @@ export async function getAttendanceHeatmap(branchId?: string) {
 }
 
 export async function getWeeklyAttendance(branchId?: string) {
-  await verifySession();
+  const tenant = await requireTenant();
+  const orgFilter = tenantWhere(tenant);
   const last7Days = Array.from({ length: 7 }).map((_, i) => {
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));
@@ -251,6 +262,7 @@ export async function getWeeklyAttendance(branchId?: string) {
       const count = await prisma.attendance.count({
         where: {
           ...bWhere,
+          member: orgFilter,
           checkIn: {
             gte: startOfDay(date),
             lte: endOfDay(date),
@@ -271,7 +283,7 @@ import { getConfig } from "@/lib/config";
 
 export async function getCurrentOccupancyAction(branchId?: string) {
   try {
-    await verifySession();
+    const tenant = await requireTenant();
     const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
     const bWhere = getBranchWhere(branchId);
 
@@ -279,6 +291,7 @@ export async function getCurrentOccupancyAction(branchId?: string) {
       prisma.attendance.count({
         where: {
           ...bWhere,
+          member: tenantWhere(tenant),
           checkIn: { gte: twoHoursAgo },
         },
       }),

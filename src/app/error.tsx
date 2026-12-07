@@ -15,20 +15,21 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <div className="flex min-h-screen w-full flex-col items-center justify-center bg-zinc-950 p-6 text-zinc-100">
-      <div className="relative mx-auto flex max-w-md flex-col items-center rounded-2xl border border-white/10 bg-zinc-900/50 p-5 sm:p-8 text-center backdrop-blur-xl shadow-2xl">
-        <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10 text-red-400 border border-red-500/20 shadow-lg shadow-red-500/10">
-          <AlertTriangle className="h-8 w-8 animate-pulse" />
+    <div className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-6 text-foreground">
+      <div className="mx-auto flex max-w-md flex-col items-center rounded-xl border border-border bg-card p-6 sm:p-8 text-center">
+        <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-xl bg-danger-subtle text-danger border border-danger/30">
+          <AlertTriangle className="h-7 w-7" />
         </div>
-        <h2 className="mb-2 font-serif text-2xl font-bold tracking-tight text-white">
+        <h2 className="mb-2 text-xl font-semibold tracking-tight text-foreground">
           Ha ocurrido un error inesperado
         </h2>
-        <p className="mb-6 text-sm leading-relaxed text-zinc-400">
+        <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
           Hemos detectado un problema al cargar esta vista en GymOS. Nuestro equipo ha sido notificado del incidente.
         </p>
-        <button type="button"
+        <button
+          type="button"
           onClick={() => reset()}
-          className="flex items-center gap-2 rounded-xl bg-linear-to-r from-red-600 to-amber-600 px-6 py-3 font-semibold text-white shadow-lg transition-transform hover:scale-105 active:scale-95"
+          className="flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
         >
           <RotateCcw className="h-4 w-4" />
           <span>Intentar de nuevo</span>

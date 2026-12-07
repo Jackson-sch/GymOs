@@ -1,19 +1,28 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { logError } from "@/lib/logger";
 
 export async function GET() {
   try {
-    // Check DB connectivity
     const startDb = Date.now();
     await prisma.$queryRaw`SELECT 1`;
     const dbLatency = Date.now() - startDb;
 
-    // Optional: check other things like Cloudinary if needed, but DB is primary
-    const isHealthy = true;
+    const providers = {
+      supabaseAuth: Boolean(
+        process.env.NEXT_PUBLIC_SUPABASE_URL &&
+          process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+      ),
+      resend: Boolean(process.env.RESEND_API_KEY),
+      twilio: Boolean(
+        process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN
+      ),
+      cronSecret: Boolean(process.env.CRON_SECRET?.trim()),
+    };
 
     return NextResponse.json(
       {
-        status: isHealthy ? "healthy" : "unhealthy",
+        status: "healthy",
         timestamp: new Date().toISOString(),
         services: {
           database: {
@@ -21,12 +30,13 @@ export async function GET() {
             latencyMs: dbLatency,
           },
         },
-        version: process.env.NEXT_PUBLIC_APP_VERSION || "1.0.0",
+        providers,
+        version: process.env.NEXT_PUBLIC_APP_VERSION || "2.0.0",
       },
-      { status: isHealthy ? 200 : 503 }
+      { status: 200 }
     );
   } catch (error) {
-    console.error("Health check failed:", error);
+    logError("Health check failed", { module: "api.health" }, error);
     return NextResponse.json(
       {
         status: "unhealthy",

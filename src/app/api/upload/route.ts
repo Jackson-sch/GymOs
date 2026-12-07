@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { getServerSession } from "@/lib/security";
 import { uploadFile, deleteFile } from "@/lib/storage";
-import { headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
 
@@ -10,9 +9,7 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(req: NextRequest) {
   try {
-    const session = await auth.api.getSession({
-      headers: await headers()
-    });
+    const session = await getServerSession();
 
     if (!session) {
       return NextResponse.json({ error: "No autorizado" }, { status: 401 });
@@ -70,9 +67,7 @@ export async function POST(req: NextRequest) {
  */
 export async function DELETE(req: NextRequest) {
   try {
-    const session = await auth.api.getSession({
-      headers: await headers()
-    });
+    const session = await getServerSession();
 
     if (!session) {
       return NextResponse.json({ error: "No autorizado" }, { status: 401 });

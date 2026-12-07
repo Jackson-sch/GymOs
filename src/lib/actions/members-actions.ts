@@ -4,7 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { serialize } from "@/lib/utils";
-import { auth } from "../auth";
+import { inviteAuthUser } from "@/lib/supabase/auth-provisioning";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createAuditLog } from "@/lib/audit";
 import { verifySession } from "@/lib/security";
 import { memberSchema, type MemberInput } from "@/lib/validations/members";
@@ -272,38 +273,28 @@ export async function enablePortalAccess(memberId: string) {
     if (!member) return { success: false, error: "Socio no encontrado" };
     if (!member.email) return { success: false, error: "El socio debe tener un correo electrónico" };
 
-    let user = await prisma.user.findUnique({
-      where: { email: member.email }
+    const { user, invited, tempPassword } = await inviteAuthUser({
+      email: member.email,
+      name: member.fullName,
+      role: "MEMBER",
+      organizationId: member.organizationId,
+      branchId: member.branchId,
+      redirectPath: "/portal",
     });
 
-    if (!user) {
-      try {
-        // Usar el DNI como contraseña inicial para que el socio ingrese y luego cambie la clave
-        const initialPassword = member.dni || (crypto.randomBytes(16).toString("hex") + "A1!");
-        const res = await auth.api.signUpEmail({
-          body: {
-            email: member.email,
-            password: initialPassword,
-            name: member.fullName,
-          }
-        });
-        user = res.user as any;
-      } catch (err: any) {
-        return { success: false, error: "El correo ya está registrado en otra cuenta o la contraseña es inválida" };
-      }
-    }
-
-    if (!user) return { success: false, error: "Error al crear usuario en el sistema de autenticación" };
-
-    // Asegurar rol MEMBER, link y forzar cambio de contraseña
     await prisma.user.update({
       where: { id: user.id },
-      data: { role: "MEMBER", mustChangePassword: true, emailVerified: true, isActive: true }
+      data: {
+        role: "MEMBER",
+        isActive: true,
+        organizationId: member.organizationId ?? user.organizationId,
+        branchId: member.branchId ?? user.branchId,
+      },
     });
 
     await prisma.member.update({
       where: { id: memberId },
-      data: { userId: user.id }
+      data: { userId: user.id },
     });
 
     revalidatePath(`/members/${memberId}`);
@@ -312,10 +303,18 @@ export async function enablePortalAccess(memberId: string) {
       action: "ENABLE_PORTAL_ACCESS",
       entity: "Member",
       entityId: memberId,
-      newData: { userId: user.id, email: member.email }
+      newData: { userId: user.id, email: member.email },
     });
 
-    return { success: true, message: "Acceso al portal habilitado y correo de configuración enviado" };
+    return {
+      success: true,
+      tempPassword,
+      message: invited
+        ? "Acceso al portal habilitado e invitación enviada por correo"
+        : tempPassword
+          ? "Acceso al portal habilitado con contraseña temporal"
+          : "Acceso al portal habilitado",
+    };
   } catch (error: any) {
     console.error("Error enabling portal access:", error);
     return { success: false, error: error.message || "Error al habilitar acceso" };
@@ -340,12 +339,14 @@ export async function disablePortalAccess(memberId: string) {
       data: { userId: null }
     });
 
-    // Eliminar sesiones del usuario para cerrar la sesión
-    await prisma.session.deleteMany({
-      where: { userId }
-    });
+    // Eliminar de Supabase Auth y de public.user si es posible, si no, desactivar
+    try {
+      const admin = createAdminClient();
+      await admin.auth.admin.deleteUser(userId);
+    } catch (err) {
+      after(() => console.warn("Could not delete Supabase auth user:", err));
+    }
 
-    // Eliminar el usuario de la base de datos si es posible, si no, desactivarlo
     try {
       await prisma.user.delete({
         where: { id: userId }

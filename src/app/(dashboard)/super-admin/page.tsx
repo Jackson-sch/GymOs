@@ -1,8 +1,10 @@
 import React from "react";
 import { getOrganizationsAction, getSuperAdminStatsAction } from "@/lib/actions/organization-actions";
 import { SuperAdminClient } from "./SuperAdminClient";
-import { verifySession } from "@/lib/security";
+import { getServerSession } from "@/lib/security";
 import { redirect } from "next/navigation";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Super Admin SaaS | GymOS Platform",
@@ -10,9 +12,13 @@ export const metadata = {
 };
 
 export default async function SuperAdminPage() {
-  const session = await verifySession(["SUPER_ADMIN"]);
-  
-  if (!session) {
+  const session = await getServerSession();
+
+  if (!session?.user) {
+    redirect("/login");
+  }
+
+  if (session.user.role !== "SUPER_ADMIN") {
     redirect("/");
   }
 

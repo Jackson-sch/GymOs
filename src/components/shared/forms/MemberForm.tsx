@@ -97,18 +97,18 @@ export function MemberForm({ initialData, onSuccess }: MemberFormProps) {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <div className="grid grid-cols-2 gap-4 pt-4">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
           <FormField
             control={form.control}
             name="fullName"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] uppercase tracking-widest text-muted-foreground">Nombre Completo</FormLabel>
+                <FormLabel className="text-xs font-medium text-muted-foreground">Nombre Completo</FormLabel>
                 <FormControl>
-                  <Input className="bg-white/5 border-white/10" placeholder="Ej. Juan Pérez" {...field} />
+                  <Input className="bg-background border-border h-10" placeholder="Ej. Juan Pérez" {...field} />
                 </FormControl>
-                <FormMessage className="text-[10px] font-bold uppercase" />
+                <FormMessage className="text-xs font-medium" />
               </FormItem>
             )}
           />
@@ -117,27 +117,27 @@ export function MemberForm({ initialData, onSuccess }: MemberFormProps) {
             name="dni"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] uppercase tracking-widest text-muted-foreground">DNI / Documento</FormLabel>
+                <FormLabel className="text-xs font-medium text-muted-foreground">DNI / Documento</FormLabel>
                 <FormControl>
-                  <Input className="bg-white/5 border-white/10" placeholder="88888888" {...field} />
+                  <Input className="bg-background border-border h-10 font-mono" placeholder="88888888" {...field} />
                 </FormControl>
-                <FormMessage className="text-[10px] font-bold uppercase" />
+                <FormMessage className="text-xs font-medium" />
               </FormItem>
             )}
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField
             control={form.control}
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] uppercase tracking-widest text-muted-foreground">Email Personal</FormLabel>
+                <FormLabel className="text-xs font-medium text-muted-foreground">Email Personal</FormLabel>
                 <FormControl>
-                  <Input type="email" className="bg-white/5 border-white/10" placeholder="juan@ejemplo.com" {...field} />
+                  <Input type="email" className="bg-background border-border h-10" placeholder="juan@ejemplo.com" {...field} />
                 </FormControl>
-                <FormMessage className="text-[10px] font-bold uppercase" />
+                <FormMessage className="text-xs font-medium" />
               </FormItem>
             )}
           />
@@ -146,27 +146,27 @@ export function MemberForm({ initialData, onSuccess }: MemberFormProps) {
             name="phone"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] uppercase tracking-widest text-muted-foreground">Teléfono</FormLabel>
+                <FormLabel className="text-xs font-medium text-muted-foreground">Teléfono</FormLabel>
                 <FormControl>
-                  <Input className="bg-white/5 border-white/10" placeholder="+51 999..." {...field} />
+                  <Input className="bg-background border-border h-10" placeholder="+51 999..." {...field} />
                 </FormControl>
-                <FormMessage className="text-[10px] font-bold uppercase" />
+                <FormMessage className="text-xs font-medium" />
               </FormItem>
             )}
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField
             control={form.control}
             name="address"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] uppercase tracking-widest text-muted-foreground">Dirección (Opcional)</FormLabel>
+                <FormLabel className="text-xs font-medium text-muted-foreground">Dirección (Opcional)</FormLabel>
                 <FormControl>
-                  <Input className="bg-white/5 border-white/10" placeholder="Calle Ejemplo 123..." {...field} />
+                  <Input className="bg-background border-border h-10" placeholder="Calle Ejemplo 123..." {...field} />
                 </FormControl>
-                <FormMessage className="text-[10px] font-bold uppercase" />
+                <FormMessage className="text-xs font-medium" />
               </FormItem>
             )}
           />
@@ -175,23 +175,23 @@ export function MemberForm({ initialData, onSuccess }: MemberFormProps) {
             name="pin"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] uppercase tracking-widest text-muted-foreground">PIN de Acceso (4-6 dígitos)</FormLabel>
+                <FormLabel className="text-xs font-medium text-muted-foreground">PIN de Acceso (4-6 dígitos)</FormLabel>
                 <FormControl>
-                  <Input type="password" maxLength={6} className="bg-white/5 border-white/10 tracking-widest font-mono" placeholder="••••" {...field} />
+                  <Input type="password" maxLength={6} className="bg-background border-border h-10 tracking-widest font-mono" placeholder="••••" {...field} />
                 </FormControl>
-                <FormMessage className="text-[10px] font-bold uppercase" />
+                <FormMessage className="text-xs font-medium" />
               </FormItem>
             )}
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField
             control={form.control}
             name="birthDate"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] uppercase tracking-widest text-muted-foreground">Fecha de Nacimiento</FormLabel>
+                <FormLabel className="text-xs font-medium text-muted-foreground">Fecha de Nacimiento</FormLabel>
                 <FormControl>
                   <DatePicker
                     value={field.value}
@@ -199,7 +199,7 @@ export function MemberForm({ initialData, onSuccess }: MemberFormProps) {
                     placeholder="Seleccionar fecha de nacimiento..."
                   />
                 </FormControl>
-                <FormMessage className="text-[10px] font-bold uppercase" />
+                <FormMessage className="text-xs font-medium" />
               </FormItem>
             )}
           />
@@ -208,29 +208,29 @@ export function MemberForm({ initialData, onSuccess }: MemberFormProps) {
             name="status"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] uppercase tracking-widest text-muted-foreground">Estado</FormLabel>
+                <FormLabel className="text-xs font-medium text-muted-foreground">Estado</FormLabel>
                 <Select value={field.value} onValueChange={field.onChange}>
                   <FormControl>
-                    <SelectTrigger className="bg-muted/40 border-border text-foreground h-12 w-full">
+                    <SelectTrigger className="bg-background border-border text-foreground h-10 w-full">
                       <SelectValue placeholder="Seleccionar estado" />
                     </SelectTrigger>
                   </FormControl>
-                  <SelectContent className="bg-popover border-border text-popover-foreground backdrop-blur-xl">
+                  <SelectContent className="bg-popover border-border text-popover-foreground">
                     <SelectItem value="ACTIVE">Activo</SelectItem>
                     <SelectItem value="INACTIVE">Inactivo</SelectItem>
                     <SelectItem value="SUSPENDED">Suspendido</SelectItem>
                   </SelectContent>
                 </Select>
-                <FormMessage className="text-[10px] font-bold uppercase" />
+                <FormMessage className="text-xs font-medium" />
               </FormItem>
             )}
           />
         </div>
 
-        <Button 
-          type="submit" 
+        <Button
+          type="submit"
           disabled={loading}
-          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground h-12 font-bold uppercase tracking-widest gap-2"
+          className="w-full h-11 rounded-lg font-semibold gap-2"
         >
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           {initialData ? "Actualizar Socio" : "Registrar Socio"}

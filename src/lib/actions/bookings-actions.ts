@@ -12,14 +12,15 @@ import { es } from "date-fns/locale";
 import { getConfig } from "@/lib/config";
 import React from "react";
 import { serialize } from "@/lib/utils";
-import { verifySession } from "@/lib/security";
+import { requireTenant, tenantWhere } from "@/lib/security";
 
 export async function getBookings(classId?: string, memberId?: string) {
-  await verifySession();
+  const tenant = await requireTenant();
   return await prisma.classBooking.findMany({
     where: {
       ...(classId && { classId }),
       ...(memberId && { memberId }),
+      class: tenantWhere(tenant),
     },
     include: { class: true, member: true },
     orderBy: { bookedAt: "desc" },
@@ -27,33 +28,33 @@ export async function getBookings(classId?: string, memberId?: string) {
 }
 
 export async function getBookingById(id: string) {
-  await verifySession();
-  return await prisma.classBooking.findUnique({
-    where: { id },
+  const tenant = await requireTenant();
+  return await prisma.classBooking.findFirst({
+    where: { id, class: tenantWhere(tenant) },
     include: { class: true, member: true },
   });
 }
 
 export async function createBooking(data: { classId: string; memberId: string }) {
-  const session = await verifySession();
-  const userRole = (session.user as any).role;
-  if (userRole === "MEMBER") {
-    const member = await prisma.member.findUnique({ where: { userId: session.user.id } });
+  const tenant = await requireTenant();
+  const orgFilter = tenantWhere(tenant);
+  if (tenant.role === "MEMBER") {
+    const member = await prisma.member.findUnique({ where: { userId: tenant.user.id } });
     if (!member || member.id !== data.memberId) {
       return { success: false, error: "No tienes permiso para reservar en nombre de otro socio" };
     }
   }
 
   const existing = await prisma.classBooking.findFirst({
-    where: { classId: data.classId, memberId: data.memberId, status: "CONFIRMED" },
+    where: { classId: data.classId, memberId: data.memberId, status: "CONFIRMED", class: orgFilter },
   });
   
   if (existing) {
     return { success: false, error: "Ya tienes una reserva confirmada para esta clase" };
   }
   
-  const classData = await prisma.class.findUnique({
-    where: { id: data.classId },
+  const classData = await prisma.class.findFirst({
+    where: { id: data.classId, ...orgFilter },
     include: { 
       _count: { select: { bookings: { where: { status: "CONFIRMED" } } } } 
     },
@@ -83,8 +84,8 @@ export async function createBooking(data: { classId: string; memberId: string })
     return { success: true, message: "Te has unido a la lista de espera" };
   }
   
-  const member = await prisma.member.findUnique({
-    where: { id: data.memberId },
+  const member = await prisma.member.findFirst({
+    where: { id: data.memberId, ...orgFilter },
     include: { memberships: { where: { status: "ACTIVE" }, take: 1 } },
   });
   
@@ -139,9 +140,9 @@ export async function createBooking(data: { classId: string; memberId: string })
 }
 
 export async function cancelBooking(id: string) {
-  const session = await verifySession();
-  const existing = await prisma.classBooking.findUnique({ 
-    where: { id },
+  const tenant = await requireTenant();
+  const existing = await prisma.classBooking.findFirst({ 
+    where: { id, class: tenantWhere(tenant) },
     include: { class: true, member: true }
   });
   
@@ -149,8 +150,7 @@ export async function cancelBooking(id: string) {
     return { success: false, error: "Reserva no encontrada" };
   }
 
-  const userRole = (session.user as any).role;
-  if (userRole === "MEMBER" && existing.member.userId !== session.user.id) {
+  if (tenant.role === "MEMBER" && existing.member.userId !== tenant.user.id) {
     return { success: false, error: "No tienes permiso para cancelar esta reserva" };
   }
   
@@ -189,7 +189,10 @@ export async function cancelBooking(id: string) {
 }
 
 export async function markAttended(id: string) {
-  await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER", "RECEPTIONIST"]);
+  const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER", "RECEPTIONIST"]);
+  const existing = await prisma.classBooking.findFirst({ where: { id, class: tenantWhere(tenant) } });
+  if (!existing) return { success: false, error: "Reserva no encontrada" };
+
   await prisma.classBooking.update({
     where: { id },
     data: { status: "ATTENDED" },
@@ -200,7 +203,10 @@ export async function markAttended(id: string) {
 }
 
 export async function markNoShow(id: string) {
-  await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER", "RECEPTIONIST"]);
+  const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER", "RECEPTIONIST"]);
+  const existing = await prisma.classBooking.findFirst({ where: { id, class: tenantWhere(tenant) } });
+  if (!existing) return { success: false, error: "Reserva no encontrada" };
+
   await prisma.classBooking.update({
     where: { id },
     data: { status: "NO_SHOW" },

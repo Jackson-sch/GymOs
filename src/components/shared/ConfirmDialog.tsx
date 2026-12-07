@@ -38,15 +38,15 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   return (
     <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="glass-card border-white/10 bg-zinc-950/95 backdrop-blur-2xl">
+      <AlertDialogContent className="bg-popover border-border rounded-xl">
         <AlertDialogHeader>
-          <AlertDialogTitle className="text-2xl font-serif">{title}</AlertDialogTitle>
-          <AlertDialogDescription className="text-sm text-muted-foreground font-sans">
+          <AlertDialogTitle className="text-lg font-semibold tracking-tight">{title}</AlertDialogTitle>
+          <AlertDialogDescription className="text-sm text-muted-foreground">
             {description}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter className="gap-2">
-          <AlertDialogCancel className="rounded-xl border-white/10 hover:bg-white/5 bg-transparent">
+          <AlertDialogCancel className="rounded-lg border-border hover:bg-surface-2 bg-background">
             {cancelText}
           </AlertDialogCancel>
           <AlertDialogAction
@@ -56,10 +56,10 @@ export function ConfirmDialog({
             }}
             disabled={isLoading}
             className={cn(
-              "rounded-xl font-semibold tracking-wide shadow-lg",
-              variant === "danger" && "bg-rose-600 hover:bg-rose-700 text-white shadow-rose-900/20",
-              variant === "primary" && "bg-primary hover:bg-primary/90 text-primary-foreground shadow-primary/20",
-              variant === "warning" && "bg-amber-600 hover:bg-amber-700 text-white shadow-amber-900/20"
+              "rounded-lg font-semibold",
+              variant === "danger" && "bg-danger hover:bg-danger/90 text-danger-foreground",
+              variant === "primary" && "bg-primary hover:bg-primary/90 text-primary-foreground",
+              variant === "warning" && "bg-warning hover:bg-warning/90 text-warning-foreground"
             )}
           >
             {isLoading ? "Procesando..." : confirmText}

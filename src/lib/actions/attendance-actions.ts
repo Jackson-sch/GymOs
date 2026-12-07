@@ -3,15 +3,19 @@
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { serialize } from "@/lib/utils";
-import { verifySession } from "@/lib/security";
+import { requireTenant, tenantWhere } from "@/lib/security";
 import { startOfDay } from "date-fns";
+import { evaluateAccessRules } from "@/lib/access-control";
+import { getConfigMap } from "@/lib/config";
+import { createAuditLog } from "@/lib/audit";
 
 
 
 export async function getRecentAttendanceAction() {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
     const attendance = await prisma.attendance.findMany({
+      where: { member: tenantWhere(tenant) },
       take: 300,
       orderBy: {
         checkIn: "desc",
@@ -42,12 +46,13 @@ export async function getRecentAttendanceAction() {
 
 export async function getCurrentOccupancyAction() {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
     // Definimos un umbral razonable (ej: las últimas 15 horas) para evitar contar registros antiguos del seed
     const fifteenHoursAgo = new Date(Date.now() - 15 * 60 * 60 * 1000);
     
     const count = await prisma.attendance.count({
       where: {
+        member: tenantWhere(tenant),
         checkOut: null,
         checkIn: {
           gte: fifteenHoursAgo
@@ -63,7 +68,8 @@ export async function getCurrentOccupancyAction() {
 
 export async function getAttendanceDashboardStatsAction() {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const orgFilter = tenantWhere(tenant);
     const today = new Date();
     const todayStart = startOfDay(today);
     const todayMonth = today.getMonth();
@@ -72,11 +78,12 @@ export async function getAttendanceDashboardStatsAction() {
     const [totalToday, activeMembersWithBirthdays, planDist] = await Promise.all([
       // Total check-ins today
       prisma.attendance.count({
-        where: { checkIn: { gte: todayStart } }
+        where: { checkIn: { gte: todayStart }, member: orgFilter }
       }),
       // Members with birthdays today
       prisma.member.findMany({
         where: {
+          ...orgFilter,
           status: "ACTIVE",
           birthDate: { not: null }
         },
@@ -84,7 +91,7 @@ export async function getAttendanceDashboardStatsAction() {
       }),
       // Plan distribution of active attendances
       prisma.attendance.findMany({
-        where: { checkOut: null },
+        where: { checkOut: null, member: orgFilter },
         include: {
           member: {
             include: {
@@ -121,35 +128,101 @@ export async function getAttendanceDashboardStatsAction() {
   }
 }
 
-export async function registerAttendanceAction(memberId: string, method: "QR" | "MANUAL" = "MANUAL") {
+export async function registerAttendanceAction(
+  memberId: string,
+  method: "QR" | "MANUAL" = "MANUAL"
+) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
-    // 1. Verificar si el socio existe y tiene membresía activa
-    const member = await prisma.member.findUnique({
-      where: { id: memberId },
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER", "RECEPTIONIST"]);
+    const orgFilter = tenantWhere(tenant);
+
+    const member = await prisma.member.findFirst({
+      where: { id: memberId, ...orgFilter },
       include: {
         memberships: {
-          where: {
-            status: "ACTIVE",
-            endDate: { gte: new Date() }
-          }
-        }
-      }
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          include: { plan: true },
+        },
+      },
     });
 
     if (!member) return { success: false, error: "Socio no encontrado" };
-    if (member.memberships.length === 0) return { success: false, error: "Socio sin membresía activa o vencida" };
 
-    // 2. Registrar asistencia
-    const newAttendance = await prisma.attendance.create({
-      data: {
-        memberId: memberId,
-        method: method,
-        checkIn: new Date(),
+    const now = new Date();
+    const [unpaidPayment, latestAttendance, configMap] = await Promise.all([
+      prisma.payment.findFirst({
+        where: {
+          memberId: member.id,
+          ...orgFilter,
+          status: "PARTIAL",
+          balanceRemaining: { gt: 0 },
+        },
+        select: { id: true },
+      }),
+      prisma.attendance.findFirst({
+        where: { memberId: member.id },
+        orderBy: { checkIn: "desc" },
+        select: { checkIn: true },
+      }),
+      getConfigMap(["ANTI_PASSBACK_MINUTES", "BLOCK_DEBT_ACCESS"]),
+    ]);
+
+    const parsedAntiPassback = parseInt(configMap["ANTI_PASSBACK_MINUTES"] || "10", 10);
+    const antiPassbackMinutes = Number.isFinite(parsedAntiPassback) ? parsedAntiPassback : 10;
+    const blockOnDebt = configMap["BLOCK_DEBT_ACCESS"] !== "false";
+    const effectiveBranchId = member.branchId ?? tenant.branchId ?? null;
+    const membership = member.memberships[0] ?? null;
+
+    const decision = evaluateAccessRules({
+      memberStatus: member.status,
+      membership: membership
+        ? {
+            status: membership.status,
+            endDate: membership.endDate,
+            remainingSessions: membership.remainingSessions,
+            plan: {
+              totalSessions: membership.plan.totalSessions,
+              allowedBranchIds: membership.plan.allowedBranchIds,
+              accessStartHour: membership.plan.accessStartHour,
+              accessEndHour: membership.plan.accessEndHour,
+            },
+          }
+        : null,
+      now,
+      branchId: effectiveBranchId,
+      hasUnpaidDebt: Boolean(unpaidPayment),
+      blockOnDebt,
+      lastCheckInAt: latestAttendance?.checkIn ?? null,
+      antiPassbackMinutes,
+    });
+
+    if (!decision.allowed) {
+      return { success: false, code: decision.code, error: decision.reason };
+    }
+
+    const newAttendance = await prisma.$transaction(async (tx) => {
+      const attendance = await tx.attendance.create({
+        data: {
+          memberId: member.id,
+          method,
+          checkIn: now,
+          branchId: effectiveBranchId,
+        },
+      });
+
+      if (membership && membership.plan.totalSessions != null) {
+        await tx.membership.update({
+          where: { id: membership.id },
+          data: { remainingSessions: { decrement: 1 } },
+        });
       }
+
+      return attendance;
     });
 
     revalidatePath("/attendance");
+    revalidatePath(`/members/${member.id}`);
     return { success: true, data: serialize(newAttendance) };
   } catch (error) {
     console.error("Error registering attendance:", error);
@@ -159,87 +232,165 @@ export async function registerAttendanceAction(memberId: string, method: "QR" | 
 
 export async function processKioskCheckInAction(code: string) {
   try {
-    // Note: If kiosk runs on a dedicated device, it should be logged in as an admin or have a special role.
-    await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
-    // 1. Find member by DNI, QR Code, or PIN
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER", "RECEPTIONIST"]);
+    const orgFilter = tenantWhere(tenant);
+
     const member = await prisma.member.findFirst({
       where: {
-        OR: [
-          { dni: code },
-          { qrCode: code },
-          { pin: code }
-        ]
+        ...orgFilter,
+        OR: [{ dni: code }, { qrCode: code }, { pin: code }],
       },
       include: {
         memberships: {
-          where: {
-            status: "ACTIVE",
-            endDate: { gte: new Date() }
-          },
-          include: {
-            plan: true
-          }
-        }
-      }
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          include: { plan: true },
+        },
+      },
     });
 
     if (!member) {
       return { success: false, status: "NOT_FOUND", error: "Socio no encontrado" };
     }
 
-    if (member.status !== "ACTIVE" || member.memberships.length === 0) {
-      return { 
-        success: true, 
-        status: "DENIED", 
+    const now = new Date();
+    const [unpaidPayment, latestAttendance, configMap] = await Promise.all([
+      prisma.payment.findFirst({
+        where: {
+          memberId: member.id,
+          ...orgFilter,
+          status: "PARTIAL",
+          balanceRemaining: { gt: 0 },
+        },
+        select: { id: true },
+      }),
+      prisma.attendance.findFirst({
+        where: { memberId: member.id },
+        orderBy: { checkIn: "desc" },
+        select: { checkIn: true },
+      }),
+      getConfigMap(["ANTI_PASSBACK_MINUTES", "BLOCK_DEBT_ACCESS"]),
+    ]);
+
+    const parsedAntiPassback = parseInt(configMap["ANTI_PASSBACK_MINUTES"] || "10", 10);
+    const antiPassbackMinutes = Number.isFinite(parsedAntiPassback) ? parsedAntiPassback : 10;
+    const blockOnDebt = configMap["BLOCK_DEBT_ACCESS"] !== "false";
+    const effectiveBranchId = tenant.branchId ?? member.branchId ?? null;
+    const membership = member.memberships[0] ?? null;
+
+    const decision = evaluateAccessRules({
+      memberStatus: member.status,
+      membership: membership
+        ? {
+            status: membership.status,
+            endDate: membership.endDate,
+            remainingSessions: membership.remainingSessions,
+            plan: {
+              totalSessions: membership.plan.totalSessions,
+              allowedBranchIds: membership.plan.allowedBranchIds,
+              accessStartHour: membership.plan.accessStartHour,
+              accessEndHour: membership.plan.accessEndHour,
+            },
+          }
+        : null,
+      now,
+      branchId: effectiveBranchId,
+      hasUnpaidDebt: Boolean(unpaidPayment),
+      blockOnDebt,
+      lastCheckInAt: latestAttendance?.checkIn ?? null,
+      antiPassbackMinutes,
+    });
+
+    if (!decision.allowed) {
+      return {
+        success: true,
+        status: "DENIED",
+        code: decision.code,
         member: { fullName: member.fullName, photo: member.photo },
-        reason: "Membresía inactiva o vencida" 
+        reason: decision.reason,
       };
     }
 
     const methodUsed = member.pin === code ? "PIN" : "QR";
+    const activeMembership = membership!;
 
-    // Verificación de Anti-Spam / Rate Limiting (2 minutos)
-    const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000);
-    const recentCheckIn = await prisma.attendance.findFirst({
-      where: {
-        memberId: member.id,
-        checkIn: { gte: twoMinutesAgo }
-      }
-    });
+    await prisma.$transaction(async (tx) => {
+      await tx.attendance.create({
+        data: {
+          memberId: member.id,
+          method: methodUsed,
+          checkIn: now,
+          branchId: effectiveBranchId,
+        },
+      });
 
-    if (recentCheckIn) {
-      return {
-        success: true,
-        status: "DENIED",
-        member: { fullName: member.fullName, photo: member.photo },
-        reason: "Ya registraste tu ingreso hace unos instantes"
-      };
-    }
-
-    // 2. Register attendance
-    await prisma.attendance.create({
-      data: {
-        memberId: member.id,
-        method: methodUsed,
-        checkIn: new Date(),
+      if (activeMembership.plan.totalSessions != null) {
+        await tx.membership.update({
+          where: { id: activeMembership.id },
+          data: { remainingSessions: { decrement: 1 } },
+        });
       }
     });
 
     revalidatePath("/attendance");
+    revalidatePath(`/members/${member.id}`);
     revalidatePath("/");
 
-    return { 
-      success: true, 
-      status: "GRANTED", 
-      member: { 
-        fullName: member.fullName, 
-        photo: member.photo, 
-        planName: member.memberships[0].plan.name 
-      } 
+    return {
+      success: true,
+      status: "GRANTED",
+      member: {
+        fullName: member.fullName,
+        photo: member.photo,
+        planName: activeMembership.plan.name,
+      },
     };
   } catch (error) {
     console.error("Error processing kiosk check-in:", error);
     return { success: false, status: "ERROR", error: "Error del servidor" };
+  }
+}
+
+export async function autoCheckoutStaleAttendancesAction(maxHours = 4) {
+  try {
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "RECEPTIONIST"]);
+    const safeHours = Math.min(24, Math.max(1, Math.trunc(maxHours)));
+    const cutoff = new Date(Date.now() - safeHours * 3_600_000);
+
+    const stale = await prisma.attendance.findMany({
+      where: {
+        member: tenantWhere(tenant),
+        checkOut: null,
+        checkIn: { lte: cutoff },
+      },
+      select: { id: true, checkIn: true },
+    });
+
+    if (stale.length > 0) {
+      await prisma.$transaction(
+        stale.map((item) =>
+          prisma.attendance.update({
+            where: { id: item.id },
+            data: { checkOut: new Date(item.checkIn.getTime() + safeHours * 3_600_000) },
+          })
+        )
+      );
+
+      await createAuditLog({
+        action: "ATTENDANCE_AUTO_CHECKOUT",
+        entity: "Attendance",
+        newData: { closedCount: stale.length, maxHours: safeHours },
+      });
+    }
+
+    revalidatePath("/attendance");
+    return { success: true, closedCount: stale.length };
+  } catch (error) {
+    console.error("[autoCheckoutStaleAttendancesAction] Error:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Error en auto check-out",
+    };
   }
 }
 
@@ -249,7 +400,12 @@ export async function markClassAttendanceAction(data: {
   attended: boolean;
 }) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const gymClass = await prisma.class.findFirst({
+      where: { id: data.classId, ...tenantWhere(tenant) },
+      select: { id: true, branchId: true },
+    });
+    if (!gymClass) return { success: false, error: "Clase no encontrada" };
     
     const result = await prisma.$transaction(async (tx) => {
       // 1. Actualizar el estado de la reserva

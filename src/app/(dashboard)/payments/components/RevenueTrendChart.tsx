@@ -3,8 +3,10 @@
 import React, { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
-import { formatCurrency } from "@/lib/formats";
 import { BarChart3 } from "lucide-react";
+import { formatCurrency } from "@/lib/formats";
+import { EmptyState } from "@/components/app";
+import { cn } from "@/lib/utils";
 
 interface RevenueTrendChartProps {
   payments: any[];
@@ -55,41 +57,47 @@ export function RevenueTrendChart({ payments }: RevenueTrendChartProps) {
       .sort((a, b) => a.key.localeCompare(b.key))
       .slice(-12);
 
-    return { buckets: sorted, mode: groupByMonth ? ("month" as const) : ("day" as const) };
+    return {
+      buckets: sorted,
+      mode: groupByMonth ? ("month" as const) : ("day" as const),
+    };
   }, [payments]);
 
   if (buckets.length === 0) {
     return (
-      <div className="h-[190px] flex flex-col items-center justify-center text-muted-foreground/60 gap-2">
-        <BarChart3 className="size-8" />
-        <p className="text-xs uppercase tracking-widest font-medium">
-          Sin datos para el período seleccionado
-        </p>
-      </div>
+      <EmptyState
+        icon={BarChart3}
+        title="Sin datos para el período"
+        description="Ajusta el rango de fechas o el método de pago para ver la tendencia."
+      />
     );
   }
 
   const maxVal = Math.max(...buckets.map((b) => b.total), 1);
-  const hovered = buckets.find((b) => b.key === hoveredKey) || buckets[buckets.length - 1];
+  const hovered =
+    buckets.find((b) => b.key === hoveredKey) || buckets[buckets.length - 1];
 
   return (
     <div className="space-y-3">
-      {/* Compact active bar readout */}
       <div className="flex items-center justify-between text-xs px-1">
         <span className="text-muted-foreground">
           {mode === "month" ? "Vista mensual" : "Vista diaria"} ·{" "}
-          <strong className="text-foreground uppercase">{hovered.label}</strong>
+          <strong className="text-foreground capitalize">{hovered.label}</strong>
         </span>
-        <span className="font-mono font-semibold text-foreground">
+        <span className="font-mono font-semibold text-foreground tabular-nums">
           {formatCurrency(hovered.total)}{" "}
-          <span className="text-muted-foreground font-normal">({hovered.count} cobros)</span>
+          <span className="text-muted-foreground font-normal">
+            ({hovered.count} cobros)
+          </span>
         </span>
       </div>
 
-      {/* Compact Bar Chart */}
-      <div className="h-[170px] flex items-end gap-2 pt-4 pb-1 px-1">
+      <div className="h-44 flex items-end gap-2 pt-3 pb-1 px-1">
         {buckets.map((bucket) => {
-          const heightPct = Math.max(8, Math.round((bucket.total / maxVal) * 100));
+          const heightPct = Math.max(
+            8,
+            Math.round((bucket.total / maxVal) * 100)
+          );
           const isHovered = hovered.key === bucket.key;
 
           return (
@@ -101,15 +109,16 @@ export function RevenueTrendChart({ payments }: RevenueTrendChartProps) {
             >
               <div className="w-full flex-1 flex items-end justify-center">
                 <div
-                  className={`w-full max-w-[36px] rounded-t-lg transition-all duration-300 ${
+                  className={cn(
+                    "w-full max-w-9 rounded-t-md transition-colors duration-150",
                     isHovered
-                      ? "bg-primary shadow-md shadow-primary/25"
-                      : "bg-primary/45 group-hover:bg-primary/80"
-                  }`}
+                      ? "bg-primary"
+                      : "bg-primary/40 group-hover:bg-primary/75"
+                  )}
                   style={{ height: `${heightPct}%` }}
                 />
               </div>
-              <span className="text-[10px] font-mono text-muted-foreground truncate w-full text-center uppercase">
+              <span className="text-xs font-mono text-muted-foreground truncate w-full text-center">
                 {bucket.label}
               </span>
             </div>

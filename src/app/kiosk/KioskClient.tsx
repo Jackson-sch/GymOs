@@ -3,16 +3,18 @@
 import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { processKioskCheckInAction } from "@/lib/actions/attendance-actions";
-import { CheckCircle2, XCircle, ScanLine, User as UserIcon } from "lucide-react";
+import { CheckCircle2, Dumbbell, ScanLine, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Avatar from "boring-avatars";
 import { QRScanner } from "@/components/shared/QRScanner";
+import { Badge } from "@/components/ui/badge";
+import { LivePulse, SpotlightCard } from "@/components/app";
 
 const playAudio = (path: string) => {
   try {
     const audio = new Audio(path);
-    audio.play().catch(e => console.log("Audio play prevented:", e));
-  } catch (e) {
+    audio.play().catch((e) => console.log("Audio play prevented:", e));
+  } catch {
     // ignore
   }
 };
@@ -23,7 +25,23 @@ export function KioskClient() {
   const [memberInfo, setMemberInfo] = useState<any>(null);
   const [reason, setReason] = useState("");
   const [isScanning, setIsScanning] = useState(false);
+  const [clock, setClock] = useState(() =>
+    new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+  );
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setClock(
+        new Date().toLocaleTimeString("es-PE", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        })
+      );
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   // Keep focus on input for barcode scanners
   useEffect(() => {
@@ -32,7 +50,7 @@ export function KioskClient() {
         inputRef.current.focus();
       }
     };
-    
+
     keepFocus();
     const interval = setInterval(keepFocus, 2000);
     return () => clearInterval(interval);
@@ -47,14 +65,13 @@ export function KioskClient() {
   const handleScan = (decodedText: string) => {
     setIsScanning(false);
     setCode(decodedText);
-    // We need to pass the code directly because state update is async
     submitCheckIn(decodedText);
   };
 
   const submitCheckIn = async (scanCode: string) => {
     setStatus("LOADING");
     const res = await processKioskCheckInAction(scanCode.trim());
-    
+
     if (res.success && res.status === "GRANTED") {
       setStatus("GRANTED");
       setMemberInfo(res.member);
@@ -80,21 +97,34 @@ export function KioskClient() {
   };
 
   const handleKeypad = (num: string) => {
-    setCode(prev => prev + num);
+    setCode((prev) => prev + num);
   };
 
   const handleBackspace = () => {
-    setCode(prev => prev.slice(0, -1));
+    setCode((prev) => prev.slice(0, -1));
   };
 
+  const isAmbient = status === "IDLE" || status === "LOADING";
+
   return (
-    <div className={cn(
-      "w-full h-screen flex flex-col items-center justify-center transition-colors duration-500",
-      status === "GRANTED" ? "bg-emerald-950/40" : 
-      status === "DENIED" || status === "NOT_FOUND" ? "bg-destructive/20" : 
-      "bg-background"
-    )}>
-      
+    <div
+      className={cn(
+        "relative overflow-hidden w-full min-h-screen flex flex-col items-center justify-center transition-colors duration-300 p-4",
+        status === "GRANTED"
+          ? "bg-success-subtle"
+          : status === "DENIED" || status === "NOT_FOUND"
+            ? "bg-danger-subtle"
+            : "bg-background"
+      )}
+    >
+      {isAmbient && (
+        <>
+          <div aria-hidden className="pointer-events-none fixed inset-0 bg-mesh animate-mesh-drift" />
+          <div aria-hidden className="pointer-events-none fixed inset-0 bg-grid" />
+          <div aria-hidden className="pointer-events-none fixed inset-0 bg-noise" />
+        </>
+      )}
+
       {/* Hidden input for physical scanners */}
       <form onSubmit={handleSubmit} className="opacity-0 absolute top-0 left-0">
         <input
@@ -106,108 +136,138 @@ export function KioskClient() {
         />
       </form>
 
-      <div className="max-w-2xl w-full p-4 sm:p-8 flex flex-col items-center justify-center animate-zoom-in">
-        
+      {/* Top floating status bar */}
+      <div className="relative z-10 w-full max-w-2xl flex items-center justify-between mb-6 px-4 py-2.5 rounded-2xl surface-glass border border-border shadow-2 ring-highlight">
+        <div className="flex items-center gap-2.5">
+          <div className="bg-brand shadow-glow size-8 rounded-lg flex items-center justify-center shrink-0">
+            <Dumbbell className="size-4 text-primary-foreground" />
+          </div>
+          <span className="font-display text-sm font-semibold text-foreground">GymOS Kiosk</span>
+        </div>
+
+        <div className="flex items-center gap-4">
+          <span
+            suppressHydrationWarning
+            className="font-mono text-sm font-semibold tabular-nums text-foreground"
+          >
+            {clock}
+          </span>
+          <LivePulse tone="primary" label="Terminal activa" />
+        </div>
+      </div>
+
+      <div className="relative z-10 max-w-lg w-full flex flex-col items-center justify-center">
         {status === "IDLE" && (
-          <div className="text-center space-y-12 w-full max-w-sm">
+          <SpotlightCard className="w-full p-6 sm:p-8 text-center space-y-7 animate-reveal">
             <div className="space-y-4">
-              <div className="relative group">
+              <div>
                 {isScanning ? (
-                  <div className="w-full max-w-[300px] mx-auto overflow-hidden rounded-3xl border-2 border-primary shadow-[0_0_50px_rgba(var(--primary),0.2)] animate-zoom-in">
+                  <div className="w-full max-w-[300px] mx-auto overflow-hidden rounded-2xl border-2 border-primary bg-surface">
                     <QRScanner onScan={handleScan} />
-                    <button type="button" 
+                    <button
+                      type="button"
                       onClick={() => setIsScanning(false)}
-                      className="w-full py-4 bg-destructive/10 text-destructive text-[10px] uppercase tracking-[0.2em] font-bold border-t border-destructive/20 hover:bg-destructive/20 transition-colors"
+                      className="w-full py-3 bg-danger-subtle text-danger text-xs font-semibold border-t border-danger/20 hover:bg-danger/15 transition-colors cursor-pointer"
                     >
                       Cancelar Escaneo
                     </button>
                   </div>
                 ) : (
-                  <button type="button" 
+                  <button
+                    type="button"
                     aria-label="Start scanning"
                     onClick={() => setIsScanning(true)}
-                    className="w-28 h-28 bg-primary/20 rounded-full flex items-center justify-center mx-auto relative group interactive-hover"
+                    className="size-24 bg-primary/10 border border-primary/30 shadow-glow hover:bg-primary/15 rounded-2xl flex items-center justify-center mx-auto transition-colors cursor-pointer"
                   >
-                    <div className="absolute inset-0 bg-primary/20 rounded-full animate-ping opacity-20" />
-                    <ScanLine className="w-12 h-12 text-primary relative z-10" />
+                    <ScanLine className="size-10 text-primary" />
                   </button>
                 )}
               </div>
-              <div className="space-y-2">
-                <h1 className="text-3xl sm:text-5xl font-serif tracking-tight">Bienvenido</h1>
-                <p className="text-muted-foreground uppercase tracking-[0.3em] text-[10px] font-bold">
+              <div className="space-y-1">
+                <h1 className="font-display text-3xl font-semibold text-foreground">
+                  Bienvenido
+                </h1>
+                <p className="text-muted-foreground text-xs font-medium uppercase tracking-widest">
                   Escanea tu código QR o ingresa tu DNI
                 </p>
               </div>
             </div>
 
             {/* Visual display of entered code */}
-            <div className="h-16 flex items-center justify-center text-2xl sm:text-4xl font-mono tracking-[0.3em] font-bold text-primary border-b-2 border-primary/30 mx-4 sm:mx-8">
-              {code || <span className="opacity-30">------</span>}
+            <div className="rounded-xl bg-surface-2 border border-border py-3.5 px-4 flex items-center justify-center text-3xl font-mono tabular-nums tracking-widest font-semibold text-foreground ring-highlight">
+              {code || <span className="text-muted-foreground/40">------</span>}
             </div>
 
             {/* Keypad for manual entry (Touch friendly) */}
-            <div className="grid grid-cols-3 gap-4 mx-auto mt-8">
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(num => (
-                <button type="button"
+            <div className="grid grid-cols-3 gap-3 mx-auto">
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => (
+                <button
+                  type="button"
                   key={num}
                   onClick={() => handleKeypad(num.toString())}
-                  className="h-16 text-2xl font-bold bg-white/5 hover:bg-white/10 rounded-2xl transition-colors active:scale-95"
+                  className="h-14 text-xl font-semibold font-mono tabular-nums bg-surface-2 hover:bg-surface-3 border border-border hover:border-border-strong ring-highlight text-foreground rounded-xl transition-colors active:scale-95 cursor-pointer"
                 >
                   {num}
                 </button>
               ))}
-              <button type="button"
+              <button
+                type="button"
                 onClick={handleBackspace}
-                className="h-16 text-xl font-bold bg-destructive/20 hover:bg-destructive/30 text-destructive rounded-2xl transition-colors active:scale-95"
+                className="h-14 text-sm font-semibold bg-danger-subtle hover:bg-danger/20 border border-danger/30 text-danger rounded-xl transition-colors active:scale-95 cursor-pointer"
               >
                 DEL
               </button>
-              <button type="button"
+              <button
+                type="button"
                 onClick={() => handleKeypad("0")}
-                className="h-16 text-2xl font-bold bg-white/5 hover:bg-white/10 rounded-2xl transition-colors active:scale-95"
+                className="h-14 text-xl font-semibold font-mono tabular-nums bg-surface-2 hover:bg-surface-3 border border-border hover:border-border-strong ring-highlight text-foreground rounded-xl transition-colors active:scale-95 cursor-pointer"
               >
                 0
               </button>
-              <button type="button"
+              <button
+                type="button"
                 onClick={() => handleSubmit()}
-                className="h-16 text-xl font-bold bg-primary text-primary-foreground rounded-2xl shadow-lg shadow-primary/20 transition-colors active:scale-95"
+                className="h-14 text-sm font-semibold bg-primary text-primary-foreground shadow-glow hover:brightness-110 rounded-xl transition-all active:scale-95 cursor-pointer"
               >
                 OK
               </button>
             </div>
-          </div>
+          </SpotlightCard>
         )}
 
         {status === "LOADING" && (
-          <div className="flex flex-col items-center justify-center space-y-4">
-            <div className="w-16 h-16 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
-            <h2 className="text-2xl font-serif text-muted-foreground">Validando...</h2>
-          </div>
+          <SpotlightCard className="flex flex-col items-center justify-center space-y-4 p-10 w-full animate-reveal">
+            <div className="size-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+            <h2 className="font-display text-xl font-semibold text-foreground">
+              Validando acceso...
+            </h2>
+          </SpotlightCard>
         )}
 
         {status === "GRANTED" && memberInfo && (
-          <div className="text-center space-y-8 animate-slide-up">
-            <div className="w-32 h-32 bg-emerald-500/20 rounded-full flex items-center justify-center mx-auto shadow-[0_0_100px_rgba(16,185,129,0.3)] border border-emerald-500/30">
-              <CheckCircle2 className="w-16 h-16 text-emerald-500" />
+          <div className="w-full surface-elevated border-2 border-success/40 rounded-2xl p-8 text-center space-y-6 animate-reveal">
+            <div className="size-20 bg-success-subtle border border-success/30 rounded-full flex items-center justify-center mx-auto">
+              <CheckCircle2 className="size-10 text-success" />
             </div>
-            <div className="space-y-6 flex flex-col items-center">
-              <div className="w-48 h-48 rounded-full border-4 border-emerald-500/50 shadow-2xl overflow-hidden bg-muted/30 relative">
+            <div className="space-y-4 flex flex-col items-center">
+              <div className="size-36 rounded-full border-4 border-success/50 ring-4 ring-success/20 overflow-hidden bg-surface relative">
                 {memberInfo.photo ? (
-                  <Image src={memberInfo.photo} fill sizes="192px" className="object-cover" alt="Socio" />
+                  <Image src={memberInfo.photo} fill sizes="144px" className="object-cover" alt="Socio" />
                 ) : (
-                  <Avatar size={192} name={memberInfo.fullName} variant="beam" />
+                  <Avatar size={144} name={memberInfo.fullName} variant="beam" />
                 )}
               </div>
               <div className="space-y-2">
-                <h1 className="text-3xl sm:text-5xl font-serif text-emerald-50 drop-shadow-md">
-                  ¡Hola, {memberInfo.fullName.split(' ')[0]}!
+                <h1 className="font-display text-3xl font-semibold text-foreground">
+                  ¡Hola, {memberInfo.fullName.split(" ")[0]}!
                 </h1>
-                <p className="text-emerald-400/80 font-bold uppercase tracking-widest">
+                <p className="text-sm font-medium text-muted-foreground">
                   Plan {memberInfo.planName}
                 </p>
-                <div className="inline-block mt-4 px-6 py-2 bg-emerald-500/20 text-emerald-400 rounded-full text-lg font-bold">
-                  ACCESO PERMITIDO
+                <div className="pt-2">
+                  <Badge variant="success" className="px-4 py-1.5 text-sm font-semibold">
+                    ACCESO PERMITIDO
+                  </Badge>
                 </div>
               </div>
             </div>
@@ -215,41 +275,34 @@ export function KioskClient() {
         )}
 
         {(status === "DENIED" || status === "NOT_FOUND") && (
-          <div className="text-center space-y-8 animate-slide-up">
-            <div className="w-32 h-32 bg-destructive/20 rounded-full flex items-center justify-center mx-auto shadow-[0_0_100px_rgba(239,68,68,0.3)] border border-destructive/30">
-              <XCircle className="w-16 h-16 text-destructive" />
+          <div className="w-full surface-elevated border-2 border-danger/40 rounded-2xl p-8 text-center space-y-6 animate-reveal">
+            <div className="size-20 bg-danger-subtle border border-danger/30 rounded-full flex items-center justify-center mx-auto">
+              <XCircle className="size-10 text-danger" />
             </div>
-            <div className="space-y-6 flex flex-col items-center">
+            <div className="space-y-4 flex flex-col items-center">
               {memberInfo && (
-                <div className="w-40 h-40 rounded-full border-4 border-destructive/50 overflow-hidden bg-muted/30 opacity-70 grayscale relative">
+                <div className="size-32 rounded-full border-4 border-danger/50 ring-4 ring-danger/20 overflow-hidden bg-surface grayscale relative">
                   {memberInfo.photo ? (
-                    <Image src={memberInfo.photo} fill sizes="160px" className="object-cover" alt="Socio" />
+                    <Image src={memberInfo.photo} fill sizes="128px" className="object-cover" alt="Socio" />
                   ) : (
-                    <Avatar size={160} name={memberInfo.fullName} variant="beam" />
+                    <Avatar size={128} name={memberInfo.fullName} variant="beam" />
                   )}
                 </div>
               )}
               <div className="space-y-2">
-                {memberInfo ? (
-                  <h1 className="text-2xl sm:text-4xl font-serif text-destructive-foreground drop-shadow-md">
-                    {memberInfo.fullName}
-                  </h1>
-                ) : (
-                  <h1 className="text-2xl sm:text-4xl font-serif text-destructive drop-shadow-md">
-                    No Encontrado
-                  </h1>
-                )}
-                <div className="inline-block mt-4 px-6 py-2 bg-destructive/20 text-destructive rounded-full text-lg font-bold uppercase">
-                  ACCESO DENEGADO
+                <h1 className="font-display text-3xl font-semibold text-foreground">
+                  {memberInfo ? memberInfo.fullName : "No Encontrado"}
+                </h1>
+                <div className="pt-1">
+                  <Badge variant="destructive" className="px-4 py-1.5 text-sm font-semibold">
+                    ACCESO DENEGADO
+                  </Badge>
                 </div>
-                <p className="text-muted-foreground mt-4 text-xl">
-                  {reason}
-                </p>
+                <p className="text-muted-foreground pt-2 text-base">{reason}</p>
               </div>
             </div>
           </div>
         )}
-
       </div>
     </div>
   );

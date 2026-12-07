@@ -1,19 +1,20 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { serialize } from "@/lib/utils";
-import { verifySession, isExpectedAuthError } from "@/lib/security";
+import { requireTenant, tenantWhere, isExpectedAuthError } from "@/lib/security";
 
 /**
  * Obtiene todos los ejercicios en la biblioteca
  */
 export async function getExercisesAction() {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
     const exercises = await prisma.exercise.findMany({
+      where: tenant.organizationId
+        ? { OR: [{ organizationId: tenant.organizationId }, { organizationId: null }] }
+        : {},
       orderBy: { name: 'asc' }
     });
     return { success: true, data: serialize(exercises) };
@@ -33,9 +34,12 @@ export async function createExerciseAction(data: {
   demoUrl?: string;
 }) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
     const exercise = await prisma.exercise.create({
-      data
+      data: {
+        ...data,
+        organizationId: tenant.organizationId ?? null,
+      }
     });
     revalidatePath("/routines");
     return { success: true, data: serialize(exercise) };
@@ -49,9 +53,9 @@ export async function createExerciseAction(data: {
  */
 export async function getMembersForRoutineAction() {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
     const members = await prisma.member.findMany({
-      where: { status: "ACTIVE" },
+      where: { status: "ACTIVE", ...tenantWhere(tenant) },
       select: {
         id: true,
         fullName: true,
@@ -85,7 +89,15 @@ export async function assignRoutineAction(data: {
   }[];
 }) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const orgFilter = tenantWhere(tenant);
+    const [member, trainer] = await Promise.all([
+      prisma.member.findFirst({ where: { id: data.memberId, ...orgFilter }, select: { id: true } }),
+      prisma.trainer.findFirst({ where: { id: data.trainerId, ...orgFilter }, select: { id: true } }),
+    ]);
+    if (!member || !trainer) {
+      return { success: false, error: "Socio o entrenador no encontrado en tu organización" };
+    }
     const { exercises, ...routineData } = data;
 
     const routine = await prisma.routine.create({
@@ -138,12 +150,21 @@ export async function addExercisesToPlanAction(data: {
   }[];
 }) {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
     if (!data.routineIds.length || !data.exercises.length) {
       return { success: false, error: "Debes seleccionar al menos un ejercicio" };
     }
 
-    const records = data.routineIds.flatMap((routineId) =>
+    const validRoutines = await prisma.routine.findMany({
+      where: { id: { in: data.routineIds }, member: tenantWhere(tenant) },
+      select: { id: true },
+    });
+    const allowedIds = validRoutines.map((r) => r.id);
+    if (!allowedIds.length) {
+      return { success: false, error: "Rutinas no encontradas en tu organización" };
+    }
+
+    const records = allowedIds.flatMap((routineId) =>
       data.exercises.map((ex, idx) => ({
         routineId,
         exerciseId: ex.exerciseId,
@@ -162,7 +183,7 @@ export async function addExercisesToPlanAction(data: {
     });
 
     const updatedRoutines = await prisma.routine.findMany({
-      where: { id: { in: data.routineIds } },
+      where: { id: { in: allowedIds } },
       include: {
         member: { select: { id: true, fullName: true, dni: true } },
         trainer: { select: { fullName: true } },
@@ -194,8 +215,9 @@ export async function addExercisesToPlanAction(data: {
  */
 export async function getAllAssignedRoutinesAction() {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
     const routines = await prisma.routine.findMany({
+      where: { member: tenantWhere(tenant) },
       include: {
         member: { select: { id: true, fullName: true, dni: true } },
         trainer: { select: { fullName: true } },
@@ -226,8 +248,9 @@ export async function getAllAssignedRoutinesAction() {
  */
 export async function getTrainersForRoutineAction() {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
     const trainers = await prisma.trainer.findMany({
+      where: tenantWhere(tenant),
       select: {
         id: true,
         fullName: true,
@@ -245,12 +268,18 @@ export async function getTrainersForRoutineAction() {
  */
 export async function getRoutinesStatsAction() {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const orgFilter = tenantWhere(tenant);
     const [totalRoutines, totalExercises, totalAssignedMembers] = await Promise.all([
-      prisma.routine.count(),
-      prisma.exercise.count(),
+      prisma.routine.count({ where: { member: orgFilter } }),
+      prisma.exercise.count({
+        where: tenant.organizationId
+          ? { OR: [{ organizationId: tenant.organizationId }, { organizationId: null }] }
+          : {},
+      }),
       prisma.routine.groupBy({
         by: ['memberId'],
+        where: { member: orgFilter },
         _count: true
       })
     ]);
@@ -371,7 +400,10 @@ function translateExerciseNameToSpanish(name: string): string {
  */
 export async function seedOpenExerciseCatalogAction() {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const exWhere = tenant.organizationId
+      ? { OR: [{ organizationId: tenant.organizationId }, { organizationId: null }] }
+      : {};
 
     const response = await fetch(
       "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/dist/exercises.json",
@@ -388,7 +420,7 @@ export async function seedOpenExerciseCatalogAction() {
     }
 
     // 1. Traducir ejercicios existentes en la base de datos a español si están en inglés
-    const currentDbExercises = await prisma.exercise.findMany();
+    const currentDbExercises = await prisma.exercise.findMany({ where: exWhere });
     const updatePromises = currentDbExercises.flatMap((ex) => {
       const spanishName = translateExerciseNameToSpanish(ex.name);
       return spanishName !== ex.name
@@ -405,6 +437,7 @@ export async function seedOpenExerciseCatalogAction() {
     }
 
     const updatedDbExercises = await prisma.exercise.findMany({
+      where: exWhere,
       select: { name: true },
     });
     const existingSet = new Set(updatedDbExercises.map((e) => e.name.toLowerCase()));
@@ -441,6 +474,7 @@ export async function seedOpenExerciseCatalogAction() {
         equipment: item.equipment || "bodyweight",
         muscleGroup: muscleGroup,
         demoUrl: imagePath,
+        organizationId: tenant.organizationId ?? null,
       };
 
       if (newItem.name && !existingSet.has(newItem.name.toLowerCase())) {
@@ -457,6 +491,7 @@ export async function seedOpenExerciseCatalogAction() {
     }
 
     const allExercises = await prisma.exercise.findMany({
+      where: exWhere,
       orderBy: { name: "asc" },
     });
 

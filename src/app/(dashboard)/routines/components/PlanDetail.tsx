@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { RoutineSimulator } from "./RoutineSimulator";
 import { PlanAddMemberDialog } from "./PlanAddMemberDialog";
 import { PlanAddExercisesDialog } from "./PlanAddExercisesDialog";
@@ -12,27 +13,15 @@ import { PlanTechnicalSequence } from "./PlanTechnicalSequence";
 const getPlanCategory = (name: string) => {
   const n = name.toLowerCase();
   if (n.includes("fuerza") || n.includes("power") || n.includes("5x5")) {
-    return {
-      label: "Fuerza & Potencia",
-      color: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30",
-    };
+    return { label: "Fuerza & Potencia", variant: "destructive" as const };
   }
   if (n.includes("hipertrofia") || n.includes("volumen") || n.includes("muscle")) {
-    return {
-      label: "Hipertrofia",
-      color: "bg-primary/10 text-primary border-primary/30",
-    };
+    return { label: "Hipertrofia", variant: "default" as const };
   }
   if (n.includes("cardio") || n.includes("hiit") || n.includes("definicion")) {
-    return {
-      label: "Definición & HIIT",
-      color: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30",
-    };
+    return { label: "Definición & HIIT", variant: "warning" as const };
   }
-  return {
-    label: "Acondicionamiento",
-    color: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30",
-  };
+  return { label: "Acondicionamiento", variant: "info" as const };
 };
 
 interface PlanDetailProps {
@@ -62,7 +51,7 @@ export function PlanDetail({
   const templateExercises = plan.routines?.[0]?.exercises || [];
 
   return (
-    <div className="space-y-8 animate-slide-right w-full pb-8">
+    <div className="space-y-6 w-full pb-8">
       <RoutineSimulator
         isOpen={isSimulating}
         onClose={() => setIsSimulating(false)}
@@ -88,55 +77,44 @@ export function PlanDetail({
       />
 
       {/* Detail Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 glass-card p-5 sm:p-8 rounded-3xl border-border/70 dark:border-white/10">
-        <div className="space-y-4">
-          <button
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 bg-card p-6 rounded-xl border border-border shadow-xs">
+        <div className="space-y-3">
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={onBack}
-            className="flex items-center gap-2 text-primary hover:gap-3 transition-all group font-bold text-xs uppercase tracking-wider"
+            className="gap-1.5 px-2.5 text-primary -ml-2.5"
           >
             <ArrowLeft className="size-4" />
             Volver a Todos los Planes
-          </button>
-          <div className="space-y-2">
-            <div className="flex items-center gap-3 flex-wrap">
-              <Badge
-                variant="outline"
-                className={`text-[10px] font-bold uppercase tracking-wider px-3 py-1 ${category.color}`}
-              >
-                {category.label}
-              </Badge>
-              <Badge
-                variant="outline"
-                className="bg-muted/50 dark:bg-white/5 border-border/70 dark:border-white/10 text-[10px] text-muted-foreground uppercase tracking-wider"
-              >
-                Plan Prescrito
-              </Badge>
+          </Button>
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Badge variant={category.variant}>{category.label}</Badge>
+              <Badge variant="neutral">Plan Prescrito</Badge>
             </div>
-            <h1 className="text-2xl sm:text-4xl md:text-5xl font-serif tracking-tight text-foreground">
+            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
               {plan.name}
             </h1>
-            <p className="text-xs text-muted-foreground max-w-2xl leading-relaxed">
-              Panel de gestión estratégica para el plan de entrenamiento. Visualice a los socios que tienen asignada esta rutina y examine la secuencia técnica de ejercicios.
+            <p className="text-sm text-muted-foreground max-w-2xl">
+              Panel de gestión estratégica para el plan de entrenamiento. Visualiza los socios con
+              esta rutina asignada y administra la secuencia técnica de ejercicios.
             </p>
           </div>
         </div>
 
         {/* KPI Stats */}
-        <div className="flex gap-4 shrink-0">
-          <div className="glass-card px-6 py-4 rounded-2xl border-border/70 dark:border-white/10 bg-muted/30 dark:bg-white/5 text-center min-w-[110px]">
-            <p className="text-[9px] uppercase tracking-widest text-muted-foreground font-bold">
-              Socios Totales
-            </p>
-            <p className="text-3xl font-serif font-bold text-primary tabular-nums">
+        <div className="flex gap-3 shrink-0">
+          <div className="px-5 py-3.5 rounded-xl border border-border bg-surface text-center min-w-28">
+            <p className="text-xs font-medium text-muted-foreground">Socios Totales</p>
+            <p className="text-2xl font-semibold font-mono tabular-nums text-primary mt-0.5">
               {plan.routines.length}
             </p>
           </div>
-          <div className="glass-card px-6 py-4 rounded-2xl border-border/70 dark:border-white/10 bg-muted/30 dark:bg-white/5 text-center min-w-[110px]">
-            <p className="text-[9px] uppercase tracking-widest text-muted-foreground font-bold">
-              Ejercicios
-            </p>
-            <p className="text-3xl font-serif font-bold text-foreground tabular-nums">
+          <div className="px-5 py-3.5 rounded-xl border border-border bg-surface text-center min-w-28">
+            <p className="text-xs font-medium text-muted-foreground">Ejercicios</p>
+            <p className="text-2xl font-semibold font-mono tabular-nums text-foreground mt-0.5">
               {plan.exerciseCount}
             </p>
           </div>

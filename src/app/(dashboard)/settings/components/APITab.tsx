@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Mail,
   Smartphone,
@@ -64,6 +64,17 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { testApiConnectionAction } from "@/lib/actions/api-test-actions";
+import {
+  createApiKeyAction,
+  createWebhookEndpointAction,
+  deleteWebhookEndpointAction,
+  listApiKeysAction,
+  listWebhookEndpointsAction,
+  revokeApiKeyAction,
+  testWebhookEndpointAction,
+} from "@/lib/actions/api-keys-actions";
+import { formatDate } from "@/lib/formats";
+import { Section } from "@/components/app";
 
 const copyToClipboard = (text: string, label: string) => {
   navigator.clipboard.writeText(text);
@@ -320,45 +331,24 @@ const CHANNELS: ChannelConfig[] = [
   },
 ];
 
-// Initial mock webhooks
-const INITIAL_WEBHOOKS = [
-  {
-    id: "wh_1",
-    url: "https://api.mi-erp.com/gymos-webhooks",
-    events: ["member.created", "payment.successful"],
-    status: "ACTIVE",
-    lastTriggered: "Hace 15 min",
-  },
-  {
-    id: "wh_2",
-    url: "https://hooks.zapier.com/hooks/catch/12345/abcde",
-    events: ["checkin.denied"],
-    status: "ACTIVE",
-    lastTriggered: "Hace 2 horas",
-  },
-];
+interface StoredWebhook {
+  id: string;
+  url: string;
+  events: string[];
+  isActive: boolean;
+  lastDeliveryAt: string | Date | null;
+  failureCount: number;
+  createdAt: string | Date;
+}
 
-// Initial mock API Keys
-const INITIAL_API_KEYS = [
-  {
-    id: "key_1",
-    name: "App Móvil de Miembros",
-    prefix: "gym_live_9f82...3a1",
-    environment: "PRODUCTION",
-    scopes: ["read:members", "access:checkin"],
-    created: "2026-05-10",
-    lastUsed: "Hoy, 10:42 AM",
-  },
-  {
-    id: "key_2",
-    name: "Integración Sitio Web Landing",
-    prefix: "gym_test_1b44...9e2",
-    environment: "SANDBOX",
-    scopes: ["read:classes"],
-    created: "2026-06-01",
-    lastUsed: "Ayer, 04:15 PM",
-  },
-];
+interface StoredApiKey {
+  id: string;
+  name: string;
+  keyPrefix: string;
+  scopes: string[];
+  lastUsedAt: string | Date | null;
+  createdAt: string | Date;
+}
 
 export function APITab({
   formState,
@@ -379,7 +369,10 @@ export function APITab({
   const [isHardwareGuideOpen, setIsHardwareGuideOpen] = useState(false);
 
   // Webhooks State
-  const [webhooks, setWebhooks] = useState(INITIAL_WEBHOOKS);
+  const [webhooks, setWebhooks] = useState<StoredWebhook[]>([]);
+  const [loadingWebhooks, setLoadingWebhooks] = useState(true);
+  const [savingWebhook, setSavingWebhook] = useState(false);
+  const [testingWebhookId, setTestingWebhookId] = useState<string | null>(null);
   const [isAddWebhookOpen, setIsAddWebhookOpen] = useState(false);
   const [newWebhookUrl, setNewWebhookUrl] = useState("");
   const [selectedEvents, setSelectedEvents] = useState<string[]>([
@@ -387,7 +380,9 @@ export function APITab({
   ]);
 
   // API Keys State
-  const [apiKeys, setApiKeys] = useState(INITIAL_API_KEYS);
+  const [apiKeys, setApiKeys] = useState<StoredApiKey[]>([]);
+  const [loadingKeys, setLoadingKeys] = useState(true);
+  const [savingKey, setSavingKey] = useState(false);
   const [isAddKeyOpen, setIsAddKeyOpen] = useState(false);
   const [newKeyName, setNewKeyName] = useState("");
   const [newKeyEnv, setNewKeyEnv] = useState<"PRODUCTION" | "SANDBOX">(
@@ -397,6 +392,28 @@ export function APITab({
     "read:members",
   ]);
   const [generatedRawKey, setGeneratedRawKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const [whRes, keysRes] = await Promise.all([
+        listWebhookEndpointsAction(),
+        listApiKeysAction(),
+      ]);
+      if (!active) return;
+      if (whRes.success && Array.isArray(whRes.data)) {
+        setWebhooks(whRes.data as StoredWebhook[]);
+      }
+      if (keysRes.success && Array.isArray(keysRes.data)) {
+        setApiKeys(keysRes.data as StoredApiKey[]);
+      }
+      setLoadingWebhooks(false);
+      setLoadingKeys(false);
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Test individual channel
   const testSingleChannel = async (channel: ChannelConfig) => {
@@ -536,81 +553,122 @@ export function APITab({
 
 
   // Add webhook handler
-  const handleAddWebhook = () => {
+  const handleAddWebhook = async () => {
     if (!newWebhookUrl.startsWith("http://") && !newWebhookUrl.startsWith("https://")) {
       toast.error("Ingrese una URL de webhook válida que comience con http:// o https://");
       return;
     }
-    const newEntry = {
-      id: `wh_${Date.now()}`,
-      url: newWebhookUrl,
-      events: selectedEvents,
-      status: "ACTIVE",
-      lastTriggered: "Creado recientemente",
-    };
-    setWebhooks((prev) => [...prev, newEntry]);
-    setNewWebhookUrl("");
-    setIsAddWebhookOpen(false);
-    toast.success("Webhook registrado correctamente");
+    setSavingWebhook(true);
+    try {
+      const res = await createWebhookEndpointAction({
+        url: newWebhookUrl.trim(),
+        events: selectedEvents,
+      });
+      if (res.success && res.data) {
+        setWebhooks((prev) => [res.data as StoredWebhook, ...prev]);
+        setNewWebhookUrl("");
+        setIsAddWebhookOpen(false);
+        toast.success("Webhook registrado correctamente");
+      } else {
+        toast.error(res.error || "No se pudo registrar el webhook");
+      }
+    } finally {
+      setSavingWebhook(false);
+    }
+  };
+
+  const handleTestWebhook = async (wh: StoredWebhook) => {
+    setTestingWebhookId(wh.id);
+    try {
+      const res = await testWebhookEndpointAction(wh.id);
+      if (res.success) {
+        toast.success(`Evento de prueba entregado (HTTP ${res.status})`);
+        setWebhooks((prev) =>
+          prev.map((item) =>
+            item.id === wh.id
+              ? { ...item, lastDeliveryAt: res.lastDeliveryAt ?? new Date().toISOString(), failureCount: 0 }
+              : item
+          )
+        );
+      } else {
+        toast.error(res.error || "Error al probar el webhook");
+        setWebhooks((prev) =>
+          prev.map((item) =>
+            item.id === wh.id ? { ...item, failureCount: item.failureCount + 1 } : item
+          )
+        );
+      }
+    } finally {
+      setTestingWebhookId(null);
+    }
+  };
+
+  const handleDeleteWebhook = async (id: string) => {
+    const res = await deleteWebhookEndpointAction(id);
+    if (res.success) {
+      setWebhooks((prev) => prev.filter((w) => w.id !== id));
+      toast.info("Webhook eliminado");
+    } else {
+      toast.error(res.error || "No se pudo eliminar el webhook");
+    }
   };
 
   // Create API Key handler
-  const handleCreateApiKey = () => {
+  const handleCreateApiKey = async () => {
     if (!newKeyName.trim()) {
       toast.error("Ingrese un nombre descriptivo para la API Key");
       return;
     }
-    const randomSecret = Array.from({ length: 32 }, () =>
-      Math.floor(Math.random() * 16).toString(16),
-    ).join("");
-    const envPrefix = newKeyEnv === "PRODUCTION" ? "gym_live_" : "gym_test_";
-    const fullKey = `${envPrefix}${randomSecret}`;
+    setSavingKey(true);
+    try {
+      const res = await createApiKeyAction({
+        name: newKeyName.trim(),
+        environment: newKeyEnv,
+        scopes: selectedScopes,
+      });
+      if (res.success && res.data && res.rawKey) {
+        setApiKeys((prev) => [res.data as StoredApiKey, ...prev]);
+        setGeneratedRawKey(res.rawKey);
+        setNewKeyName("");
+        setIsAddKeyOpen(false);
+        toast.success("Nueva API Key generada con éxito");
+      } else {
+        toast.error(res.error || "No se pudo generar la API Key");
+      }
+    } finally {
+      setSavingKey(false);
+    }
+  };
 
-    const newKeyItem = {
-      id: `key_${Date.now()}`,
-      name: newKeyName,
-      prefix: `${fullKey.slice(0, 14)}...${fullKey.slice(-4)}`,
-      environment: newKeyEnv,
-      scopes: selectedScopes,
-      created: new Date().toISOString().split("T")[0],
-      lastUsed: "Nunca",
-    };
-
-    setApiKeys((prev) => [newKeyItem, ...prev]);
-    setGeneratedRawKey(fullKey);
-    setNewKeyName("");
-    setIsAddKeyOpen(false);
-    toast.success("Nueva API Key generada con éxito");
+  const handleRevokeApiKey = async (keyItem: StoredApiKey) => {
+    const res = await revokeApiKeyAction(keyItem.id);
+    if (res.success) {
+      setApiKeys((prev) => prev.filter((k) => k.id !== keyItem.id));
+      toast.success(`API Key '${keyItem.name}' revocada.`);
+    } else {
+      toast.error(res.error || "No se pudo revocar la API Key");
+    }
   };
 
   return (
-    <section className="glass-card p-6 sm:p-8 md:p-10 border-white/10 space-y-8 animate-slide-right">
-      {/* Top Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 border-b border-white/10 pb-6">
-        <div className="space-y-1">
-          <div className="flex items-center gap-3">
-            <h2 className="text-3xl font-serif tracking-tight">
-              Canales & Conectividad API
-            </h2>
-            <Badge
-              variant="outline"
-              className="bg-primary/10 border-primary/30 text-primary uppercase text-[10px] tracking-widest px-2.5 py-0.5 font-bold"
-            >
-              Hub v2.4
-            </Badge>
-          </div>
-          <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium">
-            Gestión de conectores externos, webhooks en vivo y claves públicas de desarrollador
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
+    <Section
+      title="Canales & Conectividad API"
+      description="Gestión de conectores externos, webhooks en vivo y claves públicas de desarrollador"
+      action={
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Badge
+            variant="outline"
+            className="bg-primary/10 border-primary/30 text-primary text-xs font-medium"
+          >
+            Hub v2.4
+          </Badge>
           <Button
             onClick={testAllConnections}
             disabled={globalTesting}
             type="button"
             variant="outline"
-            className="h-11 rounded-2xl bg-primary/20 text-primary border-primary/30 hover:bg-primary/30 hover:text-primary uppercase text-xs font-bold tracking-widest gap-2 shadow-lg shadow-primary/10 transition-colors"
+            size="sm"
+            className="gap-2"
           >
             {globalTesting ? (
               <Loader2 className="size-4 animate-spin text-primary" />
@@ -620,32 +678,33 @@ export function APITab({
             Verificar Todos los Servicios
           </Button>
         </div>
-      </div>
-
+      }
+      className="space-y-6"
+    >
       {/* Sub-Tabs Section */}
       <Tabs
         value={activeSubTab}
         onValueChange={setActiveSubTab}
         className="w-full space-y-6"
       >
-        <TabsList className="bg-white/5 border border-white/10 p-1 rounded-2xl grid grid-cols-1 sm:grid-cols-3 h-auto max-w-xl w-full">
+        <TabsList className="bg-surface-2 border border-border p-1 rounded-xl grid grid-cols-1 sm:grid-cols-3 h-auto max-w-xl w-full">
           <TabsTrigger
             value="connectors"
-            className="rounded-xl text-xs font-semibold gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-colors"
+            className="rounded-lg text-xs font-medium gap-2 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-colors"
           >
             <Sliders className="size-3.5" />
             Servicios Integrados
           </TabsTrigger>
           <TabsTrigger
             value="webhooks"
-            className="rounded-xl text-xs font-semibold gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-colors"
+            className="rounded-lg text-xs font-medium gap-2 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-colors"
           >
             <Webhook className="size-3.5" />
             Webhooks Outbound
           </TabsTrigger>
           <TabsTrigger
             value="apikeys"
-            className="rounded-xl text-xs font-semibold gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-colors"
+            className="rounded-lg text-xs font-medium gap-2 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-colors"
           >
             <Key className="size-3.5" />
             Developer API Keys
@@ -655,17 +714,17 @@ export function APITab({
         {/* ========================================== */}
         {/* TAB 1: SERVICIOS INTEGRADOS */}
         {/* ========================================== */}
-        <TabsContent value="connectors" className="space-y-10 focus-visible:outline-hidden">
+        <TabsContent value="connectors" className="space-y-8 focus-visible:outline-hidden">
           {/* Categoría: Comunicación & Notificaciones */}
           <div className="space-y-4">
-            <div className="flex items-center gap-2.5 text-primary border-b border-white/5 pb-2">
+            <div className="flex items-center gap-2.5 text-primary border-b border-border pb-2.5">
               <MessageSquare className="size-4" />
-              <h3 className="text-sm font-bold uppercase tracking-widest text-foreground">
+              <h3 className="text-sm font-semibold tracking-tight text-foreground">
                 1. Comunicación & Notificaciones (Mensajería)
               </h3>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
               {CHANNELS.filter((c) => c.category === "COMMUNICATION").map(
                 (channel) => (
                   <ChannelCardItem
@@ -686,15 +745,15 @@ export function APITab({
           </div>
 
           {/* Categoría: Pasarelas de Pago */}
-          <div className="space-y-4 pt-4">
-            <div className="flex items-center gap-2.5 text-primary border-b border-white/5 pb-2">
+          <div className="space-y-4 pt-2">
+            <div className="flex items-center gap-2.5 text-primary border-b border-border pb-2.5">
               <CreditCard className="size-4" />
-              <h3 className="text-sm font-bold uppercase tracking-widest text-foreground">
+              <h3 className="text-sm font-semibold tracking-tight text-foreground">
                 2. Pasarelas de Pago & Checkout En Línea
               </h3>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
               {CHANNELS.filter((c) => c.category === "PAYMENTS").map(
                 (channel) => (
                   <ChannelCardItem
@@ -715,15 +774,15 @@ export function APITab({
           </div>
 
           {/* Categoría: Hardware IoT y Multimedia */}
-          <div className="space-y-4 pt-4">
-            <div className="flex items-center gap-2.5 text-primary border-b border-white/5 pb-2">
+          <div className="space-y-4 pt-2">
+            <div className="flex items-center gap-2.5 text-primary border-b border-border pb-2.5">
               <Cpu className="size-4" />
-              <h3 className="text-sm font-bold uppercase tracking-widest text-foreground">
+              <h3 className="text-sm font-semibold tracking-tight text-foreground">
                 3. Control de Acceso (IoT) & Multimedia Cloud
               </h3>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
               {CHANNELS.filter(
                 (c) => c.category === "ACCESS_IOT" || c.category === "CLOUDINARY",
               ).map((channel) => (
@@ -747,10 +806,10 @@ export function APITab({
         {/* ========================================== */}
         {/* TAB 2: WEBHOOKS OUTBOUND */}
         {/* ========================================== */}
-        <TabsContent value="webhooks" className="space-y-6 focus-visible:outline-hidden">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-2xl bg-white/2 border border-white/5">
+        <TabsContent value="webhooks" className="space-y-5 focus-visible:outline-hidden">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl bg-surface border border-border">
             <div className="space-y-1">
-              <h3 className="text-lg font-serif text-foreground">
+              <h3 className="text-base font-semibold tracking-tight text-foreground">
                 Webhooks de Eventos en Tiempo Real
               </h3>
               <p className="text-xs text-muted-foreground max-w-2xl">
@@ -759,34 +818,41 @@ export function APITab({
             </div>
             <Button
               onClick={() => setIsAddWebhookOpen(true)}
-              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs uppercase tracking-wider rounded-xl gap-2 h-10 px-4"
+              size="sm"
+              className="gap-2 shrink-0"
             >
               <Plus className="size-4" /> Registrar Endpoint Webhook
             </Button>
           </div>
 
           {/* Webhooks Table */}
-          <div className="rounded-2xl border border-white/10 bg-white/2 overflow-x-auto">
+          <div className="rounded-xl border border-border bg-card overflow-x-auto">
             <Table>
-              <TableHeader className="bg-white/5">
-                <TableRow className="border-white/10 hover:bg-transparent">
-                  <TableHead className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Endpoint URL</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Eventos Suscritos</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Estado</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Último Envío</TableHead>
-                  <TableHead className="text-right text-xs uppercase tracking-wider text-muted-foreground font-bold">Acciones</TableHead>
+              <TableHeader className="bg-surface">
+                <TableRow className="border-border hover:bg-transparent">
+                  <TableHead className="text-xs font-medium text-muted-foreground">Endpoint URL</TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">Eventos Suscritos</TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">Estado</TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">Último Envío</TableHead>
+                  <TableHead className="text-right text-xs font-medium text-muted-foreground">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {webhooks.length === 0 ? (
+                {loadingWebhooks ? (
                   <TableRow>
                     <TableCell colSpan={5} className="text-center py-8 text-xs text-muted-foreground">
-                      No hay webhooks registrados actualmente. Haga clic en 'Registrar Endpoint Webhook'.
+                      Cargando webhooks registrados...
+                    </TableCell>
+                  </TableRow>
+                ) : webhooks.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center py-8 text-xs text-muted-foreground">
+                      No hay webhooks registrados actualmente. Haga clic en &apos;Registrar Endpoint Webhook&apos;.
                     </TableCell>
                   </TableRow>
                 ) : (
                   webhooks.map((wh) => (
-                    <TableRow key={wh.id} className="border-white/5 hover:bg-white/5 transition-colors">
+                    <TableRow key={wh.id} className="border-border hover:bg-surface/60 transition-colors">
                       <TableCell className="font-mono text-xs text-foreground font-medium">
                         {wh.url}
                       </TableCell>
@@ -796,7 +862,7 @@ export function APITab({
                             <Badge
                               key={ev}
                               variant="outline"
-                              className="text-[10px] bg-white/5 border-white/10 font-mono text-primary"
+                              className="text-xs bg-surface-2 border-border font-mono text-primary"
                             >
                               {ev}
                             </Badge>
@@ -804,31 +870,41 @@ export function APITab({
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="bg-emerald-500/10 text-emerald-400 border-emerald-500/30 text-[10px] font-bold">
-                          ● Activo
+                        <Badge
+                          variant="outline"
+                          className={
+                            wh.isActive
+                              ? "bg-success-subtle text-success border-success/30 text-xs font-medium"
+                              : "bg-surface-2 text-muted-foreground border-border text-xs font-medium"
+                          }
+                        >
+                          {wh.isActive ? "● Activo" : "Inactivo"}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {wh.lastTriggered}
+                      <TableCell className="text-xs text-muted-foreground font-mono tabular-nums">
+                        {wh.lastDeliveryAt ? formatDate(wh.lastDeliveryAt, "d MMM, HH:mm") : "Sin envíos"}
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="flex items-center justify-end gap-1.5">
                           <Button
                             size="sm"
                             variant="ghost"
-                            onClick={() => toast.success(`Prueba enviada a ${wh.url}`)}
-                            className="h-8 text-[11px] hover:bg-primary/20 hover:text-primary gap-1"
+                            disabled={testingWebhookId === wh.id}
+                            onClick={() => handleTestWebhook(wh)}
+                            className="h-8 text-xs hover:bg-primary/10 hover:text-primary gap-1"
                           >
-                            <Zap className="size-3 text-primary" /> Test Event
+                            {testingWebhookId === wh.id ? (
+                              <Loader2 className="size-3 animate-spin text-primary" />
+                            ) : (
+                              <Zap className="size-3 text-primary" />
+                            )}
+                            Test Event
                           </Button>
                           <Button
                             size="icon"
                             variant="ghost"
-                            onClick={() => {
-                              setWebhooks((prev) => prev.filter((w) => w.id !== wh.id));
-                              toast.info("Webhook eliminado");
-                            }}
-                            className="size-8 text-muted-foreground hover:text-rose-400 hover:bg-rose-500/10"
+                            onClick={() => handleDeleteWebhook(wh.id)}
+                            className="size-8 text-muted-foreground hover:text-danger hover:bg-danger-subtle"
                           >
                             <Trash2 className="size-3.5" />
                           </Button>
@@ -842,12 +918,12 @@ export function APITab({
           </div>
 
           {/* Webhooks Info Box */}
-          <div className="p-5 rounded-2xl bg-white/2 border border-white/5 flex items-start gap-4">
+          <div className="p-4 rounded-xl bg-surface border border-border flex items-start gap-3.5">
             <ShieldCheck className="size-5 text-primary shrink-0 mt-0.5" />
             <div className="space-y-1 text-xs text-muted-foreground leading-relaxed">
               <p className="font-semibold text-foreground">Firma de Seguridad HMAC SHA-256</p>
               <p>
-                Cada payload saliente incluye el encabezado <code className="text-primary font-mono bg-white/5 px-1 py-0.5 rounded">X-GymOS-Signature</code> firmado con la clave secreta de su gimnasio. Esto permite a sus servidores comprobar que la petición proviene genuinamente de GymOS.
+                Cada payload saliente incluye el encabezado <code className="text-primary font-mono bg-surface-2 px-1.5 py-0.5 rounded border border-border">X-GymOS-Signature</code> firmado con la clave secreta de su gimnasio. Esto permite a sus servidores comprobar que la petición proviene genuinamente de GymOS.
               </p>
             </div>
           </div>
@@ -856,10 +932,10 @@ export function APITab({
         {/* ========================================== */}
         {/* TAB 3: DEVELOPER API KEYS */}
         {/* ========================================== */}
-        <TabsContent value="apikeys" className="space-y-6 focus-visible:outline-hidden">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-2xl bg-white/2 border border-white/5">
+        <TabsContent value="apikeys" className="space-y-5 focus-visible:outline-hidden">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl bg-surface border border-border">
             <div className="space-y-1">
-              <h3 className="text-lg font-serif text-foreground">
+              <h3 className="text-base font-semibold tracking-tight text-foreground">
                 Claves API para Desarrolladores (Bearer Tokens)
               </h3>
               <p className="text-xs text-muted-foreground max-w-2xl">
@@ -868,7 +944,8 @@ export function APITab({
             </div>
             <Button
               onClick={() => setIsAddKeyOpen(true)}
-              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs uppercase tracking-wider rounded-xl gap-2 h-10 px-4"
+              size="sm"
+              className="gap-2 shrink-0"
             >
               <Plus className="size-4" /> Generar Nueva API Key
             </Button>
@@ -876,9 +953,9 @@ export function APITab({
 
           {/* Raw Generated Key Modal Notice */}
           {generatedRawKey && (
-            <div className="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-3 animate-in fade-in">
+            <div className="p-4 rounded-xl bg-success-subtle border border-success/30 space-y-3">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-emerald-400 text-sm font-bold">
+                <div className="flex items-center gap-2 text-success text-sm font-semibold">
                   <CheckCircle2 className="size-4" />
                   ¡Guarde su clave API de inmediato!
                 </div>
@@ -886,23 +963,23 @@ export function APITab({
                   size="sm"
                   variant="ghost"
                   onClick={() => setGeneratedRawKey(null)}
-                  className="text-xs text-emerald-400 hover:bg-emerald-500/20"
+                  className="text-xs text-success hover:bg-success/10"
                 >
                   Cerrar
                 </Button>
               </div>
-              <p className="text-xs text-emerald-200/80">
+              <p className="text-xs text-foreground/80">
                 Por motivos de seguridad, esta clave no se volverá a mostrar completa en el panel.
               </p>
               <div className="flex items-center gap-2">
                 <Input
                   readOnly
                   value={generatedRawKey}
-                  className="font-mono text-xs bg-black/40 border-emerald-500/30 text-emerald-300 h-10"
+                  className="font-mono text-xs bg-background border-success/40 text-foreground h-10"
                 />
                 <Button
                   onClick={() => copyToClipboard(generatedRawKey, "API Key")}
-                  className="bg-emerald-500 text-black hover:bg-emerald-400 font-bold text-xs shrink-0 h-10 px-4 gap-1.5"
+                  className="bg-success text-success-foreground hover:bg-success/90 font-semibold text-xs shrink-0 h-10 px-4 gap-1.5"
                 >
                   <Copy className="size-3.5" /> Copiar Key
                 </Button>
@@ -911,70 +988,88 @@ export function APITab({
           )}
 
           {/* API Keys Table */}
-          <div className="rounded-2xl border border-white/10 bg-white/2 overflow-x-auto">
+          <div className="rounded-xl border border-border bg-card overflow-x-auto">
             <Table>
-              <TableHeader className="bg-white/5">
-                <TableRow className="border-white/10 hover:bg-transparent">
-                  <TableHead className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Nombre de la Aplicación</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Prefijo de Token</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Entorno</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Ámbitos (Scopes)</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Último Uso</TableHead>
-                  <TableHead className="text-right text-xs uppercase tracking-wider text-muted-foreground font-bold">Acción</TableHead>
+              <TableHeader className="bg-surface">
+                <TableRow className="border-border hover:bg-transparent">
+                  <TableHead className="text-xs font-medium text-muted-foreground">Nombre de la Aplicación</TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">Prefijo de Token</TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">Entorno</TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">Ámbitos (Scopes)</TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">Último Uso</TableHead>
+                  <TableHead className="text-right text-xs font-medium text-muted-foreground">Acción</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {apiKeys.map((keyItem) => (
-                  <TableRow key={keyItem.id} className="border-white/5 hover:bg-white/5 transition-colors">
-                    <TableCell className="font-semibold text-xs text-foreground">
-                      {keyItem.name}
-                    </TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
-                      {keyItem.prefix}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant="outline"
-                        className={
-                          keyItem.environment === "PRODUCTION"
-                            ? "bg-primary/10 text-primary border-primary/30 text-[10px] font-bold"
-                            : "bg-amber-500/10 text-amber-400 border-amber-500/30 text-[10px] font-bold"
-                        }
-                      >
-                        {keyItem.environment}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1">
-                        {keyItem.scopes.map((s) => (
-                          <Badge
-                            key={s}
-                            variant="outline"
-                            className="text-[9px] bg-white/5 border-white/10 font-mono"
-                          >
-                            {s}
-                          </Badge>
-                        ))}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {keyItem.lastUsed}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => {
-                          setApiKeys((prev) => prev.filter((k) => k.id !== keyItem.id));
-                          toast.error(`API Key '${keyItem.name}' revocada.`);
-                        }}
-                        className="h-8 text-xs text-rose-400 hover:bg-rose-500/10 hover:text-rose-300"
-                      >
-                        Revocar
-                      </Button>
+                {loadingKeys ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center py-8 text-xs text-muted-foreground">
+                      Cargando API Keys...
                     </TableCell>
                   </TableRow>
-                ))}
+                ) : apiKeys.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center py-8 text-xs text-muted-foreground">
+                      No hay API Keys activas. Genera una para integrar apps externas o molinetes.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  apiKeys.map((keyItem) => {
+                    const env = keyItem.keyPrefix.startsWith("gym_live_")
+                      ? "PRODUCTION"
+                      : "SANDBOX";
+                    return (
+                      <TableRow key={keyItem.id} className="border-border hover:bg-surface/60 transition-colors">
+                        <TableCell className="font-semibold text-xs text-foreground">
+                          {keyItem.name}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs text-muted-foreground">
+                          {keyItem.keyPrefix}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant="outline"
+                            className={
+                              env === "PRODUCTION"
+                                ? "bg-primary/10 text-primary border-primary/30 text-xs font-medium"
+                                : "bg-warning-subtle text-warning border-warning/30 text-xs font-medium"
+                            }
+                          >
+                            {env}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-wrap gap-1">
+                            {keyItem.scopes.map((s) => (
+                              <Badge
+                                key={s}
+                                variant="outline"
+                                className="text-xs bg-surface-2 border-border font-mono"
+                              >
+                                {s}
+                              </Badge>
+                            ))}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground font-mono tabular-nums">
+                          {keyItem.lastUsedAt
+                            ? formatDate(keyItem.lastUsedAt, "d MMM, HH:mm")
+                            : "Nunca"}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleRevokeApiKey(keyItem)}
+                            className="h-8 text-xs text-danger hover:bg-danger-subtle hover:text-danger"
+                          >
+                            Revocar
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
               </TableBody>
             </Table>
           </div>
@@ -988,16 +1083,16 @@ export function APITab({
         open={!!selectedChannel}
         onOpenChange={(open) => !open && setSelectedChannel(null)}
       >
-        <SheetContent className="data-[side=right]:sm:max-w-2xl data-[side=right]:max-w-2xl !max-w-2xl w-full bg-background/95 backdrop-blur-2xl border-l border-white/10 p-6 md:p-8 space-y-6 text-foreground overflow-y-auto">
+        <SheetContent className="data-[side=right]:sm:max-w-2xl data-[side=right]:max-w-2xl max-w-2xl! w-full bg-popover border-l border-border p-6 md:p-8 space-y-6 text-foreground overflow-y-auto">
           {selectedChannel && (
             <>
-              <SheetHeader className="space-y-2 border-b border-white/10 pb-4">
+              <SheetHeader className="space-y-2 border-b border-border pb-4">
                 <div className="flex items-center gap-3">
-                  <div className="size-10 rounded-2xl bg-primary/20 border border-primary/30 flex items-center justify-center shadow-lg shadow-primary/10">
+                  <div className="size-10 rounded-xl bg-primary/10 border border-primary/25 flex items-center justify-center">
                     <selectedChannel.icon className="size-5 text-primary" />
                   </div>
                   <div>
-                    <SheetTitle className="text-xl font-serif text-foreground">
+                    <SheetTitle className="text-lg font-semibold tracking-tight text-foreground">
                       {selectedChannel.name}
                     </SheetTitle>
                     <SheetDescription className="text-xs text-muted-foreground">
@@ -1016,14 +1111,14 @@ export function APITab({
                 {selectedChannel.fields.map((field) => (
                   <div key={field.key} className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <Label className="text-xs font-semibold uppercase tracking-wider text-foreground">
+                      <Label className="text-xs font-medium text-foreground">
                         {field.label}
                       </Label>
                       {formState[field.key] && (
                         <button
                           type="button"
                           onClick={() => copyToClipboard(formState[field.key], field.label)}
-                          className="text-[10px] text-primary hover:underline flex items-center gap-1"
+                          className="text-xs text-primary hover:underline flex items-center gap-1"
                         >
                           <Copy className="size-3" /> Copiar
                         </button>
@@ -1041,7 +1136,7 @@ export function APITab({
                         value={formState[field.key] || ""}
                         onChange={(e) => handleChange(field.key, e.target.value)}
                         placeholder={field.placeholder}
-                        className={`bg-white/5 border-white/10 h-11 rounded-xl font-mono text-xs focus-visible:border-primary/50 ${
+                        className={`bg-background border-border h-10 rounded-lg font-mono text-xs focus-visible:border-primary/50 ${
                           field.isSecret ? "pr-11" : "pr-4"
                         }`}
                       />
@@ -1065,16 +1160,16 @@ export function APITab({
               </div>
 
               {/* Step Guide Box */}
-              <div className="p-5 rounded-2xl bg-white/2 border border-white/5 space-y-3 pt-4">
-                <div className="flex items-center justify-between border-b border-white/5 pb-2">
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
+              <div className="p-4 rounded-xl bg-surface border border-border space-y-3">
+                <div className="flex items-center justify-between border-b border-border pb-2">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-primary">
                     <Sparkles className="size-3.5" /> Guía de Obtención de Claves
                   </div>
                   {selectedChannel.id === "iot_access" ? (
                     <button
                       type="button"
                       onClick={() => setIsHardwareGuideOpen(true)}
-                      className="text-[10px] text-primary hover:underline flex items-center gap-1 font-bold cursor-pointer"
+                      className="text-xs text-primary hover:underline flex items-center gap-1 font-medium cursor-pointer"
                     >
                       Guía Técnica Hardware <ExternalLink className="size-3" />
                     </button>
@@ -1083,13 +1178,13 @@ export function APITab({
                       href={selectedChannel.docUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[10px] text-muted-foreground hover:text-primary flex items-center gap-1 transition-colors"
+                      className="text-xs text-muted-foreground hover:text-primary flex items-center gap-1 transition-colors"
                     >
                       Documentación Oficial <ExternalLink className="size-3" />
                     </a>
                   )}
                 </div>
-                <ul className="text-xs text-muted-foreground space-y-2 list-disc pl-4 leading-relaxed font-sans">
+                <ul className="text-xs text-muted-foreground space-y-2 list-disc pl-4 leading-relaxed">
                   {selectedChannel.guideSteps.map((step) => (
                     <li key={step}>{step}</li>
                   ))}
@@ -1097,24 +1192,26 @@ export function APITab({
               </div>
 
               {/* Footer Actions */}
-              <SheetFooter className="border-t border-white/10 pt-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3">
+              <SheetFooter className="border-t border-border pt-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3">
                 <Button
                   type="button"
                   onClick={() => testSingleChannel(selectedChannel)}
                   variant="outline"
-                  className="w-full sm:w-auto bg-white/5 hover:bg-primary/20 hover:text-primary hover:border-primary/50 text-[11px] font-bold uppercase tracking-wider h-10 px-4 rounded-xl gap-1.5"
+                  size="sm"
+                  className="w-full sm:w-auto gap-1.5"
                 >
                   <Zap className="size-3.5 text-primary" /> Probar Conexión
                 </Button>
                 <Button
                   type="button"
+                  size="sm"
                   onClick={() => {
                     setSelectedChannel(null);
                     toast.info(
                       "Cambios guardados en borrador. Recuerde presionar 'Guardar Cambios' arriba para aplicar.",
                     );
                   }}
-                  className="w-full sm:w-auto bg-primary text-primary-foreground hover:bg-primary/90 text-[11px] font-bold uppercase tracking-wider h-10 px-4 rounded-xl"
+                  className="w-full sm:w-auto"
                 >
                   Aceptar y Cerrar
                 </Button>
@@ -1128,9 +1225,9 @@ export function APITab({
       {/* DIALOG FOR ADDING WEBHOOK */}
       {/* ========================================== */}
       <Dialog open={isAddWebhookOpen} onOpenChange={setIsAddWebhookOpen}>
-        <DialogContent className="bg-background/95 backdrop-blur-2xl border-white/10 text-foreground max-w-md">
+        <DialogContent className="bg-popover border-border text-foreground max-w-md rounded-xl">
           <DialogHeader>
-            <DialogTitle className="text-xl font-serif">Registrar Nuevo Webhook</DialogTitle>
+            <DialogTitle className="text-lg font-semibold tracking-tight">Registrar Nuevo Webhook</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
               Ingrese el URL del endpoint HTTP POST que escuchará las notificaciones de eventos.
             </DialogDescription>
@@ -1138,17 +1235,17 @@ export function APITab({
 
           <div className="space-y-4 py-3">
             <div className="space-y-2">
-              <Label className="text-xs uppercase tracking-wider font-bold">Payload Destination URL</Label>
+              <Label className="text-xs font-medium">Payload Destination URL</Label>
               <Input
                 placeholder="https://api.midominio.com/webhooks/gymos"
                 value={newWebhookUrl}
                 onChange={(e) => setNewWebhookUrl(e.target.value)}
-                className="bg-white/5 border-white/10 font-mono text-xs h-11"
+                className="bg-background border-border font-mono text-xs h-10"
               />
             </div>
 
             <div className="space-y-2">
-              <Label className="text-xs uppercase tracking-wider font-bold">Eventos a Escuchar</Label>
+              <Label className="text-xs font-medium">Eventos a Escuchar</Label>
               <div className="space-y-2 pt-1">
                 {[
                   { id: "member.created", label: "Nuevo socio registrado (member.created)" },
@@ -1172,7 +1269,7 @@ export function APITab({
                           );
                         }
                       }}
-                      className="rounded border-white/20 bg-white/5 text-primary focus:ring-primary size-4"
+                      className="rounded border-border bg-background text-primary focus:ring-primary size-4"
                     />
                     {ev.label}
                   </label>
@@ -1184,15 +1281,18 @@ export function APITab({
           <DialogFooter>
             <Button
               variant="ghost"
+              size="sm"
               onClick={() => setIsAddWebhookOpen(false)}
-              className="text-xs uppercase font-bold"
             >
               Cancelar
             </Button>
             <Button
+              size="sm"
+              disabled={savingWebhook}
               onClick={handleAddWebhook}
-              className="bg-primary text-primary-foreground font-bold text-xs uppercase tracking-wider"
+              className="gap-1.5"
             >
+              {savingWebhook && <Loader2 className="size-3.5 animate-spin" />}
               Guardar Webhook
             </Button>
           </DialogFooter>
@@ -1203,9 +1303,9 @@ export function APITab({
       {/* DIALOG FOR ADDING API KEY */}
       {/* ========================================== */}
       <Dialog open={isAddKeyOpen} onOpenChange={setIsAddKeyOpen}>
-        <DialogContent className="bg-background/95 backdrop-blur-2xl border-white/10 text-foreground max-w-md">
+        <DialogContent className="bg-popover border-border text-foreground max-w-md rounded-xl">
           <DialogHeader>
-            <DialogTitle className="text-xl font-serif">Generar Developer API Key</DialogTitle>
+            <DialogTitle className="text-lg font-semibold tracking-tight">Generar Developer API Key</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
               Cree un Bearer Token para consumir la API de GymOS en aplicaciones externas.
             </DialogDescription>
@@ -1213,26 +1313,26 @@ export function APITab({
 
           <div className="space-y-4 py-3">
             <div className="space-y-2">
-              <Label className="text-xs uppercase tracking-wider font-bold">Nombre de la Aplicación / Cliente</Label>
+              <Label className="text-xs font-medium">Nombre de la Aplicación / Cliente</Label>
               <Input
                 placeholder="Ej. App Móvil Recepción iOS"
                 value={newKeyName}
                 onChange={(e) => setNewKeyName(e.target.value)}
-                className="bg-white/5 border-white/10 text-xs h-11"
+                className="bg-background border-border text-xs h-10"
               />
             </div>
 
             <div className="space-y-2">
-              <Label className="text-xs uppercase tracking-wider font-bold">Entorno</Label>
+              <Label className="text-xs font-medium">Entorno</Label>
               <div className="grid grid-cols-2 gap-3">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setNewKeyEnv("PRODUCTION")}
-                  className={`h-10 text-xs font-bold uppercase rounded-xl ${
+                  className={`h-10 text-xs font-semibold rounded-lg ${
                     newKeyEnv === "PRODUCTION"
-                      ? "bg-primary/20 border-primary text-primary"
-                      : "bg-white/5 border-white/10 text-muted-foreground"
+                      ? "bg-primary/10 border-primary text-primary"
+                      : "bg-surface border-border text-muted-foreground"
                   }`}
                 >
                   Producción (Live)
@@ -1241,10 +1341,10 @@ export function APITab({
                   type="button"
                   variant="outline"
                   onClick={() => setNewKeyEnv("SANDBOX")}
-                  className={`h-10 text-xs font-bold uppercase rounded-xl ${
+                  className={`h-10 text-xs font-semibold rounded-lg ${
                     newKeyEnv === "SANDBOX"
-                      ? "bg-amber-500/20 border-amber-500 text-amber-400"
-                      : "bg-white/5 border-white/10 text-muted-foreground"
+                      ? "bg-warning-subtle border-warning text-warning"
+                      : "bg-surface border-border text-muted-foreground"
                   }`}
                 >
                   Sandbox (Test)
@@ -1253,7 +1353,7 @@ export function APITab({
             </div>
 
             <div className="space-y-2">
-              <Label className="text-xs uppercase tracking-wider font-bold">Permisos (Scopes)</Label>
+              <Label className="text-xs font-medium">Permisos (Scopes)</Label>
               <div className="space-y-2">
                 {[
                   { id: "read:members", label: "Leer información de socios" },
@@ -1278,7 +1378,7 @@ export function APITab({
                           );
                         }
                       }}
-                      className="rounded border-white/20 bg-white/5 text-primary focus:ring-primary size-4"
+                      className="rounded border-border bg-background text-primary focus:ring-primary size-4"
                     />
                     {sc.label}
                   </label>
@@ -1290,15 +1390,18 @@ export function APITab({
           <DialogFooter>
             <Button
               variant="ghost"
+              size="sm"
               onClick={() => setIsAddKeyOpen(false)}
-              className="text-xs uppercase font-bold"
             >
               Cancelar
             </Button>
             <Button
+              size="sm"
+              disabled={savingKey}
               onClick={handleCreateApiKey}
-              className="bg-primary text-primary-foreground font-bold text-xs uppercase tracking-wider"
+              className="gap-1.5"
             >
+              {savingKey && <Loader2 className="size-3.5 animate-spin" />}
               Generar API Key
             </Button>
           </DialogFooter>
@@ -1309,9 +1412,9 @@ export function APITab({
       {/* DIALOG FOR HARDWARE ACCESS HUB GUIDE */}
       {/* ========================================== */}
       <Dialog open={isHardwareGuideOpen} onOpenChange={setIsHardwareGuideOpen}>
-        <DialogContent className="bg-background/95 backdrop-blur-2xl border-white/10 text-foreground max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="bg-popover border-border text-foreground max-w-2xl max-h-[85vh] overflow-y-auto rounded-xl">
           <DialogHeader>
-            <DialogTitle className="text-xl font-serif flex items-center gap-2">
+            <DialogTitle className="text-lg font-semibold tracking-tight flex items-center gap-2">
               <Cpu className="size-5 text-primary" /> Guía de Integración: Molinetes & IoT Access
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -1319,42 +1422,42 @@ export function APITab({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-6 py-2 text-xs text-muted-foreground leading-relaxed">
-            <div className="p-4 rounded-2xl bg-white/2 border border-white/10 space-y-2">
-              <h4 className="font-bold text-foreground uppercase tracking-wider text-[11px] text-primary">
+          <div className="space-y-4 py-2 text-xs text-muted-foreground leading-relaxed">
+            <div className="p-4 rounded-xl bg-surface border border-border space-y-2">
+              <h4 className="font-semibold text-primary text-xs">
                 1. ZKTeco (Protocolo ADMS / Push SDK)
               </h4>
               <p>
                 Configure la IP del servidor de GymOS en su biométrico ZKTeco (Menú &gt; Configuración de Red &gt; Servidor Web ADMS).
               </p>
-              <ul className="list-disc pl-4 space-y-1 font-mono text-[11px]">
+              <ul className="list-disc pl-4 space-y-1 font-mono text-xs">
                 <li>Puerto por defecto: 8088</li>
                 <li>Modo: Push Data / Real-time events</li>
                 <li>Endpoint: /iclock/cdata</li>
               </ul>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white/2 border border-white/10 space-y-2">
-              <h4 className="font-bold text-foreground uppercase tracking-wider text-[11px] text-primary">
+            <div className="p-4 rounded-xl bg-surface border border-border space-y-2">
+              <h4 className="font-semibold text-primary text-xs">
                 2. Hikvision (Protocolo ISAPI / Event Webhook)
               </h4>
               <p>
                 En la interfaz web de su terminal Hikvision (Red &gt; Ajustes Avanzados &gt; HTTP Push), ingrese la URL del Webhook de GymOS.
               </p>
-              <ul className="list-disc pl-4 space-y-1 font-mono text-[11px]">
+              <ul className="list-disc pl-4 space-y-1 font-mono text-xs">
                 <li>Webhook Endpoint: https://su-gimnasio.app/api/checkin/hikvision</li>
                 <li>Firma de Seguridad: IOT_AUTH_SECRET</li>
               </ul>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white/2 border border-white/10 space-y-2">
-              <h4 className="font-bold text-foreground uppercase tracking-wider text-[11px] text-primary">
+            <div className="p-4 rounded-xl bg-surface border border-border space-y-2">
+              <h4 className="font-semibold text-primary text-xs">
                 3. Relé HTTP de Pulso (ESP32 / Raspberry Pi / Arduino)
               </h4>
               <p>
                 Para molinetes analógicos impulsados por pulso eléctrico de 12V:
               </p>
-              <pre className="p-3 rounded-xl bg-black/40 text-primary font-mono text-[11px] overflow-x-auto">
+              <pre className="p-3 rounded-lg bg-surface-2 border border-border text-primary font-mono text-xs overflow-x-auto">
 {`POST http://<IP_LOCAL_RELE>/api/relay/pulse
 Header: X-GymOS-Secret: <IOT_AUTH_SECRET>
 Body: { "door_id": 1, "pulse_ms": 1000 }`}
@@ -1364,15 +1467,15 @@ Body: { "door_id": 1, "pulse_ms": 1000 }`}
 
           <DialogFooter>
             <Button
+              size="sm"
               onClick={() => setIsHardwareGuideOpen(false)}
-              className="bg-primary text-primary-foreground font-bold text-xs uppercase tracking-wider rounded-xl"
             >
               Entendido
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </section>
+    </Section>
   );
 }
 
@@ -1406,26 +1509,26 @@ function ChannelCardItem({
   ).length;
 
   const statusBadgeClasses = {
-    emerald: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30",
-    amber: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30",
-    rose: "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30",
-    slate: "bg-muted/50 dark:bg-white/5 text-muted-foreground border-border/60 dark:border-white/10",
+    emerald: "bg-success-subtle text-success border-success/30",
+    amber: "bg-warning-subtle text-warning border-warning/30",
+    rose: "bg-danger-subtle text-danger border-danger/30",
+    slate: "bg-surface-2 text-muted-foreground border-border",
   }[statusInfo.variant];
 
   return (
-    <div className="p-5 sm:p-6 rounded-3xl bg-white/2 border border-white/5 space-y-4 hover:border-white/20 transition-colors flex flex-col justify-between shadow-xl backdrop-blur-md relative group min-w-0">
+    <div className="p-5 rounded-xl bg-surface border border-border space-y-4 hover:border-primary/40 transition-colors flex flex-col justify-between min-w-0">
       <div className="space-y-3">
         {/* Card Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-white/5 pb-3">
+        <div className="flex items-start justify-between gap-3 border-b border-border pb-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="size-10 shrink-0 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center group-hover:border-primary/40 transition-colors">
+            <div className="size-10 shrink-0 rounded-lg bg-surface-2 border border-border flex items-center justify-center">
               <Icon className="size-5 text-primary" />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-bold uppercase tracking-wider text-foreground leading-tight">
+              <p className="text-sm font-semibold text-foreground leading-tight">
                 {channel.name}
               </p>
-              <p className="text-[10px] text-muted-foreground uppercase font-semibold tracking-widest mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {filledCount}/{channel.fields.length} Campos Definidos
               </p>
             </div>
@@ -1436,7 +1539,7 @@ function ChannelCardItem({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Badge
             variant="outline"
-            className={`text-[10px] font-bold gap-1.5 py-0.5 px-2.5 max-w-full whitespace-normal text-left leading-tight ${statusBadgeClasses}`}
+            className={`text-xs font-medium gap-1.5 py-0.5 px-2.5 max-w-full whitespace-normal text-left leading-tight ${statusBadgeClasses}`}
           >
             <StatusIcon className="size-3 shrink-0" />
             <span>{statusInfo.label}</span>
@@ -1444,19 +1547,20 @@ function ChannelCardItem({
         </div>
 
         {/* Description */}
-        <p className="text-xs text-muted-foreground leading-relaxed font-sans pt-1">
+        <p className="text-xs text-muted-foreground leading-relaxed pt-0.5">
           {channel.description}
         </p>
       </div>
 
       {/* Card Actions */}
-      <div className="pt-4 border-t border-white/5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-2">
+      <div className="pt-3.5 border-t border-border grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-1">
         <Button
           onClick={onTest}
           disabled={isTesting}
           type="button"
           variant="outline"
-          className="w-full min-w-0 px-3 bg-white/5 hover:bg-primary/20 hover:text-primary hover:border-primary/40 text-[10px] font-bold uppercase tracking-wider h-10 rounded-xl transition-colors shadow-md gap-1.5"
+          size="sm"
+          className="w-full min-w-0 text-xs font-medium gap-1.5"
         >
           {isTesting ? (
             <Loader2 className="size-3.5 shrink-0 animate-spin text-primary" />
@@ -1469,7 +1573,9 @@ function ChannelCardItem({
         <Button
           onClick={onConfigure}
           type="button"
-          className="w-full min-w-0 px-3 bg-white/5 hover:bg-white/10 text-foreground text-[10px] font-bold uppercase tracking-wider h-10 rounded-xl transition-colors gap-1.5 border border-white/10"
+          variant="secondary"
+          size="sm"
+          className="w-full min-w-0 text-xs font-medium gap-1.5"
         >
           <Sliders className="size-3.5 shrink-0 text-muted-foreground" />
           <span className="truncate">Configurar</span>

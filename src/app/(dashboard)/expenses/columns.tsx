@@ -9,12 +9,14 @@ import { ConfirmAction } from "@/components/shared/ConfirmAction";
 import { deleteExpenseAction } from "@/lib/actions/expenses-actions";
 import { toast } from "sonner";
 
-export const getColumns = (setData: React.Dispatch<React.SetStateAction<any[]>>): ColumnDef<any>[] => [
+export const getColumns = (
+  setData: React.Dispatch<React.SetStateAction<any[]>>,
+): ColumnDef<any>[] => [
   {
     accessorKey: "date",
     header: "FECHA",
     cell: ({ row }) => (
-      <span className="font-medium text-muted-foreground text-xs">
+      <span className="font-mono tabular-nums text-muted-foreground text-xs">
         {formatDate(new Date(row.original.date))}
       </span>
     ),
@@ -33,18 +35,14 @@ export const getColumns = (setData: React.Dispatch<React.SetStateAction<any[]>>)
     header: "CATEGORÍA",
     cell: ({ row }) => {
       const cat = row.original.category;
-      return (
-        <Badge variant="outline" className="text-[10px] uppercase font-bold bg-white/5 border-white/10 px-2 py-0.5">
-          {cat?.name || "Sin categoría"}
-        </Badge>
-      );
+      return <Badge variant="neutral">{cat?.name || "Sin categoría"}</Badge>;
     },
   },
   {
     accessorKey: "amount",
     header: "MONTO",
     cell: ({ row }) => (
-      <span className="font-mono font-bold text-red-500 text-sm">
+      <span className="font-mono tabular-nums font-semibold text-danger text-sm">
         {formatCurrency(row.original.amount)}
       </span>
     ),
@@ -60,24 +58,28 @@ export const getColumns = (setData: React.Dispatch<React.SetStateAction<any[]>>)
             description={
               <>
                 Esta acción no se puede deshacer. El registro del gasto por{" "}
-                <span className="font-bold text-white">{formatCurrency(row.original.amount)}</span> será borrado permanentemente.
+                <span className="font-semibold text-foreground">
+                  {formatCurrency(row.original.amount)}
+                </span>{" "}
+                será borrado permanentemente.
               </>
             }
             onConfirm={async () => {
               const res = await deleteExpenseAction(row.original.id);
               if (res.success) {
                 toast.success("Gasto eliminado correctamente");
-                setData(prev => prev.filter(e => e.id !== row.original.id));
+                setData((prev) => prev.filter((e) => e.id !== row.original.id));
               } else {
                 toast.error(res.error || "Error al intentar eliminar el gasto");
               }
             }}
             confirmText="Confirmar Eliminación"
           >
-            <Button 
-              variant="ghost" 
+            <Button
+              variant="ghost"
               size="icon"
-              className="size-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+              className="size-8 text-muted-foreground hover:text-danger hover:bg-danger-subtle transition-colors"
+              aria-label="Eliminar gasto"
             >
               <Trash2 className="size-4" />
             </Button>

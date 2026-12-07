@@ -50,95 +50,80 @@ export function MembershipPlanCard({
   return (
     <div
       className={cn(
-        "glass-card group relative flex flex-col p-5 sm:p-8 rounded-3xl border transition-colors duration-300 shadow-xl overflow-hidden backdrop-blur-md",
+        "flex flex-col p-6 rounded-xl border bg-card text-card-foreground shadow-xs transition-colors",
         isBestValue
-          ? "border-primary/50 bg-linear-to-b from-primary/10 via-card/95 to-card dark:via-zinc-950/90 dark:to-zinc-950 shadow-primary/10"
-          : "border-border dark:border-white/15 bg-card/90 dark:bg-zinc-950/80 hover:border-primary/30",
+          ? "border-primary/50 ring-1 ring-primary/15"
+          : "border-border hover:border-primary/30",
       )}
     >
-      {/* Ribbon Tag for Best Value */}
-      {isBestValue && (
-        <div className="absolute top-0 right-0 bg-primary text-primary-foreground text-[9px] font-bold uppercase tracking-widest px-4 py-1 rounded-bl-2xl shadow-md flex items-center gap-1">
-          <Sparkles className="size-3" /> Plan Destacado
+      {/* Top Bar: Category, Highlights & Actions */}
+      <div className="flex items-center justify-between gap-2 mb-4">
+        <div className="flex items-center gap-2 flex-wrap">
+          <Badge variant="neutral" className="uppercase">
+            {plan.category || "GENERAL"}
+          </Badge>
+          {isBestValue && (
+            <Badge variant="default" className="gap-1">
+              <Sparkles className="size-3" /> Destacado
+            </Badge>
+          )}
+          {discountPct > 0 && (
+            <Badge variant="success">Ahorro {discountPct}%</Badge>
+          )}
         </div>
-      )}
 
-      {/* Dropdown Menu Actions */}
-      <div className="absolute top-3 left-3 z-10">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
               size="icon"
-              className="size-8 rounded-xl hover:bg-white/10 text-muted-foreground"
+              className="size-8 rounded-lg text-muted-foreground hover:text-foreground shrink-0"
+              aria-label="Acciones del plan"
             >
               <MoreVertical className="size-4" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="start"
-            className="glass-card border-white/10 bg-zinc-950/95 backdrop-blur-2xl rounded-2xl"
-          >
+          <DropdownMenuContent align="end" className="bg-popover border-border rounded-xl">
             <DropdownMenuItem
-              className="gap-2 text-[10px] uppercase tracking-widest font-bold focus:bg-white/10 cursor-pointer"
+              className="gap-2 text-xs font-medium cursor-pointer"
               onClick={() => onEdit(plan)}
             >
-              <Edit2 className="size-3 text-primary" /> Editar Plan
+              <Edit2 className="size-3.5 text-primary" /> Editar Plan
             </DropdownMenuItem>
             <DropdownMenuItem
-              className="gap-2 text-[10px] uppercase tracking-widest font-bold focus:bg-rose-500/20 text-rose-400 cursor-pointer"
+              className="gap-2 text-xs font-medium text-danger focus:text-danger cursor-pointer"
               onClick={() => onDelete(plan.id)}
             >
-              <Trash2 className="size-3" /> Eliminar
+              <Trash2 className="size-3.5" /> Eliminar
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
 
-      {/* Category & Badge Header */}
-      <div className="flex items-center justify-between mt-4 mb-4">
-        <Badge
-          variant="outline"
-          className="bg-white/5 border-white/15 px-3 py-1 text-[10px] tracking-widest uppercase font-bold text-primary"
-        >
-          {plan.category || "GENERAL"}
-        </Badge>
-        {discountPct > 0 && (
-          <Badge
-            variant="outline"
-            className="bg-emerald-500/10 text-emerald-400 border-emerald-500/30 text-[9px] font-bold uppercase"
-          >
-            Ahorro del {discountPct}%
-          </Badge>
-        )}
-      </div>
-
       {/* Name & Short Description */}
-      <div className="space-y-2 mb-6">
-        <h3 className="text-3xl font-serif font-bold text-foreground group-hover:text-primary transition-colors">
+      <div className="space-y-1.5 mb-5">
+        <h3 className="text-xl font-semibold tracking-tight text-foreground">
           {plan.name}
         </h3>
-        <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2 min-h-9">
-          {plan.description || "Acceso completo a las instalaciones de entrenamiento de GymOS."}
+        <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2 min-h-8">
+          {plan.description || "Acceso completo a las instalaciones de entrenamiento."}
         </p>
       </div>
 
       {/* Pricing & Monthly Equivalence Breakdown */}
-      <div className="p-4 rounded-2xl bg-muted/50 dark:bg-white/5 border border-border dark:border-white/10 space-y-2 mb-6">
-        <div className="flex items-baseline justify-between">
-          <div className="flex flex-wrap items-baseline gap-1.5">
-            <span className="text-2xl sm:text-3xl xl:text-4xl font-serif font-bold text-foreground tabular-nums">
-              {formatCurrency(price)}
-            </span>
-            <span className="text-xs text-muted-foreground uppercase font-mono font-semibold whitespace-nowrap">
-              / {days} días
-            </span>
-          </div>
+      <div className="p-4 rounded-xl bg-surface border border-border space-y-2 mb-5">
+        <div className="flex items-baseline gap-1.5 flex-wrap">
+          <span className="text-3xl font-semibold font-mono tabular-nums tracking-tight text-foreground">
+            {formatCurrency(price)}
+          </span>
+          <span className="text-xs text-muted-foreground font-mono font-medium whitespace-nowrap">
+            / {days} días
+          </span>
         </div>
         {days > 31 && (
-          <div className="flex items-center justify-between pt-2 border-t border-border/60 dark:border-white/10 text-[11px]">
-            <span className="text-muted-foreground font-medium">Equivalente mensual:</span>
-            <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
+          <div className="flex items-center justify-between pt-2 border-t border-border text-xs">
+            <span className="text-muted-foreground">Equivalente mensual:</span>
+            <span className="font-mono tabular-nums font-semibold text-success">
               {formatCurrency(monthlyEquivalent)} / mes
             </span>
           </div>
@@ -146,23 +131,24 @@ export function MembershipPlanCard({
       </div>
 
       {/* Explicit Tier Feature Checklist */}
-      <div className="space-y-3 mb-8 flex-1">
-        <div className="flex items-center gap-3 text-xs font-semibold text-foreground/90">
-          <CheckCircle2 className="size-4 text-emerald-400 shrink-0" />
+      <div className="space-y-2.5 mb-6 flex-1">
+        <div className="flex items-center gap-2.5 text-xs font-medium text-foreground">
+          <CheckCircle2 className="size-4 text-success shrink-0" />
           <span>Acceso a Zona de Pesas & Cardio</span>
         </div>
 
-        <div className="flex items-center gap-3 text-xs font-semibold text-foreground/90">
-          {plan.allowedClasses ? (
-            <CheckCircle2 className="size-4 text-emerald-400 shrink-0" />
-          ) : (
-            <CheckCircle2 className="size-4 text-zinc-600 shrink-0" />
-          )}
+        <div className="flex items-center gap-2.5 text-xs font-medium">
+          <CheckCircle2
+            className={cn(
+              "size-4 shrink-0",
+              plan.allowedClasses ? "text-success" : "text-muted-foreground/40",
+            )}
+          />
           <span
             className={cn(
               plan.allowedClasses
-                ? "text-foreground font-bold"
-                : "text-muted-foreground line-through opacity-60",
+                ? "text-foreground"
+                : "text-muted-foreground line-through",
             )}
           >
             {plan.allowedClasses
@@ -171,17 +157,18 @@ export function MembershipPlanCard({
           </span>
         </div>
 
-        <div className="flex items-center gap-3 text-xs font-semibold text-foreground/90">
-          {plan.maxFreezeDays > 0 ? (
-            <ShieldCheck className="size-4 text-emerald-400 shrink-0" />
-          ) : (
-            <ShieldCheck className="size-4 text-zinc-600 shrink-0" />
-          )}
+        <div className="flex items-center gap-2.5 text-xs font-medium">
+          <ShieldCheck
+            className={cn(
+              "size-4 shrink-0",
+              plan.maxFreezeDays > 0 ? "text-success" : "text-muted-foreground/40",
+            )}
+          />
           <span
             className={cn(
               plan.maxFreezeDays > 0
                 ? "text-foreground"
-                : "text-muted-foreground line-through opacity-60",
+                : "text-muted-foreground line-through",
             )}
           >
             {plan.maxFreezeDays > 0
@@ -190,46 +177,46 @@ export function MembershipPlanCard({
           </span>
         </div>
 
-        {plan.name?.toLowerCase().includes("premium") ||
-        plan.name?.toLowerCase().includes("vip") ? (
-          <div className="flex items-center gap-3 text-xs font-semibold text-amber-400">
+        {(plan.name?.toLowerCase().includes("premium") ||
+          plan.name?.toLowerCase().includes("vip")) && (
+          <div className="flex items-center gap-2.5 text-xs font-medium text-warning">
             <Sparkles className="size-4 shrink-0" />
             <span>2 Pases Mensuales de Invitado Gratis</span>
           </div>
-        ) : null}
+        )}
 
-        {plan.durationDays >= 365 ? (
-          <div className="flex items-center gap-3 text-xs font-semibold text-purple-400">
+        {plan.durationDays >= 365 && (
+          <div className="flex items-center gap-2.5 text-xs font-medium text-info">
             <Gift className="size-4 shrink-0" />
             <span>Locker Personal Exclusivo Incluido</span>
           </div>
-        ) : null}
+        )}
 
-        <div className="flex items-center gap-3 text-xs font-mono text-muted-foreground pt-1">
+        <div className="flex items-center gap-2.5 text-xs font-mono tabular-nums text-muted-foreground pt-1">
           <Clock className="size-3.5 text-primary shrink-0" />
           <span>Duración: {days} días calendario</span>
         </div>
       </div>
 
       {/* Card Footer: Active Members Count & View List Button */}
-      <div className="flex items-center justify-between pt-4 border-t border-white/10 mt-auto">
-        <div className="flex items-center gap-2">
-          <div className="p-2 rounded-xl bg-primary/10 border border-primary/20 text-primary">
+      <div className="flex items-center justify-between pt-4 border-t border-border mt-auto">
+        <div className="flex items-center gap-2.5">
+          <div className="size-9 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
             <Users className="size-4" />
           </div>
           <div>
-            <p className="text-xs font-bold text-foreground">
+            <p className="text-sm font-semibold font-mono tabular-nums text-foreground">
               {plan._count?.memberships || 0}
             </p>
-            <p className="text-[9px] uppercase font-mono text-muted-foreground">Socios Activos</p>
+            <p className="text-xs text-muted-foreground">Socios Activos</p>
           </div>
         </div>
 
         <Button
           onClick={() => onViewMembers(plan)}
-          variant="ghost"
+          variant="outline"
           size="sm"
-          className="rounded-xl border border-white/10 hover:bg-white/10 text-xs font-bold uppercase tracking-wider text-primary"
+          className="text-xs font-medium"
         >
           Ver Lista
         </Button>

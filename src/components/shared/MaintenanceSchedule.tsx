@@ -48,12 +48,12 @@ export function MaintenanceSchedule({ data }: { data: any[] }) {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="grid gap-4 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
+    <div className="space-y-4">
+      <div className="grid gap-3 max-h-[60vh] overflow-y-auto pr-1">
         {sortedData.length === 0 ? (
-          <div className="text-center py-12 glass-card border-dashed border-white/10">
-            <Calendar className="w-12 h-12 text-muted-foreground/20 mx-auto mb-4" />
-            <p className="text-muted-foreground font-serif italic">No hay equipos registrados para mantenimiento.</p>
+          <div className="text-center py-10 bg-surface rounded-xl border border-dashed border-border">
+            <Calendar className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
+            <p className="text-xs text-muted-foreground">No hay equipos registrados para mantenimiento.</p>
           </div>
         ) : (
           sortedData.map((item) => {
@@ -62,62 +62,62 @@ export function MaintenanceSchedule({ data }: { data: any[] }) {
             const daysLeft = nextDate ? Math.ceil((nextDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)) : null;
 
             return (
-              <div 
-                key={item.id} 
+              <div
+                key={item.id}
                 className={cn(
-                  "glass-card p-5 border-white/5 flex items-center justify-between group transition-colors duration-300",
-                  isOverdue ? "bg-rose-500/5 border-rose-500/20" : "hover:bg-white/2"
+                  "bg-card p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors",
+                  isOverdue ? "bg-danger-subtle/30 border-danger/30" : "border-border hover:bg-surface"
                 )}
               >
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-3.5">
                   <div className={cn(
-                    "w-12 h-12 rounded-xl flex items-center justify-center border",
-                    isOverdue ? "bg-rose-500/10 border-rose-500/20 text-rose-500" : "bg-white/5 border-white/10 text-muted-foreground"
+                    "w-11 h-11 rounded-lg flex items-center justify-center border shrink-0",
+                    isOverdue ? "bg-danger-subtle border-danger/30 text-danger" : "bg-surface-2 border-border text-muted-foreground"
                   )}>
-                    {isOverdue ? <AlertCircle className="w-6 h-6" /> : <Wrench className="w-6 h-6" />}
+                    {isOverdue ? <AlertCircle className="w-5 h-5" /> : <Wrench className="w-5 h-5" />}
                   </div>
                   <div>
-                    <h3 className="font-medium text-sm">{item.name}</h3>
-                    <p className="text-[10px] uppercase tracking-tighter text-muted-foreground flex items-center gap-1.5">
+                    <h3 className="font-semibold text-sm text-foreground">{item.name}</h3>
+                    <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                       <span className="font-mono">{item.serialNumber || "S/N"}</span>
-                      <ChevronRight className="w-2 h-2 opacity-30" />
+                      <ChevronRight className="w-3 h-3 opacity-40" />
                       {item.category}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-8">
-                  <div className="text-right">
-                    <p className="text-[9px] uppercase tracking-widest text-muted-foreground mb-1 font-bold">Próximo</p>
+                <div className="flex items-center justify-between sm:justify-end gap-6">
+                  <div className="text-left sm:text-right">
+                    <p className="text-xs text-muted-foreground font-medium">Próximo</p>
                     <p className={cn(
                       "text-xs font-semibold",
-                      isOverdue ? "text-rose-500" : "text-foreground"
+                      isOverdue ? "text-danger" : "text-foreground"
                     )}>
                       {nextDate ? format(nextDate, "d 'de' MMMM", { locale: es }) : "No programado"}
                     </p>
                     {daysLeft !== null && (
                       <p className={cn(
-                        "text-[9px] mt-0.5",
-                        isOverdue ? "text-rose-400 font-bold" : "text-muted-foreground"
+                        "text-xs mt-0.5 font-mono",
+                        isOverdue ? "text-danger font-semibold" : "text-muted-foreground"
                       )}>
                         {isOverdue ? `Vencido hace ${Math.abs(daysLeft)} días` : `En ${daysLeft} días`}
                       </p>
                     )}
                   </div>
 
-                  <Button 
+                  <Button
                     size="sm"
-                    variant="ghost"
+                    variant="outline"
                     disabled={loading === item.id}
                     onClick={() => handleMarkAsMaintained(item)}
-                    className="h-10 px-4 rounded-lg bg-white/5 hover:bg-emerald-500/20 hover:text-emerald-500 border border-white/5 transition-colors group-hover:border-emerald-500/30"
+                    className="h-9 px-3.5 rounded-lg bg-surface hover:bg-success-subtle hover:text-success hover:border-success/30 border-border transition-colors"
                   >
                     {loading === item.id ? (
-                      <div className="w-4 h-4 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+                      <div className="w-4 h-4 border-2 border-success border-t-transparent rounded-full animate-spin" />
                     ) : (
                       <>
-                        <CheckCircle2 className="w-4 h-4 mr-2" />
-                        <span className="text-[10px] uppercase tracking-widest font-bold">Completado</span>
+                        <CheckCircle2 className="w-4 h-4 mr-1.5" />
+                        <span className="text-xs font-medium">Completado</span>
                       </>
                     )}
                   </Button>

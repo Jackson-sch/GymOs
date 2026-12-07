@@ -2,20 +2,21 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { 
-  LayoutDashboard, 
-  Calendar, 
-  TrendingUp, 
-  User,
+import { usePathname, useRouter } from "next/navigation";
+import {
+  Calendar,
+  CreditCard,
   Dumbbell,
+  LayoutDashboard,
   LogOut,
   QrCode,
-  Users
+  TrendingUp,
+  User,
+  Users,
 } from "lucide-react";
 import { cn, getUserRole } from "@/lib/utils";
-import { authClient } from "@/lib/auth-client";
-import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { useUser } from "@/hooks/use-user";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const MEMBER_ITEMS = [
@@ -23,6 +24,7 @@ const MEMBER_ITEMS = [
   { label: "Mi Tarjeta Virtual", icon: QrCode, href: "/portal/qr" },
   { label: "Mis Clases", icon: Calendar, href: "/portal/classes" },
   { label: "Mis Rutinas", icon: Dumbbell, href: "/portal/routines" },
+  { label: "Pagos y Recibos", icon: CreditCard, href: "/portal/payments" },
   { label: "Mi Progreso", icon: TrendingUp, href: "/portal/progress" },
   { label: "Mi Perfil", icon: User, href: "/portal/profile" },
 ];
@@ -44,65 +46,63 @@ export function PortalSidebar({
 }) {
   const pathname = usePathname();
   const { push } = useRouter();
-  const { data: session } = authClient.useSession();
+  const { user } = useUser();
+  const session = user ? { user } : null;
 
   const gymName = branding?.["GYM_NAME"] || "GymOS";
   const gymLogo = branding?.["GYM_LOGO"];
 
   const userRole = getUserRole(session);
-  const isTrainer = userRole === "TRAINER" || userRole === "ADMIN" || userRole === "SUPER_ADMIN";
+  const isTrainer =
+    userRole === "TRAINER" || userRole === "ADMIN" || userRole === "SUPER_ADMIN";
 
   const handleLogout = async () => {
     try {
-      await authClient.signOut({
-        fetchOptions: {
-          onSuccess: () => {
-            push("/login");
-          },
-        },
-      });
+      const supabase = createClient();
+      await supabase.auth.signOut();
     } catch (err) {
       console.error("Error al cerrar sesión:", err);
-      push("/login");
     } finally {
       push("/login");
     }
   };
 
-  const memberItems = MEMBER_ITEMS;
-  const trainerItems = TRAINER_ITEMS;
-
   return (
     <aside
       className={cn(
         !isMobile &&
-          "fixed left-4 top-4 bottom-4 w-64 z-40 glass-card border-border/70 dark:border-white/10 hidden md:flex flex-col",
-        isMobile && "flex flex-col w-full h-full",
+          "fixed top-3 bottom-3 left-3 w-64 z-40 rounded-2xl bg-sidebar border border-sidebar-border shadow-2 hidden md:flex flex-col",
+        isMobile && "flex flex-col w-full h-full"
       )}
     >
       {!isMobile && (
-        <div className="p-7 pb-6 flex items-center gap-3">
-          {gymLogo ? (
-            <Image src={gymLogo} alt={gymName} width={34} height={34} className="size-8.5 rounded-xl object-contain" />
-          ) : (
-            <div className="bg-primary/15 p-2 rounded-xl border border-primary/20">
-              <Dumbbell className="size-5 text-primary" />
-            </div>
-          )}
+        <div className="h-16 px-4 flex items-center gap-3 border-b border-sidebar-border/60 shrink-0">
+          <div className="bg-brand shadow-glow rounded-xl size-9 flex items-center justify-center relative overflow-hidden shrink-0">
+            {gymLogo ? (
+              <Image src={gymLogo} alt={gymName} fill sizes="36px" className="object-cover" />
+            ) : (
+              <Dumbbell className="size-4 text-primary-foreground" />
+            )}
+          </div>
           <div className="min-w-0">
-            <span className="font-serif text-2xl tracking-tight truncate block leading-none">{gymName}</span>
-            <span className="text-[9px] uppercase tracking-[0.25em] text-muted-foreground font-bold">Member Portal</span>
+            <span className="font-display text-base font-semibold truncate block leading-tight text-sidebar-foreground">
+              {gymName}
+            </span>
+            <span className="text-xs text-muted-foreground block leading-tight">
+              Portal de Socio
+            </span>
           </div>
         </div>
       )}
 
-      <nav className="flex-1 px-3.5 space-y-7 overflow-y-auto no-scrollbar">
-        {/* Trainer Section */} 
+      <nav className="flex-1 p-3 space-y-5 overflow-y-auto custom-scrollbar">
         {isTrainer && (
-          <div className="space-y-1.5">
-            <p className="px-3.5 text-[10px] uppercase tracking-[0.2em] font-bold text-muted-foreground/70">Gestión Técnica</p>
+          <div className="space-y-1">
+            <p className="px-2.5 pb-1 text-xs font-medium uppercase tracking-widest text-muted-foreground/70">
+              Gestión Técnica
+            </p>
             <div className="space-y-1">
-              {trainerItems.map((item) => {
+              {TRAINER_ITEMS.map((item) => {
                 const isActive = pathname === item.href;
                 return (
                   <Link
@@ -110,19 +110,28 @@ export function PortalSidebar({
                     href={item.href}
                     onClick={onNavigate}
                     className={cn(
-                      "group flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors duration-200",
-                      isActive 
-                        ? "bg-primary text-primary-foreground shadow-md shadow-primary/20" 
-                        : "text-muted-foreground hover:bg-muted/60 dark:hover:bg-white/5 hover:text-foreground"
+                      "group/nav relative flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-[color,background-color] duration-200",
+                      isActive
+                        ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium ring-highlight"
+                        : "text-muted-foreground hover:bg-surface-2 hover:text-sidebar-foreground"
                     )}
                   >
-                    <item.icon
+                    <span
+                      aria-hidden
                       className={cn(
-                        "size-4.5 transition-transform duration-200 group-hover:scale-110",
-                        isActive ? "text-primary-foreground" : "text-primary/80"
+                        "absolute left-0 top-1/2 -translate-y-1/2 w-1 rounded-r-full bg-primary shadow-glow transition-[height,opacity] duration-300 ease-out-expo",
+                        isActive ? "h-5 opacity-100" : "h-0 opacity-0"
                       )}
                     />
-                    <span className="font-sans text-sm font-medium">{item.label}</span>
+                    <item.icon
+                      className={cn(
+                        "size-4 shrink-0 transition-colors",
+                        isActive
+                          ? "text-sidebar-primary"
+                          : "text-muted-foreground group-hover/nav:text-sidebar-foreground"
+                      )}
+                    />
+                    <span className="truncate">{item.label}</span>
                   </Link>
                 );
               })}
@@ -130,11 +139,12 @@ export function PortalSidebar({
           </div>
         )}
 
-        {/* Member Section */}
-        <div className="space-y-1.5">
-          <p className="px-3.5 text-[10px] uppercase tracking-[0.2em] font-bold text-muted-foreground/70">Mi Espacio</p>
+        <div className="space-y-1">
+          <p className="px-2.5 pb-1 text-xs font-medium uppercase tracking-widest text-muted-foreground/70">
+            Mi Espacio
+          </p>
           <div className="space-y-1">
-            {memberItems.map((item) => {
+            {MEMBER_ITEMS.map((item) => {
               const isActive = pathname === item.href;
               return (
                 <Link
@@ -142,19 +152,28 @@ export function PortalSidebar({
                   href={item.href}
                   onClick={onNavigate}
                   className={cn(
-                    "group flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors duration-200",
-                    isActive 
-                      ? "bg-primary text-primary-foreground shadow-md shadow-primary/20" 
-                      : "text-muted-foreground hover:bg-muted/60 dark:hover:bg-white/5 hover:text-foreground"
+                    "group/nav relative flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-[color,background-color] duration-200",
+                    isActive
+                      ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium ring-highlight"
+                      : "text-muted-foreground hover:bg-surface-2 hover:text-sidebar-foreground"
                   )}
                 >
-                  <item.icon
+                  <span
+                    aria-hidden
                     className={cn(
-                      "size-4.5 transition-transform duration-200 group-hover:scale-110",
-                      isActive ? "text-primary-foreground" : "text-primary/80"
+                      "absolute left-0 top-1/2 -translate-y-1/2 w-1 rounded-r-full bg-primary shadow-glow transition-[height,opacity] duration-300 ease-out-expo",
+                      isActive ? "h-5 opacity-100" : "h-0 opacity-0"
                     )}
                   />
-                  <span className="font-sans text-sm font-medium">{item.label}</span>
+                  <item.icon
+                    className={cn(
+                      "size-4 shrink-0 transition-colors",
+                      isActive
+                        ? "text-sidebar-primary"
+                        : "text-muted-foreground group-hover/nav:text-sidebar-foreground"
+                    )}
+                  />
+                  <span className="truncate">{item.label}</span>
                 </Link>
               );
             })}
@@ -162,24 +181,28 @@ export function PortalSidebar({
         </div>
       </nav>
 
-      <div className="p-3.5 pt-2">
-        <div className="p-3.5 rounded-2xl bg-muted/40 dark:bg-white/[0.04] border border-border/70 dark:border-white/10 flex items-center gap-3">
-          <Avatar className="size-10 border border-border/80 dark:border-white/10">
+      <div className="p-3 shrink-0">
+        <div className="p-2.5 rounded-xl bg-surface-2 border border-border ring-highlight flex items-center gap-2.5">
+          <Avatar className="size-8 ring-2 ring-primary/30 ring-offset-2 ring-offset-surface-2 shrink-0">
             <AvatarImage src={session?.user?.image || ""} />
-            <AvatarFallback className="bg-primary/15 text-primary font-bold text-xs">
-              {session?.user?.name?.substring(0, 2).toUpperCase() || gymName.substring(0, 2).toUpperCase()}
+            <AvatarFallback className="bg-primary/10 text-primary font-semibold text-xs">
+              {session?.user?.name?.substring(0, 2).toUpperCase() ||
+                gymName.substring(0, 2).toUpperCase()}
             </AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold truncate text-foreground">{session?.user?.name || "Usuario"}</p>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-widest">
+            <p className="text-xs font-semibold truncate text-foreground">
+              {session?.user?.name || "Usuario"}
+            </p>
+            <p className="text-xs text-muted-foreground truncate">
               {isTrainer ? "Entrenador" : "Socio Activo"}
             </p>
           </div>
-          <button type="button" 
+          <button
+            type="button"
             aria-label="Cerrar sesión"
             onClick={handleLogout}
-            className="p-2 rounded-xl text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+            className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-danger-subtle transition-colors"
           >
             <LogOut className="size-4" />
           </button>

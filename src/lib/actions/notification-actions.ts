@@ -1,16 +1,12 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
 import { serialize } from "@/lib/utils";
 import { revalidatePath } from "next/cache";
-import { requireAdmin, verifySession } from "@/lib/security";
+import { getServerSession, requireTenant, tenantWhere } from "@/lib/security";
 
 export async function getNotifications() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getServerSession();
 
   if (!session?.user) return { success: false, error: "No autorizado" };
 
@@ -20,10 +16,11 @@ export async function getNotifications() {
   });
 
   if (!member) {
-    // Si es Administrador o Staff, retornar las notificaciones generales más recientes del sistema
-    const userRole = (session.user as any).role || "MEMBER";
+    // Si es Administrador o Staff, retornar las notificaciones de su organización
+    const userRole = session.user.role || "MEMBER";
     if (["ADMIN", "SUPER_ADMIN", "RECEPTIONIST", "TRAINER"].includes(userRole)) {
       const adminNotifications = await prisma.appNotification.findMany({
+        where: tenantWhere({ role: userRole, organizationId: session.user.organizationId }),
         orderBy: { createdAt: "desc" },
         take: 20
       });
@@ -43,7 +40,14 @@ export async function getNotifications() {
 
 export async function markNotificationAsRead(id: string) {
   try {
-    await verifySession();
+    const tenant = await requireTenant();
+    const whereClause =
+      tenant.role === "MEMBER"
+        ? { id, member: { userId: tenant.user.id } }
+        : { id, ...tenantWhere(tenant) };
+    const existing = await prisma.appNotification.findFirst({ where: whereClause });
+    if (!existing) return { success: false, error: "Notificación no encontrada" };
+
     await prisma.appNotification.update({
       where: { id },
       data: { read: true }
@@ -60,13 +64,20 @@ export async function markNotificationAsRead(id: string) {
  */
 export async function createNotification(memberId: string, title: string, message: string, type: "INFO" | "SUCCESS" | "WARNING" | "ERROR" = "INFO") {
   try {
-    await verifySession(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
+    const member = await prisma.member.findFirst({
+      where: { id: memberId, ...tenantWhere(tenant) },
+      select: { id: true, organizationId: true },
+    });
+    if (!member) return { success: false, error: "Socio no encontrado" };
+
     const notification = await prisma.appNotification.create({
       data: {
         memberId,
         title,
         message,
-        type
+        type,
+        organizationId: member.organizationId ?? tenant.organizationId ?? null,
       }
     });
     return { success: true, data: serialize(notification) };
@@ -81,9 +92,9 @@ export async function createNotification(memberId: string, title: string, messag
  */
 export async function getAllAppNotificationsAction(filterType?: string, searchMember?: string) {
   try {
-    await requireAdmin();
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
 
-    const whereClause: any = {};
+    const whereClause: any = { ...tenantWhere(tenant) };
     if (filterType && filterType !== "ALL") {
       whereClause.type = filterType;
     }
@@ -120,7 +131,12 @@ export async function getAllAppNotificationsAction(filterType?: string, searchMe
  */
 export async function deleteNotificationAction(id: string) {
   try {
-    await requireAdmin();
+    const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN"]);
+    const existing = await prisma.appNotification.findFirst({
+      where: { id, ...tenantWhere(tenant) },
+    });
+    if (!existing) return { success: false, error: "Notificación no encontrada" };
+
     await prisma.appNotification.delete({ where: { id } });
     revalidatePath("/settings/notifications");
     return { success: true };
