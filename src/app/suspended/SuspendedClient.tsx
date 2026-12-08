@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShieldAlert, LogOut, RefreshCw, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SpotlightCard } from "@/components/app";
 import { createClient } from "@/lib/supabase/client";
 
 interface SuspendedClientProps {
@@ -30,8 +31,12 @@ export function SuspendedClient({ reason, orgName, userEmail }: SuspendedClientP
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md bg-card p-6 sm:p-8 border border-border rounded-xl text-center space-y-6">
+    <div className="relative overflow-hidden min-h-screen flex items-center justify-center bg-background p-4">
+      <div aria-hidden className="pointer-events-none fixed inset-0 bg-mesh animate-mesh-drift" />
+      <div aria-hidden className="pointer-events-none fixed inset-0 bg-grid" />
+      <div aria-hidden className="pointer-events-none fixed inset-0 bg-noise" />
+
+      <SpotlightCard className="relative z-10 w-full max-w-md p-6 sm:p-8 text-center space-y-6 animate-reveal">
         <div className="size-14 rounded-xl bg-danger-subtle border border-danger/30 flex items-center justify-center mx-auto text-danger">
           <ShieldAlert className="size-7" />
         </div>
@@ -40,7 +45,7 @@ export function SuspendedClient({ reason, orgName, userEmail }: SuspendedClientP
           <p className="text-xs uppercase tracking-widest font-semibold text-danger">
             Acceso Restringido
           </p>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          <h1 className="font-display text-2xl font-semibold text-foreground">
             {isOrgSuspended ? "Gimnasio Suspendido" : "Cuenta Suspendida"}
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
@@ -60,7 +65,7 @@ export function SuspendedClient({ reason, orgName, userEmail }: SuspendedClientP
         </div>
 
         {userEmail && (
-          <div className="px-4 py-2.5 rounded-lg bg-surface border border-border text-xs text-muted-foreground">
+          <div className="px-4 py-2.5 rounded-xl bg-surface-2 border border-border ring-highlight text-xs text-muted-foreground">
             Sesión actual: <span className="font-medium text-foreground">{userEmail}</span>
           </div>
         )}
@@ -70,7 +75,7 @@ export function SuspendedClient({ reason, orgName, userEmail }: SuspendedClientP
             type="button"
             variant="outline"
             onClick={() => router.refresh()}
-            className="flex-1 h-10 rounded-lg gap-2 text-xs font-semibold"
+            className="flex-1 h-10 rounded-xl gap-2 text-xs font-semibold"
           >
             <RefreshCw className="size-4" />
             Verificar de nuevo
@@ -80,13 +85,13 @@ export function SuspendedClient({ reason, orgName, userEmail }: SuspendedClientP
             variant="destructive"
             onClick={handleLogout}
             disabled={signingOut}
-            className="flex-1 h-10 rounded-lg gap-2 text-xs font-semibold"
+            className="flex-1 h-10 rounded-xl gap-2 text-xs font-semibold"
           >
             {signingOut ? <Loader2 className="size-4 animate-spin" /> : <LogOut className="size-4" />}
             Cerrar Sesión
           </Button>
         </div>
-      </div>
+      </SpotlightCard>
     </div>
   );
 }

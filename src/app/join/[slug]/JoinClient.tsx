@@ -24,6 +24,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { processPublicSelfRegistrationAction } from "@/lib/actions/public-checkout-actions";
 import { JoinPlanSelector } from "./components/JoinPlanSelector";
+import { LivePulse, SpotlightCard } from "@/components/app";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -122,14 +123,18 @@ export function JoinClient({ organization }: { organization: PublicOrganization 
 
   if (successData) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-card p-6 sm:p-8 rounded-xl border border-border text-center space-y-6">
+      <div className="relative overflow-hidden min-h-screen bg-background flex items-center justify-center p-4">
+        <div aria-hidden className="pointer-events-none fixed inset-0 bg-mesh animate-mesh-drift" />
+        <div aria-hidden className="pointer-events-none fixed inset-0 bg-grid" />
+        <div aria-hidden className="pointer-events-none fixed inset-0 bg-noise" />
+
+        <SpotlightCard className="relative z-10 max-w-md w-full p-6 sm:p-8 text-center space-y-6 animate-reveal">
           <div className="size-14 rounded-xl bg-success-subtle border border-success/30 text-success flex items-center justify-center mx-auto">
             <CheckCircle2 className="size-8" />
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+            <h2 className="font-display text-2xl font-semibold text-foreground">
               ¡Inscripción Exitosa!
             </h2>
             <p className="text-xs text-muted-foreground">
@@ -137,7 +142,7 @@ export function JoinClient({ organization }: { organization: PublicOrganization 
             </p>
           </div>
 
-          <div className="p-5 rounded-xl bg-surface border border-border space-y-3">
+          <div className="p-5 rounded-xl bg-surface-2 border border-border ring-highlight space-y-3">
             <div className="flex items-center justify-between text-xs border-b border-border pb-2.5">
               <span className="text-muted-foreground font-medium">Socio:</span>
               <span className="font-semibold text-foreground">{successData.member.fullName}</span>
@@ -153,35 +158,39 @@ export function JoinClient({ organization }: { organization: PublicOrganization 
           </div>
 
           <div className="pt-1">
-            <Button asChild className="w-full h-11 rounded-lg font-semibold text-sm">
+            <Button asChild className="w-full h-11 rounded-xl font-semibold text-sm">
               <Link href="/login">
                 Iniciar Sesión en Portal de Alumno
                 <ArrowRight className="size-4 ml-2" />
               </Link>
             </Button>
           </div>
-        </div>
+        </SpotlightCard>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col justify-between p-4 sm:p-8">
+    <div className="relative overflow-hidden min-h-screen bg-background flex flex-col justify-between p-4 sm:p-8">
+      <div aria-hidden className="pointer-events-none fixed inset-0 bg-mesh animate-mesh-drift" />
+      <div aria-hidden className="pointer-events-none fixed inset-0 bg-grid" />
+      <div aria-hidden className="pointer-events-none fixed inset-0 bg-noise" />
+
       {/* Top Header */}
-      <header className="max-w-5xl w-full mx-auto flex items-center justify-between py-4 border-b border-border">
+      <header className="relative z-10 max-w-5xl w-full mx-auto flex items-center justify-between py-4 px-4 rounded-2xl surface-glass border border-border shadow-2 ring-highlight">
         <div className="flex items-center gap-3">
-          <div className="size-10 rounded-xl bg-primary/10 border border-primary/25 flex items-center justify-center overflow-hidden relative">
+          <div className="size-10 rounded-xl bg-brand shadow-glow flex items-center justify-center overflow-hidden relative shrink-0">
             {organization.logo ? (
               <Image src={organization.logo} alt={organization.name} fill className="object-cover" sizes="40px" />
             ) : (
-              <Dumbbell className="size-5 text-primary" />
+              <Dumbbell className="size-5 text-primary-foreground" />
             )}
           </div>
           <div>
-            <h1 className="text-lg font-semibold tracking-tight text-foreground">{organization.name}</h1>
-            <p className="text-xs text-muted-foreground flex items-center gap-1">
-              <ShieldCheck className="size-3.5 text-primary" /> Inscripción & Pago Seguro Online
-            </p>
+            <h1 className="font-display text-lg font-semibold text-foreground">{organization.name}</h1>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <LivePulse tone="primary" label="Inscripción Online Segura" />
+            </div>
           </div>
         </div>
 
@@ -191,7 +200,7 @@ export function JoinClient({ organization }: { organization: PublicOrganization 
       </header>
 
       {/* Form Container */}
-      <main className="max-w-4xl w-full mx-auto my-8 space-y-6">
+      <main className="relative z-10 max-w-4xl w-full mx-auto my-8 space-y-6">
         {/* Step Stepper */}
         <div className="flex items-center justify-center gap-4 text-xs font-semibold uppercase tracking-wider">
           <div className={`flex items-center gap-2 ${step >= 1 ? "text-primary" : "text-muted-foreground"}`}>
@@ -216,23 +225,24 @@ export function JoinClient({ organization }: { organization: PublicOrganization 
             onContinue={() => setStep(2)}
           />
         ) : (
-          <form onSubmit={handleRegister} className="bg-card p-6 sm:p-8 rounded-xl border border-border space-y-6 max-w-2xl mx-auto">
-            <div className="flex items-center justify-between border-b border-border pb-4">
-              <div>
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 font-medium transition-colors mb-1"
-                >
-                  <ChevronLeft className="size-4" /> Cambiar Plan
-                </button>
-                <h2 className="text-lg font-semibold tracking-tight">Datos Personales & Pago</h2>
+          <SpotlightCard className="p-6 sm:p-8 max-w-2xl mx-auto animate-reveal">
+            <form onSubmit={handleRegister} className="space-y-6">
+              <div className="flex items-center justify-between border-b border-border pb-4">
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setStep(1)}
+                    className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 font-medium transition-colors mb-1"
+                  >
+                    <ChevronLeft className="size-4" /> Cambiar Plan
+                  </button>
+                  <h2 className="font-display text-lg font-semibold">Datos Personales & Pago</h2>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-muted-foreground font-medium">Plan Elegido</p>
+                  <p className="text-sm font-semibold text-primary">{selectedPlan?.name} (S/ {Number(selectedPlan?.price).toFixed(2)})</p>
+                </div>
               </div>
-              <div className="text-right">
-                <p className="text-xs text-muted-foreground font-medium">Plan Elegido</p>
-                <p className="text-sm font-semibold text-primary">{selectedPlan?.name} (S/ {Number(selectedPlan?.price).toFixed(2)})</p>
-              </div>
-            </div>
 
             <div className="space-y-4">
               <div className="space-y-1.5">
@@ -355,7 +365,7 @@ export function JoinClient({ organization }: { organization: PublicOrganization 
             <Button
               type="submit"
               disabled={submitting}
-              className="w-full h-11 rounded-lg font-semibold text-sm"
+              className="w-full h-11 rounded-xl font-semibold text-sm"
             >
               {submitting ? (
                 <Loader2 className="size-5 animate-spin" />
@@ -364,11 +374,12 @@ export function JoinClient({ organization }: { organization: PublicOrganization 
               )}
             </Button>
           </form>
+          </SpotlightCard>
         )}
       </main>
 
       {/* Footer */}
-      <footer className="max-w-5xl w-full mx-auto py-5 border-t border-border text-center text-xs text-muted-foreground">
+      <footer className="relative z-10 max-w-5xl w-full mx-auto py-5 border-t border-border text-center text-xs text-muted-foreground">
         Powered by <span className="font-semibold text-primary">GymOS Enterprise Multi-Tenant</span> &copy; 2026
       </footer>
     </div>

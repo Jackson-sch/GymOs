@@ -204,6 +204,7 @@ export function MembersClient({ data, plans, serverStats }: MembersClientProps) 
       <DataTable
         columns={columns}
         data={filteredData}
+        onRowClick={(member) => router.push(`/members/${member.id}`)}
         showSearchInput={false}
       />
 

@@ -7,7 +7,7 @@ import { serialize } from "@/lib/utils";
 import { inviteAuthUser } from "@/lib/supabase/auth-provisioning";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createAuditLog } from "@/lib/audit";
-import { verifySession } from "@/lib/security";
+import { requireTenant, tenantWhere, verifySession } from "@/lib/security";
 import { memberSchema, type MemberInput } from "@/lib/validations/members";
 import { nextInvoiceNumber } from "@/lib/invoice-sequence";
 import { parseISO } from "date-fns";
@@ -324,11 +324,17 @@ export async function searchMembersAction(query: string) {
   if (!query || query.length < 2) {
     return { success: false, error: "Búsqueda mínima de 2 caracteres" };
   }
-  
+
   try {
-    await verifySession();
+    const tenant = await requireTenant([
+      "ADMIN",
+      "SUPER_ADMIN",
+      "RECEPTIONIST",
+      "TRAINER",
+    ]);
     const members = await prisma.member.findMany({
       where: {
+        ...tenantWhere(tenant),
         OR: [
           { fullName: { contains: query, mode: "insensitive" } },
           { dni: { contains: query, mode: "insensitive" } },

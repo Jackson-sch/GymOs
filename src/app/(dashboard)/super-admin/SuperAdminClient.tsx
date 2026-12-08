@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Building2,
   Users,
@@ -160,6 +161,7 @@ export function SuperAdminClient({
   initialStats: SuperAdminStats;
   initialOrganizations: Organization[];
 }) {
+  const router = useRouter();
   const [stats, setStats] = useState<SuperAdminStats>(initialStats);
   const [organizations, setOrganizations] = useState<Organization[]>(initialOrganizations);
   const [search, setSearch] = useState("");
@@ -249,7 +251,7 @@ export function SuperAdminClient({
         adminPassword: "",
       });
 
-      window.location.reload();
+      router.refresh();
     } else {
       toast.error(res.error || "Error al registrar la organización");
     }

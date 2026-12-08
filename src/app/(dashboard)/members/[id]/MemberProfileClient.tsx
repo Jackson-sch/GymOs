@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef, useMemo, useReducer } from "react";
 import Link from "next/link";
-import { Card, CardContent } from "@/components/ui/card";
+import { useRouter } from "next/navigation";
+import { LivePulse, SpotlightCard } from "@/components/app";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -85,6 +86,7 @@ function profileReducer(state: ProfileState, action: ProfileAction): ProfileStat
 }
 
 export function MemberProfileClient({ member }: { member: any }) {
+  const router = useRouter();
   const [state, dispatch] = useReducer(profileReducer, {
     isEditing: false,
     isSaving: false,
@@ -156,7 +158,7 @@ export function MemberProfileClient({ member }: { member: any }) {
         toast.success(res.message);
         setPinDialogOpen(false);
         setNewPin("");
-        window.location.reload();
+        router.refresh();
       } else {
         toast.error(res.error || "Error al asignar PIN");
       }
@@ -189,7 +191,7 @@ export function MemberProfileClient({ member }: { member: any }) {
       if (result.id) {
         toast.success("Socio actualizado");
         dispatch({ type: "SET_EDITING", payload: false });
-        window.location.reload();
+        router.refresh();
       } else {
         toast.error(result.error || "Error al guardar");
       }
@@ -251,7 +253,7 @@ export function MemberProfileClient({ member }: { member: any }) {
       if (res.success) {
         toast.success(res.message);
         setIsPortalRevokeOpen(false);
-        window.location.reload();
+        router.refresh();
       } else {
         toast.error(res.error || "Error al revocar acceso");
       }
@@ -274,7 +276,7 @@ export function MemberProfileClient({ member }: { member: any }) {
             tempPassword: res.tempPassword,
           });
         } else {
-          window.location.reload();
+          router.refresh();
         }
       } else {
         toast.error(res.error);
@@ -367,7 +369,7 @@ export function MemberProfileClient({ member }: { member: any }) {
                   onClick={() => {
                     const updates = { status: "ACTIVE" };
                     setFormData((prev) => ({ ...prev, ...updates }));
-                    quickSave(updates).then(() => window.location.reload());
+                    quickSave(updates).then(() => router.refresh());
                   }}
                   className="bg-success-subtle text-success hover:bg-success hover:text-success-foreground border-success/30 h-9"
                 >
@@ -432,8 +434,12 @@ export function MemberProfileClient({ member }: { member: any }) {
       </div>
 
       {/* Hero Split Card + Integrated Tabs */}
-      <Card className="bg-card border-border shadow-xs overflow-hidden rounded-xl py-0 gap-0">
-        <CardContent className="p-0">
+      <SpotlightCard className="relative overflow-hidden">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-mesh opacity-60"
+        />
+        <div className="relative">
           <div className="flex flex-col lg:flex-row gap-6 p-6 md:p-7 items-center lg:items-stretch justify-between">
             {/* Left: Photo + Identity */}
             <div className="flex flex-col md:flex-row gap-6 items-center md:items-start flex-1 min-w-0 w-full">
@@ -464,24 +470,26 @@ export function MemberProfileClient({ member }: { member: any }) {
 
             {/* Right: Integrated Membership Pass Card */}
             {!isEditing && (
-              <div className="w-full lg:w-80 shrink-0 rounded-xl bg-surface border border-border p-5 flex flex-col justify-between gap-4">
+              <div className="w-full lg:w-80 shrink-0 rounded-xl bg-surface-2/80 border border-border ring-highlight p-5 flex flex-col justify-between gap-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-xs font-medium text-muted-foreground">
+                    <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                       Pase de Membresía
                     </p>
-                    <p className="text-base font-semibold text-foreground truncate mt-0.5">
+                    <p className="font-display text-base font-semibold text-foreground truncate mt-0.5">
                       {hasPlan ? planName : "Sin Plan Activo"}
                     </p>
                   </div>
-                  <Badge
-                    variant={
-                      !hasPlan ? "neutral" : membershipCycle.isExpired ? "destructive" : "success"
-                    }
-                    className="shrink-0"
-                  >
-                    {!hasPlan ? "Sin Plan" : membershipCycle.isExpired ? "Vencido" : "Vigente"}
-                  </Badge>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {hasPlan && !membershipCycle.isExpired && <LivePulse tone="primary" />}
+                    <Badge
+                      variant={
+                        !hasPlan ? "neutral" : membershipCycle.isExpired ? "destructive" : "success"
+                      }
+                    >
+                      {!hasPlan ? "Sin Plan" : membershipCycle.isExpired ? "Vencido" : "Vigente"}
+                    </Badge>
+                  </div>
                 </div>
 
                 {hasPlan && currentMembership?.endDate ? (
@@ -532,8 +540,8 @@ export function MemberProfileClient({ member }: { member: any }) {
             activeTab={activeTab}
             onTabChange={(tab) => dispatch({ type: "SET_TAB", payload: tab })}
           />
-        </CardContent>
-      </Card>
+        </div>
+      </SpotlightCard>
 
       {activeTab === "GENERAL" && (
         <div className="space-y-6">
@@ -586,7 +594,7 @@ export function MemberProfileClient({ member }: { member: any }) {
         onOpenChange={(open) => {
           if (!open) {
             setPortalCredentials(null);
-            window.location.reload();
+            router.refresh();
           }
         }}
       >
@@ -640,7 +648,7 @@ export function MemberProfileClient({ member }: { member: any }) {
                   type="button"
                   onClick={() => {
                     setPortalCredentials(null);
-                    window.location.reload();
+                    router.refresh();
                   }}
                 >
                   Entendido

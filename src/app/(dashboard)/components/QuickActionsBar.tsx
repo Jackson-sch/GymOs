@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Calendar, CreditCard, Plus, QrCode, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,6 +31,7 @@ export function QuickActionsBar({
   selectedBranchId,
   selectedBranchName,
 }: QuickActionsBarProps) {
+  const router = useRouter();
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [isMemberOpen, setIsMemberOpen] = useState(false);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
@@ -64,7 +66,7 @@ export function QuickActionsBar({
     if (result.success) {
       toast.success("Check-in con QR registrado correctamente");
       setIsQrOpen(false);
-      window.location.reload();
+      router.refresh();
     } else {
       toast.error(result.error);
     }
@@ -121,7 +123,7 @@ export function QuickActionsBar({
                 onSuccess={() => {
                   setIsMemberOpen(false);
                   toast.success("Socio creado exitosamente");
-                  window.location.reload();
+                  router.refresh();
                 }}
               />
             )}
@@ -157,7 +159,7 @@ export function QuickActionsBar({
                 onSuccess={() => {
                   setIsPaymentOpen(false);
                   toast.success("Pago registrado con éxito");
-                  window.location.reload();
+                  router.refresh();
                 }}
               />
             )}
@@ -191,7 +193,7 @@ export function QuickActionsBar({
                 onSuccess={() => {
                   setIsClassOpen(false);
                   toast.success("Clase programada exitosamente");
-                  window.location.reload();
+                  router.refresh();
                 }}
               />
             )}

@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SpotlightCard } from "@/components/app";
 import { Loader2, KeyRound, CheckCircle2, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
@@ -97,12 +98,15 @@ function ResetPasswordContent() {
   };
 
   return (
-    <div className="w-full max-w-md bg-card border border-border rounded-xl p-6 sm:p-8">
+    <SpotlightCard className="relative z-10 w-full max-w-md p-6 sm:p-8 animate-reveal">
       <div className="flex flex-col items-center text-center space-y-3 mb-6">
-        <div className="bg-primary/10 p-3.5 rounded-xl border border-primary/25">
-          <KeyRound className="w-9 h-9 text-primary" />
+        <div className="bg-brand shadow-glow p-3.5 rounded-xl">
+          <KeyRound className="size-8 text-primary-foreground" />
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+        <p className="text-xs font-medium uppercase tracking-widest text-primary">
+          Recuperación de Acceso
+        </p>
+        <h1 className="font-display text-2xl sm:text-3xl font-semibold text-foreground">
           {hasRecoverySession ? "Restablecer Contraseña" : "Recuperar Contraseña"}
         </h1>
         <p className="text-xs text-muted-foreground max-w-xs">
@@ -243,18 +247,28 @@ function ResetPasswordContent() {
           &ldquo;La seguridad es la base de la confianza.&rdquo;
         </p>
       </div>
-    </div>
+    </SpotlightCard>
   );
 }
 
 export default function ResetPasswordPage() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-background gap-6">
-      <Suspense fallback={<div className="w-full max-w-md p-6 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>}>
+    <div className="relative overflow-hidden min-h-screen flex flex-col items-center justify-center p-4 bg-background gap-6">
+      <div aria-hidden className="pointer-events-none fixed inset-0 bg-mesh animate-mesh-drift" />
+      <div aria-hidden className="pointer-events-none fixed inset-0 bg-grid" />
+      <div aria-hidden className="pointer-events-none fixed inset-0 bg-noise" />
+
+      <Suspense
+        fallback={
+          <div className="relative z-10 w-full max-w-md p-6 flex justify-center">
+            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          </div>
+        }
+      >
         <ResetPasswordContent />
       </Suspense>
 
-      <span className="text-xs text-muted-foreground/70 tracking-wider uppercase">
+      <span className="relative z-10 text-xs text-muted-foreground/70 tracking-wider uppercase">
         GymOS Operations Platform
       </span>
     </div>
