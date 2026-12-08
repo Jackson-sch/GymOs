@@ -40,10 +40,7 @@ export function PortalShell({
 
   return (
     <div className="relative flex min-h-screen bg-background overflow-x-hidden">
-      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-0 h-120 overflow-hidden">
-        <div className="absolute inset-0 bg-mesh animate-mesh-drift" />
-        <div className="absolute inset-0 bg-grid" />
-      </div>
+      <div aria-hidden className="pointer-events-none fixed inset-0 z-0 bg-mesh" />
       <div aria-hidden className="pointer-events-none fixed inset-0 z-0 bg-noise" />
 
       {/* Mobile Header */}

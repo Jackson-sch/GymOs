@@ -76,7 +76,9 @@ export function DashboardKpis({
           <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground truncate">
             Asistencia hoy
           </span>
-          <LivePulse tone="primary" label="En vivo" />
+          <span className="inline-flex items-center rounded-full border border-primary/35 bg-primary/10 px-2.5 py-0.5">
+            <LivePulse tone="primary" label="En vivo" />
+          </span>
         </div>
 
         {loading ? (

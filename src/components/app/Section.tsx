@@ -1,5 +1,6 @@
 import React from "react";
 import { cn } from "@/lib/utils";
+import { SpotlightCard } from "./SpotlightCard";
 
 interface SectionProps {
   title?: string;
@@ -23,11 +24,9 @@ export function Section({
   const hasHeader = Boolean(title || description || action);
 
   return (
-    <section
-      className={cn(
-        "surface-elevated text-card-foreground rounded-2xl overflow-hidden transition-[border-color] duration-300 hover:border-border-strong",
-        className
-      )}
+    <SpotlightCard
+      as="section"
+      className={cn("text-card-foreground overflow-hidden", className)}
     >
       {hasHeader && (
         <div className="flex flex-col gap-2 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -48,6 +47,6 @@ export function Section({
         </div>
       )}
       <div className={cn(!noPadding && "p-5")}>{children}</div>
-    </section>
+    </SpotlightCard>
   );
 }

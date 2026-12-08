@@ -5,17 +5,19 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BarChart3,
+  Building2,
   Calendar,
   ChevronLeft,
   ChevronRight,
   CreditCard,
   Dumbbell,
-  FileText,
   LayoutDashboard,
   LogOut,
   MapPin,
   Megaphone,
   Package,
+  Receipt,
   ScanLine,
   Settings,
   Shield,
@@ -43,6 +45,8 @@ interface MenuItem {
   icon: React.ComponentType<{ className?: string }>;
   href: string;
   roles: string[];
+  exact?: boolean;
+  mobileOnly?: boolean;
 }
 
 interface MenuGroup {
@@ -54,36 +58,38 @@ const menuGroups: MenuGroup[] = [
   {
     title: "Torre SaaS",
     items: [
-      { label: "Torre SaaS Global", icon: Shield, href: "/super-admin", roles: ["SUPER_ADMIN"] },
+      { label: "Torre SaaS Global", icon: Building2, href: "/super-admin", roles: ["SUPER_ADMIN"] },
       { label: "Auditoría Global", icon: Shield, href: "/audit-log", roles: ["SUPER_ADMIN"] },
     ],
   },
   {
     title: "Operación",
     items: [
-      { label: "Dashboard", icon: LayoutDashboard, href: "/", roles: ["ADMIN", "RECEPTIONIST"] },
-      { label: "Dashboard", icon: LayoutDashboard, href: "/portal/trainer", roles: ["TRAINER"] },
-      { label: "Miembros", icon: Users, href: "/members", roles: ["ADMIN", "RECEPTIONIST"] },
-      { label: "Prospectos", icon: UserPlus, href: "/leads", roles: ["ADMIN", "RECEPTIONIST"] },
+      { label: "Command Center", icon: LayoutDashboard, href: "/", roles: ["ADMIN", "RECEPTIONIST"], exact: true },
+      { label: "Panel Principal", icon: LayoutDashboard, href: "/portal/trainer", roles: ["TRAINER"], exact: true },
+      { label: "Socios", icon: Users, href: "/members", roles: ["ADMIN", "RECEPTIONIST"] },
       { label: "Mis Alumnos", icon: Users, href: "/portal/trainer/members", roles: ["TRAINER"] },
-      { label: "Asistencia", icon: UserCheck, href: "/attendance", roles: ["ADMIN", "TRAINER", "RECEPTIONIST"] },
-      { label: "Kiosco", icon: ScanLine, href: "/kiosk", roles: ["ADMIN", "RECEPTIONIST"] },
+      { label: "Asistencia", icon: UserCheck, href: "/attendance", roles: ["ADMIN", "RECEPTIONIST", "TRAINER"] },
+      { label: "Punto de Venta", icon: ShoppingBag, href: "/pos", roles: ["ADMIN", "RECEPTIONIST"] },
+      { label: "Clases", icon: Calendar, href: "/classes", roles: ["ADMIN", "RECEPTIONIST"] },
+      { label: "Mis Clases", icon: Calendar, href: "/portal/trainer/classes", roles: ["TRAINER"] },
+      { label: "Kiosco", icon: ScanLine, href: "/kiosk", roles: ["ADMIN", "RECEPTIONIST"], mobileOnly: true },
     ],
   },
   {
-    title: "Finanzas",
+    title: "Comercial y Finanzas",
     items: [
       { label: "Membresías", icon: CreditCard, href: "/memberships", roles: ["ADMIN", "RECEPTIONIST"] },
-      { label: "Ingresos", icon: FileText, href: "/payments", roles: ["ADMIN", "RECEPTIONIST"] },
-      { label: "Punto de Venta", icon: ShoppingBag, href: "/pos", roles: ["ADMIN", "RECEPTIONIST"] },
+      { label: "Ingresos", icon: Receipt, href: "/payments", roles: ["ADMIN", "RECEPTIONIST"] },
       { label: "Egresos", icon: TrendingDown, href: "/expenses", roles: ["ADMIN"] },
-      { label: "Reportes", icon: FileText, href: "/reports", roles: ["ADMIN"] },
+      { label: "Prospectos", icon: UserPlus, href: "/leads", roles: ["ADMIN", "RECEPTIONIST"] },
+      { label: "Campañas", icon: Megaphone, href: "/campaigns", roles: ["ADMIN"] },
+      { label: "Reportes", icon: BarChart3, href: "/reports", roles: ["ADMIN"] },
     ],
   },
   {
     title: "Entrenamiento",
     items: [
-      { label: "Clases", icon: Calendar, href: "/classes", roles: ["ADMIN", "TRAINER", "RECEPTIONIST"] },
       { label: "Rutinas", icon: Dumbbell, href: "/routines", roles: ["ADMIN", "TRAINER"] },
       { label: "Entrenadores", icon: Sparkles, href: "/trainers", roles: ["ADMIN"] },
     ],
@@ -92,7 +98,6 @@ const menuGroups: MenuGroup[] = [
     title: "Administración",
     items: [
       { label: "Inventario", icon: Package, href: "/inventory", roles: ["ADMIN", "RECEPTIONIST"] },
-      { label: "Campañas", icon: Megaphone, href: "/campaigns", roles: ["ADMIN"] },
       { label: "Sedes", icon: MapPin, href: "/branches", roles: ["ADMIN"] },
       { label: "Configuración", icon: Settings, href: "/settings", roles: ["ADMIN"] },
       { label: "Auditoría", icon: Shield, href: "/audit-log", roles: ["ADMIN"] },
@@ -158,9 +163,14 @@ export function Sidebar({
             </div>
             {expanded && (
               <div className="min-w-0">
-                <span className="block font-display text-base font-semibold text-sidebar-foreground truncate leading-tight">
-                  {gymName}
-                </span>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="block font-display text-base font-semibold text-sidebar-foreground truncate leading-tight">
+                    {gymName}
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded-full border border-primary/40 bg-primary/10 text-primary font-mono text-xs font-semibold leading-none tracking-wider shrink-0">
+                    PULSE
+                  </span>
+                </div>
                 <span className="block text-xs text-muted-foreground truncate">Performance OS</span>
               </div>
             )}
@@ -184,7 +194,9 @@ export function Sidebar({
       <nav className="flex-1 px-2.5 pb-2.5 space-y-5 overflow-y-auto custom-scrollbar">
         <TooltipProvider>
           {menuGroups.map((group, groupIndex) => {
-            const visibleItems = group.items.filter((item) => item.roles.includes(role));
+            const visibleItems = group.items.filter(
+              (item) => item.roles.includes(role) && (!item.mobileOnly || Boolean(isMobile))
+            );
             if (visibleItems.length === 0) return null;
 
             return (
@@ -200,8 +212,8 @@ export function Sidebar({
                 {visibleItems.map((item) => {
                   const basePath = item.href.split("?")[0];
                   const isActive =
-                    basePath === "/"
-                      ? pathname === "/"
+                    item.exact || basePath === "/"
+                      ? pathname === basePath
                       : pathname === basePath || pathname.startsWith(`${basePath}/`);
 
                   const linkNode = (
@@ -210,20 +222,13 @@ export function Sidebar({
                       href={item.href}
                       onClick={onNavigate}
                       className={cn(
-                        "group/nav relative flex items-center rounded-xl text-sm transition-[color,background-color] duration-200",
+                        "group/nav relative flex items-center rounded-xl text-sm transition-[color,background-color,border-color] duration-200",
                         expanded ? "gap-3 px-3 py-2" : "justify-center p-2.5",
                         isActive
-                          ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium ring-highlight"
-                          : "text-muted-foreground hover:text-sidebar-foreground hover:bg-surface-2"
+                          ? "bg-sidebar-accent border border-primary/40 text-sidebar-accent-foreground font-medium ring-highlight"
+                          : "border border-transparent text-muted-foreground hover:text-sidebar-foreground hover:bg-surface-2"
                       )}
                     >
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "absolute left-0 top-1/2 -translate-y-1/2 w-1 rounded-r-full bg-primary shadow-glow transition-[height,opacity] duration-300 ease-out-expo",
-                          isActive ? "h-5 opacity-100" : "h-0 opacity-0"
-                        )}
-                      />
                       <item.icon
                         className={cn(
                           "size-4 shrink-0 transition-colors",

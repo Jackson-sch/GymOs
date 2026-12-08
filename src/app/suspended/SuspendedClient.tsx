@@ -32,8 +32,7 @@ export function SuspendedClient({ reason, orgName, userEmail }: SuspendedClientP
 
   return (
     <div className="relative overflow-hidden min-h-screen flex items-center justify-center bg-background p-4">
-      <div aria-hidden className="pointer-events-none fixed inset-0 bg-mesh animate-mesh-drift" />
-      <div aria-hidden className="pointer-events-none fixed inset-0 bg-grid" />
+      <div aria-hidden className="pointer-events-none fixed inset-0 bg-mesh" />
       <div aria-hidden className="pointer-events-none fixed inset-0 bg-noise" />
 
       <SpotlightCard className="relative z-10 w-full max-w-md p-6 sm:p-8 text-center space-y-6 animate-reveal">

@@ -95,8 +95,7 @@ export default function RegisterPage() {
 
   return (
     <div className="relative overflow-hidden min-h-screen flex items-center justify-center p-4 sm:p-6 bg-background">
-      <div aria-hidden className="pointer-events-none fixed inset-0 bg-mesh animate-mesh-drift" />
-      <div aria-hidden className="pointer-events-none fixed inset-0 bg-grid" />
+      <div aria-hidden className="pointer-events-none fixed inset-0 bg-mesh" />
       <div aria-hidden className="pointer-events-none fixed inset-0 bg-noise" />
 
       <SpotlightCard className={cn(

@@ -82,12 +82,20 @@ export async function getDashboardStats(branchId?: string) {
   const revThis = Number(revenueThisMonth._sum.amount || 0);
   const revPrev = Number(revenueLastMonth._sum.amount || 0);
   const revenueTrend =
-    revPrev > 0 ? `${(((revThis - revPrev) / revPrev) * 100).toFixed(1)}%` : "+100%";
+    revPrev > 0
+      ? `${revThis >= revPrev ? "+" : ""}${(((revThis - revPrev) / revPrev) * 100).toFixed(1)}%`
+      : revThis > 0
+        ? "+100%"
+        : "0%";
 
   const memThis = newMembersThisMonth;
   const memPrev = newMembersLastMonth;
   const memberTrend =
-    memPrev > 0 ? `${(((memThis - memPrev) / memPrev) * 100).toFixed(1)}%` : "+100%";
+    memPrev > 0
+      ? `${memThis >= memPrev ? "+" : ""}${(((memThis - memPrev) / memPrev) * 100).toFixed(1)}%`
+      : memThis > 0
+        ? "+100%"
+        : "0%";
 
   return {
     totalMembers: activeMembers,
@@ -96,9 +104,9 @@ export async function getDashboardStats(branchId?: string) {
     newMembers: memThis,
     expiringMemberships: expiringMembershipsCount,
     classesToday: classesTodayCount,
-    revenueTrend: (revThis >= revPrev ? "+" : "") + revenueTrend,
-    activeTrend: (memThis >= memPrev ? "+" : "") + memberTrend,
-    newMemberTrend: (memThis >= memPrev ? "+" : "") + memberTrend,
+    revenueTrend,
+    activeTrend: memberTrend,
+    newMemberTrend: memberTrend,
   };
 }
 

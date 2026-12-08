@@ -24,7 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { createMemberAction, updateMemberAction } from "@/lib/actions/members-actions";
-import { formatCurrency } from "@/lib/formats";
+import { capitalizeProperName, formatCurrency } from "@/lib/formats";
 import { toast } from "sonner";
 import { CreditCard, Loader2, Save, Sparkles } from "lucide-react";
 import { ImageUpload } from "@/components/shared/ImageUpload";
@@ -122,10 +122,14 @@ export function MemberForm({ initialData, plans = [], onSuccess }: MemberFormPro
 
     setLoading(true);
     try {
+      const normalizedValues: MemberFormValues = {
+        ...values,
+        fullName: capitalizeProperName(values.fullName),
+      };
       const result = initialData
-        ? await updateMemberAction(initialData.id, values)
+        ? await updateMemberAction(initialData.id, normalizedValues)
         : await createMemberAction({
-            ...values,
+            ...normalizedValues,
             ...(activatePlan && initialPlanId
               ? {
                   initialPlanId,
@@ -175,6 +179,13 @@ export function MemberForm({ initialData, plans = [], onSuccess }: MemberFormPro
                     className="bg-background border-border h-10"
                     placeholder="Ej. Juan Pérez"
                     {...field}
+                    onBlur={(e) => {
+                      field.onBlur();
+                      const formatted = capitalizeProperName(e.target.value);
+                      if (formatted !== field.value) {
+                        field.onChange(formatted);
+                      }
+                    }}
                   />
                 </FormControl>
                 <FormMessage className="text-xs font-medium" />

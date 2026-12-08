@@ -238,8 +238,7 @@ export default function LoginPage() {
 
       {/* Right panel: Athletic Luxury Brand Showcase */}
       <div className="hidden lg:flex lg:col-span-7 relative overflow-hidden border-l border-border bg-surface p-12 flex-col justify-between">
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-mesh animate-mesh-drift" />
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-grid" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-mesh" />
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-noise" />
 
         <div className="relative z-10 flex items-center justify-between">

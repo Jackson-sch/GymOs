@@ -119,8 +119,7 @@ export function KioskClient() {
     >
       {isAmbient && (
         <>
-          <div aria-hidden className="pointer-events-none fixed inset-0 bg-mesh animate-mesh-drift" />
-          <div aria-hidden className="pointer-events-none fixed inset-0 bg-grid" />
+          <div aria-hidden className="pointer-events-none fixed inset-0 bg-mesh" />
           <div aria-hidden className="pointer-events-none fixed inset-0 bg-noise" />
         </>
       )}

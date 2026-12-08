@@ -97,8 +97,7 @@ export default function ForceChangePasswordPage() {
 
   return (
     <div className="relative overflow-hidden min-h-screen flex flex-col items-center justify-center p-4 bg-background gap-6">
-      <div aria-hidden className="pointer-events-none fixed inset-0 bg-mesh animate-mesh-drift" />
-      <div aria-hidden className="pointer-events-none fixed inset-0 bg-grid" />
+      <div aria-hidden className="pointer-events-none fixed inset-0 bg-mesh" />
       <div aria-hidden className="pointer-events-none fixed inset-0 bg-noise" />
 
       <SpotlightCard className="relative z-10 w-full max-w-md p-6 sm:p-8 animate-reveal">

@@ -5,34 +5,39 @@ import { cn } from "@/lib/utils";
 
 type SpotlightCardProps = React.HTMLAttributes<HTMLDivElement> & {
   as?: "div" | "section" | "article";
+  elevated?: boolean;
+  ambient?: boolean;
 };
 
 /**
- * Tarjeta con halo que sigue al cursor (utilidad oficial `spotlight`).
- * El halo se pinta con variables CSS, sin re-render de React.
+ * Tarjeta sólida con elevación Pulse y halo radial que sigue al cursor (`.pulse-card--spotlight`).
+ * Las coordenadas `--mouse-x` / `--mouse-y` se actualizan directo en CSS sin re-render de React.
  */
 export function SpotlightCard({
   as: Tag = "div",
+  elevated = false,
+  ambient: _ambient = false,
   className,
-  onMouseMove,
+  onPointerMove,
   children,
   ...props
 }: SpotlightCardProps) {
-  const handleMove = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
+  const handlePointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
       const rect = e.currentTarget.getBoundingClientRect();
-      e.currentTarget.style.setProperty("--spot-x", `${e.clientX - rect.left}px`);
-      e.currentTarget.style.setProperty("--spot-y", `${e.clientY - rect.top}px`);
-      onMouseMove?.(e);
+      e.currentTarget.style.setProperty("--mouse-x", `${e.clientX - rect.left}px`);
+      e.currentTarget.style.setProperty("--mouse-y", `${e.clientY - rect.top}px`);
+      onPointerMove?.(e);
     },
-    [onMouseMove]
+    [onPointerMove]
   );
 
   return (
     <Tag
-      onMouseMove={handleMove}
+      onPointerMove={handlePointerMove}
       className={cn(
-        "spotlight surface-elevated rounded-2xl transition-[box-shadow,border-color] duration-300 hover:shadow-2 hover:border-border-strong",
+        "pulse-card pulse-card--spotlight",
+        elevated && "pulse-card--elevated",
         className
       )}
       {...props}

@@ -52,8 +52,6 @@ export function LiveStatusMonitor({
     <div className="lg:col-span-4 space-y-5">
       {/* Live Room Occupancy Ring Card */}
       <SpotlightCard className="relative overflow-hidden p-5 space-y-5 text-card-foreground">
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-mesh opacity-60" />
-
         <div className="relative flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <LivePulse tone={level.pulseTone} />

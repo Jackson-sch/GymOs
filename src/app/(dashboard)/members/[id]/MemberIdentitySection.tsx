@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Mail, Phone, User as UserIcon, KeyRound, Copy } from "lucide-react";
 import { DatePicker } from "@/components/ui/date-picker";
 import { StatusBadge } from "@/components/app";
+import { capitalizeProperName } from "@/lib/formats";
 import { toast } from "sonner";
 
 export interface MemberFormData {
@@ -50,6 +51,12 @@ export function MemberIdentitySection({
             <Input
               value={formData.fullName}
               onChange={(e) => setFormData((prev) => ({ ...prev, fullName: e.target.value }))}
+              onBlur={() =>
+                setFormData((prev) => ({
+                  ...prev,
+                  fullName: capitalizeProperName(prev.fullName),
+                }))
+              }
               className="bg-background border-border h-10 rounded-lg"
             />
           </div>
@@ -129,7 +136,7 @@ export function MemberIdentitySection({
     <div className="space-y-4 text-center md:text-left">
       <div className="space-y-2">
         <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground leading-tight">
-          {member.fullName}
+          {capitalizeProperName(member.fullName || "")}
         </h1>
         <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
           <StatusBadge status={member.status || "ACTIVE"} />

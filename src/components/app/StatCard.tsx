@@ -56,8 +56,6 @@ export function StatCard({
         className
       )}
     >
-      {hero && <div aria-hidden className="pointer-events-none absolute inset-0 bg-mesh opacity-70" />}
-
       <div className="relative flex items-center justify-between gap-2">
         <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground truncate">
           {label}
@@ -109,7 +107,11 @@ export function StatCard({
             )}
           </div>
           {trend && trend.length > 1 && (
-            <Sparkline data={trend} toneClassName={SPARK_TONE[deltaTone]} className="shrink-0" />
+            <Sparkline
+              data={trend}
+              toneClassName={hero ? "text-primary" : SPARK_TONE[deltaTone]}
+              className="shrink-0"
+            />
           )}
         </div>
       )}

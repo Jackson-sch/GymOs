@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-import { Menu, Dumbbell } from "lucide-react";
+import Link from "next/link";
+import { Menu, Dumbbell, ScanLine } from "lucide-react";
 import { Sidebar } from "@/components/shared/Sidebar";
 import { NotificationCenter } from "@/components/shared/NotificationCenter";
 import { BranchSwitcher } from "@/components/shared/BranchSwitcher";
@@ -30,16 +31,14 @@ export function DashboardContent({
   const { isSidebarOpen } = useUIStore();
   const [mobileOpen, setMobileOpen] = useState(false);
   const showBranchSwitcher = userRole !== "SUPER_ADMIN";
+  const showKioskShortcut = userRole === "ADMIN" || userRole === "RECEPTIONIST";
 
   const gymName = branding?.["GYM_NAME"] || "GymOS";
   const gymLogo = branding?.["GYM_LOGO"];
 
   return (
     <div className="relative flex min-h-screen bg-background overflow-x-hidden">
-      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-0 h-120 overflow-hidden">
-        <div className="absolute inset-0 bg-mesh animate-mesh-drift" />
-        <div className="absolute inset-0 bg-grid" />
-      </div>
+      <div aria-hidden className="pointer-events-none fixed inset-0 z-0 bg-mesh" />
       <div aria-hidden className="pointer-events-none fixed inset-0 z-0 bg-noise" />
 
       {/* Mobile Header */}
@@ -123,6 +122,15 @@ export function DashboardContent({
             </div>
 
             <div className="flex items-center justify-end gap-2">
+              {showKioskShortcut && (
+                <Link
+                  href="/kiosk"
+                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-border bg-surface-2/80 hover:border-border-strong hover:text-foreground text-xs font-medium text-muted-foreground transition-colors"
+                >
+                  <ScanLine className="size-3.5 text-primary" />
+                  <span>Kiosk</span>
+                </Link>
+              )}
               <ThemeToggle />
               <NotificationCenter />
             </div>

@@ -124,8 +124,7 @@ export function JoinClient({ organization }: { organization: PublicOrganization 
   if (successData) {
     return (
       <div className="relative overflow-hidden min-h-screen bg-background flex items-center justify-center p-4">
-        <div aria-hidden className="pointer-events-none fixed inset-0 bg-mesh animate-mesh-drift" />
-        <div aria-hidden className="pointer-events-none fixed inset-0 bg-grid" />
+        <div aria-hidden className="pointer-events-none fixed inset-0 bg-mesh" />
         <div aria-hidden className="pointer-events-none fixed inset-0 bg-noise" />
 
         <SpotlightCard className="relative z-10 max-w-md w-full p-6 sm:p-8 text-center space-y-6 animate-reveal">
@@ -172,8 +171,7 @@ export function JoinClient({ organization }: { organization: PublicOrganization 
 
   return (
     <div className="relative overflow-hidden min-h-screen bg-background flex flex-col justify-between p-4 sm:p-8">
-      <div aria-hidden className="pointer-events-none fixed inset-0 bg-mesh animate-mesh-drift" />
-      <div aria-hidden className="pointer-events-none fixed inset-0 bg-grid" />
+      <div aria-hidden className="pointer-events-none fixed inset-0 bg-mesh" />
       <div aria-hidden className="pointer-events-none fixed inset-0 bg-noise" />
 
       {/* Top Header */}

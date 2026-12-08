@@ -55,10 +55,6 @@ export function MembershipPlanCard({
         isBestValue && "border-primary/50 ring-1 ring-primary/20"
       )}
     >
-      {isBestValue && (
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-mesh opacity-55" />
-      )}
-
       {/* Top Bar: Category, Highlights & Actions */}
       <div className="relative flex items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-2 flex-wrap">

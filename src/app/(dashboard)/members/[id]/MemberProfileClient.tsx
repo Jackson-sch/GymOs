@@ -31,6 +31,7 @@ import { assignMemberPin } from "@/lib/actions/checkin-actions";
 import { isAfter, isBefore, startOfMonth, endOfMonth, differenceInCalendarDays, format } from "date-fns";
 import { es } from "date-fns/locale";
 import { toast } from "sonner";
+import { capitalizeProperName } from "@/lib/formats";
 import { cn } from "@/lib/utils";
 import { MemberProgressTab } from "./MemberProgressTab";
 import { MemberRoutineTab } from "./MemberRoutineTab";
@@ -178,10 +179,11 @@ export function MemberProfileClient({ member }: { member: any }) {
   const handleSave = async () => {
     dispatch({ type: "SET_SAVING", payload: true });
     try {
+      const normalizedFullName = capitalizeProperName(formData.fullName);
       const res = await fetch("/api/members", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: member.id, ...formData }),
+        body: JSON.stringify({ id: member.id, ...formData, fullName: normalizedFullName }),
       });
       if (!res.ok) {
         toast.error("Error en la respuesta del servidor");
@@ -189,6 +191,10 @@ export function MemberProfileClient({ member }: { member: any }) {
       }
       const result = await res.json();
       if (result.id) {
+        setFormData((prev) => ({
+          ...prev,
+          fullName: result.fullName ?? normalizedFullName,
+        }));
         toast.success("Socio actualizado");
         dispatch({ type: "SET_EDITING", payload: false });
         router.refresh();
@@ -336,7 +342,9 @@ export function MemberProfileClient({ member }: { member: any }) {
             <span>Socios</span>
           </Link>
           <span className="text-muted-foreground">/</span>
-          <span className="truncate font-semibold text-foreground">{member.fullName}</span>
+          <span className="truncate font-semibold text-foreground">
+            {capitalizeProperName(member.fullName || "")}
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -435,10 +443,6 @@ export function MemberProfileClient({ member }: { member: any }) {
 
       {/* Hero Split Card + Integrated Tabs */}
       <SpotlightCard className="relative overflow-hidden">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-mesh opacity-60"
-        />
         <div className="relative">
           <div className="flex flex-col lg:flex-row gap-6 p-6 md:p-7 items-center lg:items-stretch justify-between">
             {/* Left: Photo + Identity */}

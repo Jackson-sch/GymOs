@@ -29,8 +29,8 @@ export function DashboardHeader({
 
   return (
     <PageHeader
-      eyebrow="Centro de Comando"
-      title="Vista General"
+      eyebrow="Operación en tiempo real"
+      title="Command Center"
       description={`Monitoreo operativo para ${selectedBranchName}`}
       badge={
         <span className="inline-flex items-center rounded-full border border-border bg-surface-2 px-3 py-1 ring-highlight">

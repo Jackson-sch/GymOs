@@ -25,6 +25,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { StatusBadge } from "@/components/app";
+import { capitalizeProperName } from "@/lib/formats";
 import { type MemberStatus } from "@prisma/client";
 
 interface ColumnsProps {
@@ -54,8 +55,9 @@ export const getColumns = ({
       const membership = row.original.memberships?.[0];
       const planName = membership?.plan?.name || "";
       const isVip = /vip|premium/i.test(planName);
+      const displayName = capitalizeProperName(row.original.fullName || "");
 
-      const initials = (row.original.fullName || "SO")
+      const initials = (displayName || "SO")
         .split(" ")
         .filter(Boolean)
         .slice(0, 2)
@@ -70,7 +72,7 @@ export const getColumns = ({
               {row.original.photo ? (
                 <Image
                   src={row.original.photo}
-                  alt={row.original.fullName}
+                  alt={displayName}
                   fill
                   className="object-cover"
                   style={{ objectPosition: `50% ${row.original.photoPosition ?? 50}%` }}
@@ -96,7 +98,7 @@ export const getColumns = ({
               href={`/members/${row.original.id}`}
               className="text-sm font-medium text-foreground hover:text-primary transition-colors inline-flex items-center gap-1.5 group"
             >
-              <span className="truncate">{row.original.fullName}</span>
+              <span className="truncate">{displayName}</span>
               <ExternalLink className="size-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
             </Link>
             <p className="text-xs font-mono text-muted-foreground tabular-nums">

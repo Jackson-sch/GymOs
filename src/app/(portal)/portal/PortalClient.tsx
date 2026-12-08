@@ -82,7 +82,6 @@ export function PortalClient({ data }: { data: any }) {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 stagger">
         {/* Membership Card */}
         <SpotlightCard className="relative overflow-hidden p-5 sm:p-6 flex flex-col justify-between space-y-5 h-full">
-          <div aria-hidden className="pointer-events-none absolute inset-0 bg-mesh opacity-60" />
           <div className="relative space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5 text-primary">

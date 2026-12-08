@@ -21,6 +21,7 @@ import { getMembersAction } from "@/lib/actions/members-actions";
 import { getPlansAction } from "@/lib/actions/plans-actions";
 import { getTrainersAction } from "@/lib/actions/trainers-actions";
 import { toast } from "sonner";
+import { SpotlightCard } from "@/components/app";
 
 interface QuickActionsBarProps {
   selectedBranchId: string;
@@ -73,7 +74,7 @@ export function QuickActionsBar({
   };
 
   return (
-    <div className="surface-elevated rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 ring-highlight">
+    <SpotlightCard className="p-4 flex flex-wrap items-center justify-between gap-3">
       <span className="text-xs font-medium text-muted-foreground flex items-center gap-2.5">
         <span className="size-8 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
           <Zap className="size-4" />
@@ -200,6 +201,6 @@ export function QuickActionsBar({
           </DialogContent>
         </Dialog>
       </div>
-    </div>
+    </SpotlightCard>
   );
 }

@@ -265,6 +265,14 @@ export async function updateMemberAction(id: string, data: MemberInput) {
         status: validated.status as MemberStatus
       }
     });
+
+    if (member.userId && oldMember?.fullName !== validated.fullName) {
+      await prisma.user.update({
+        where: { id: member.userId },
+        data: { name: validated.fullName },
+      });
+    }
+
     revalidatePath("/members");
 
     await createAuditLog({

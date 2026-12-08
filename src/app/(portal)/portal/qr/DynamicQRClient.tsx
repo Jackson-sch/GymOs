@@ -102,8 +102,6 @@ export function DynamicQRClient({ member }: { member: MemberPortalInfo }) {
       </div>
 
       <SpotlightCard className="relative overflow-hidden p-6 space-y-6 text-center animate-reveal">
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-mesh opacity-60" />
-
         <div className="relative flex items-center justify-between border-b border-border pb-4">
           <div className="flex items-center gap-3 text-left">
             <div className="size-10 rounded-xl bg-brand shadow-glow flex items-center justify-center shrink-0">

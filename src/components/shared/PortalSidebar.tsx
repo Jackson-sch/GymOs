@@ -19,8 +19,15 @@ import { createClient } from "@/lib/supabase/client";
 import { useUser } from "@/hooks/use-user";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
-const MEMBER_ITEMS = [
-  { label: "Mi Resumen", icon: LayoutDashboard, href: "/portal" },
+interface PortalNavItem {
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  href: string;
+  exact?: boolean;
+}
+
+const MEMBER_ITEMS: PortalNavItem[] = [
+  { label: "Mi Resumen", icon: LayoutDashboard, href: "/portal", exact: true },
   { label: "Mi Tarjeta Virtual", icon: QrCode, href: "/portal/qr" },
   { label: "Mis Clases", icon: Calendar, href: "/portal/classes" },
   { label: "Mis Rutinas", icon: Dumbbell, href: "/portal/routines" },
@@ -29,11 +36,17 @@ const MEMBER_ITEMS = [
   { label: "Mi Perfil", icon: User, href: "/portal/profile" },
 ];
 
-const TRAINER_ITEMS = [
-  { label: "Panel Principal", icon: LayoutDashboard, href: "/portal/trainer" },
+const TRAINER_ITEMS: PortalNavItem[] = [
+  { label: "Panel Principal", icon: LayoutDashboard, href: "/portal/trainer", exact: true },
   { label: "Mis Alumnos", icon: Users, href: "/portal/trainer/members" },
   { label: "Gestión de Clases", icon: Calendar, href: "/portal/trainer/classes" },
 ];
+
+function isPortalItemActive(pathname: string, item: PortalNavItem) {
+  return item.exact
+    ? pathname === item.href
+    : pathname === item.href || pathname.startsWith(`${item.href}/`);
+}
 
 export function PortalSidebar({
   branding,
@@ -85,9 +98,14 @@ export function PortalSidebar({
             )}
           </div>
           <div className="min-w-0">
-            <span className="font-display text-base font-semibold truncate block leading-tight text-sidebar-foreground">
-              {gymName}
-            </span>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-display text-base font-semibold truncate block leading-tight text-sidebar-foreground">
+                {gymName}
+              </span>
+              <span className="px-1.5 py-0.5 rounded-full border border-primary/40 bg-primary/10 text-primary font-mono text-xs font-semibold leading-none tracking-wider shrink-0">
+                PULSE
+              </span>
+            </div>
             <span className="text-xs text-muted-foreground block leading-tight">
               Portal de Socio
             </span>
@@ -103,26 +121,19 @@ export function PortalSidebar({
             </p>
             <div className="space-y-1">
               {TRAINER_ITEMS.map((item) => {
-                const isActive = pathname === item.href;
+                const isActive = isPortalItemActive(pathname, item);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     onClick={onNavigate}
                     className={cn(
-                      "group/nav relative flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-[color,background-color] duration-200",
+                      "group/nav relative flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-[color,background-color,border-color] duration-200",
                       isActive
-                        ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium ring-highlight"
-                        : "text-muted-foreground hover:bg-surface-2 hover:text-sidebar-foreground"
+                        ? "bg-sidebar-accent border border-primary/40 text-sidebar-accent-foreground font-medium ring-highlight"
+                        : "border border-transparent text-muted-foreground hover:bg-surface-2 hover:text-sidebar-foreground"
                     )}
                   >
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "absolute left-0 top-1/2 -translate-y-1/2 w-1 rounded-r-full bg-primary shadow-glow transition-[height,opacity] duration-300 ease-out-expo",
-                        isActive ? "h-5 opacity-100" : "h-0 opacity-0"
-                      )}
-                    />
                     <item.icon
                       className={cn(
                         "size-4 shrink-0 transition-colors",
@@ -145,26 +156,19 @@ export function PortalSidebar({
           </p>
           <div className="space-y-1">
             {MEMBER_ITEMS.map((item) => {
-              const isActive = pathname === item.href;
+              const isActive = isPortalItemActive(pathname, item);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={onNavigate}
                   className={cn(
-                    "group/nav relative flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-[color,background-color] duration-200",
+                    "group/nav relative flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-[color,background-color,border-color] duration-200",
                     isActive
-                      ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium ring-highlight"
-                      : "text-muted-foreground hover:bg-surface-2 hover:text-sidebar-foreground"
+                      ? "bg-sidebar-accent border border-primary/40 text-sidebar-accent-foreground font-medium ring-highlight"
+                      : "border border-transparent text-muted-foreground hover:bg-surface-2 hover:text-sidebar-foreground"
                   )}
                 >
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "absolute left-0 top-1/2 -translate-y-1/2 w-1 rounded-r-full bg-primary shadow-glow transition-[height,opacity] duration-300 ease-out-expo",
-                      isActive ? "h-5 opacity-100" : "h-0 opacity-0"
-                    )}
-                  />
                   <item.icon
                     className={cn(
                       "size-4 shrink-0 transition-colors",
