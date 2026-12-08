@@ -108,7 +108,7 @@ export function MembershipPlanCard({
       {/* Pricing & Monthly Equivalence Breakdown */}
       <div className="relative p-4 rounded-xl bg-surface-2/80 border border-border ring-highlight space-y-2 mb-5">
         <div className="flex items-baseline gap-2 flex-wrap">
-          <span className="font-display text-4xl font-semibold tabular-nums text-foreground leading-none">
+          <span className="font-display text-3xl sm:text-4xl font-semibold tabular-nums text-foreground leading-none">
             {formatCurrency(price)}
           </span>
           <span className="text-xs text-muted-foreground font-mono font-medium whitespace-nowrap">

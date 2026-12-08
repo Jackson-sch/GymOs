@@ -118,7 +118,9 @@ export default function DashboardPage() {
 
   const selectedBranchName =
     selectedBranchId === "ALL"
-      ? "Todas las Sedes (Consolidado)"
+      ? branches.length <= 1
+        ? branches[0]?.name || "Sede Principal"
+        : "Todas las Sedes (Consolidado)"
       : branches.find((b) => b.id === selectedBranchId)?.name || "Sede Seleccionada";
 
   if (!mounted) {

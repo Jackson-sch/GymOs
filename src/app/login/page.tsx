@@ -11,7 +11,8 @@ import {
   Sparkline,
   SpotlightCard,
 } from "@/components/app";
-import { ArrowRight, Dumbbell, Loader2, Mail, ShieldCheck, Zap } from "lucide-react";
+import { ArrowRight, Loader2, Mail, ShieldCheck, Zap } from "lucide-react";
+import { GymOSLogo } from "@/components/shared/GymOSLogo";
 import Link from "next/link";
 
 function getRedirectPath(user?: { role?: string; mustChangePassword?: boolean }) {
@@ -85,7 +86,7 @@ export default function LoginPage() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="bg-brand shadow-glow size-10 rounded-xl flex items-center justify-center shrink-0">
-              <Dumbbell className="size-5 text-primary-foreground" />
+              <GymOSLogo className="size-5 text-primary-foreground" />
             </div>
             <div>
               <span className="block font-display text-xl font-semibold text-foreground leading-none">
@@ -237,7 +238,7 @@ export default function LoginPage() {
       </div>
 
       {/* Right panel: Athletic Luxury Brand Showcase */}
-      <div className="hidden lg:flex lg:col-span-7 relative overflow-hidden border-l border-border bg-surface p-12 flex-col justify-between">
+      <div className="hidden lg:flex lg:col-span-7 relative overflow-hidden border-l border-border bg-surface p-6 xl:p-12 flex-col justify-between">
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-mesh" />
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-noise" />
 
@@ -254,7 +255,7 @@ export default function LoginPage() {
           <p className="text-xs font-medium uppercase tracking-widest text-primary">
             Elite Fitness Management
           </p>
-          <h2 className="font-display text-5xl font-semibold leading-tight text-foreground">
+          <h2 className="font-display text-3xl xl:text-5xl font-semibold leading-tight text-foreground">
             Control total de tu gimnasio,{" "}
             <span className="text-brand">en tiempo real.</span>
           </h2>
@@ -263,7 +264,7 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <div className="relative z-10 grid grid-cols-3 gap-4 stagger">
+        <div className="relative z-10 grid grid-cols-1 xl:grid-cols-3 gap-4 stagger">
           <SpotlightCard className="p-4 flex flex-col justify-between gap-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">Check-in QR</span>

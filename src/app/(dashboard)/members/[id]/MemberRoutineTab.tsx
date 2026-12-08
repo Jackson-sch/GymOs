@@ -131,7 +131,7 @@ export function MemberRoutineTab({ member }: { member: any }) {
                   </Badge>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center">
                   <div className="p-2.5 rounded-lg bg-surface border border-border">
                     <p className="text-xs text-muted-foreground">Series</p>
                     <p className="text-base font-mono tabular-nums font-semibold text-foreground">

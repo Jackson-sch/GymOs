@@ -304,11 +304,11 @@ export function CommandPalette() {
       <button
         type="button"
         onClick={() => handleOpenChange(true)}
-        className="group hidden sm:inline-flex items-center gap-2.5 h-9 w-full max-w-md rounded-xl border border-border bg-surface-2/80 px-3 text-xs text-muted-foreground ring-highlight hover:text-foreground hover:border-border-strong hover:bg-card transition-[color,background-color,border-color] duration-200"
+        className="group hidden md:inline-flex items-center gap-2.5 h-9 w-full max-w-md rounded-xl border border-border bg-surface-2/80 px-3 text-xs text-muted-foreground ring-highlight hover:text-foreground hover:border-border-strong hover:bg-card transition-[color,background-color,border-color] duration-200"
       >
         <Search className="size-3.5 shrink-0 transition-colors group-hover:text-primary" />
         <span className="flex-1 text-left truncate">Buscar módulo o socio...</span>
-        <span className="pointer-events-none flex items-center gap-1">
+        <span className="pointer-events-none hidden lg:flex items-center gap-1">
           <Kbd>Ctrl</Kbd>
           <Kbd>K</Kbd>
         </span>
@@ -318,7 +318,7 @@ export function CommandPalette() {
         type="button"
         aria-label="Buscar módulo"
         onClick={() => handleOpenChange(true)}
-        className="sm:hidden size-9 inline-flex items-center justify-center rounded-xl border border-border bg-surface-2/80 text-muted-foreground hover:text-foreground hover:bg-surface-3 transition-colors"
+        className="md:hidden size-9 inline-flex items-center justify-center rounded-xl border border-border bg-surface-2/80 text-muted-foreground hover:text-foreground hover:bg-surface-3 transition-colors"
       >
         <Search className="size-4" />
       </button>

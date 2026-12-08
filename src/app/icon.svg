@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="voltGrad" x1="96" y1="88" x2="416" y2="424" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C8F84E"/>
+      <stop offset="52%" stop-color="#96F042"/>
+      <stop offset="100%" stop-color="#2AD88A"/>
+    </linearGradient>
+    <radialGradient id="ambientGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(110 80) rotate(48) scale(360)">
+      <stop offset="0%" stop-color="#96F042" stop-opacity="0.22"/>
+      <stop offset="65%" stop-color="#2AD88A" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#0A0C10" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rimLight" x1="256" y1="0" x2="256" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="35%" stop-color="#FFFFFF" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="116" fill="#08090C"/>
+  <rect width="512" height="512" rx="116" fill="url(#ambientGlow)"/>
+  <rect x="3" y="3" width="506" height="506" rx="113" stroke="url(#rimLight)" stroke-width="6"/>
+
+  <g transform="translate(30.7, 30.7) scale(0.88)">
+    <!-- Hexagonal kinetic G ring -->
+    <path
+      d="M362 152L308 98H188L108 178V334L188 414H324L404 334V242H260"
+      stroke="url(#voltGrad)"
+      stroke-width="46"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <!-- Kinetic Pulse node & inner power bar -->
+    <path
+      d="M210 282L252 240L294 282L346 230"
+      stroke="#08090C"
+      stroke-width="22"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      opacity="0.35"
+    />
+    <circle cx="382" cy="172" r="24" fill="#C8F84E"/>
+  </g>
+</svg>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { MapPin, Globe, ChevronDown, Check, Building2 } from "lucide-react";
 import { useBranchStore } from "@/store/use-branch-store";
 import { getBranchesAction } from "@/lib/actions/branch-actions";
@@ -15,7 +15,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 
-export function BranchSwitcher() {
+interface BranchSwitcherProps {
+  fallback?: React.ReactNode;
+}
+
+export function BranchSwitcher({ fallback = null }: BranchSwitcherProps) {
   const { user } = useUser();
   const { selectedBranchId, branches, setSelectedBranchId, setBranches } = useBranchStore();
   const isSuperAdmin = user?.role === "SUPER_ADMIN";
@@ -38,8 +42,18 @@ export function BranchSwitcher() {
     };
   }, [branches.length, setBranches, isSuperAdmin]);
 
+  useEffect(() => {
+    if (branches.length === 1 && selectedBranchId !== "ALL") {
+      setSelectedBranchId("ALL");
+    }
+  }, [branches.length, selectedBranchId, setSelectedBranchId]);
+
   if (isSuperAdmin) {
     return null;
+  }
+
+  if (branches.length <= 1) {
+    return <>{fallback}</>;
   }
 
   const activeBranch = branches.find((b) => b.id === selectedBranchId);

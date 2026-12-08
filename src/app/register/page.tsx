@@ -5,7 +5,8 @@ import { getPublicPlansAction, registerPublicMemberAction } from "@/lib/actions/
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Dumbbell, Loader2, Sparkles, ShieldCheck, CheckCircle2, ArrowRight, ArrowLeft, Trophy, CreditCard } from "lucide-react";
+import { Loader2, Sparkles, ShieldCheck, CheckCircle2, ArrowRight, ArrowLeft, Trophy, CreditCard } from "lucide-react";
+import { GymOSLogo } from "@/components/shared/GymOSLogo";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -108,7 +109,7 @@ export default function RegisterPage() {
           <div className="flex flex-col items-center text-center space-y-3">
             <div className="relative">
               <div className="bg-brand shadow-glow p-3.5 rounded-xl">
-                <Dumbbell className="size-9 text-primary-foreground" />
+                <GymOSLogo className="size-9 text-primary-foreground" />
               </div>
               <Sparkles className="absolute -top-1 -right-1 size-4 text-primary" />
             </div>

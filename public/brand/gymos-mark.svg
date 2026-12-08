@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="voltGradMark" x1="96" y1="88" x2="416" y2="424" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C8F84E"/>
+      <stop offset="52%" stop-color="#96F042"/>
+      <stop offset="100%" stop-color="#2AD88A"/>
+    </linearGradient>
+  </defs>
+  <path
+    d="M362 152L308 98H188L108 178V334L188 414H324L404 334V242H260"
+    stroke="url(#voltGradMark)"
+    stroke-width="50"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="382" cy="172" r="26" fill="#C8F84E"/>
+</svg>

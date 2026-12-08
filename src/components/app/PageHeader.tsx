@@ -31,7 +31,7 @@ export function PageHeader({
           <div className="text-xs font-medium uppercase tracking-widest text-primary">{eyebrow}</div>
         )}
         <div className="flex items-center gap-3 flex-wrap">
-          <h1 className="font-display text-3xl font-semibold text-foreground truncate">{title}</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-foreground leading-tight">{title}</h1>
           {badge}
         </div>
         {description && <p className="text-sm text-muted-foreground max-w-2xl">{description}</p>}

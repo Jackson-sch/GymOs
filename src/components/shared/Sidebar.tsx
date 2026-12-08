@@ -29,6 +29,7 @@ import {
   Users,
 } from "lucide-react";
 import { cn, getUserRole } from "@/lib/utils";
+import { GymOSLogo } from "@/components/shared/GymOSLogo";
 import { useUIStore } from "@/store/use-ui-store";
 import { createClient } from "@/lib/supabase/client";
 import { useUser } from "@/hooks/use-user";
@@ -158,7 +159,7 @@ export function Sidebar({
               {gymLogo ? (
                 <Image src={gymLogo} alt={gymName} fill sizes="36px" className="object-cover" />
               ) : (
-                <Dumbbell className="size-4 text-primary-foreground" />
+                <GymOSLogo className="size-4 text-primary-foreground" />
               )}
             </div>
             {expanded && (

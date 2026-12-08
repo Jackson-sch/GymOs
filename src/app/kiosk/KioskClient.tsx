@@ -235,7 +235,7 @@ export function KioskClient() {
         )}
 
         {status === "LOADING" && (
-          <SpotlightCard className="flex flex-col items-center justify-center space-y-4 p-10 w-full animate-reveal">
+          <SpotlightCard className="flex flex-col items-center justify-center space-y-4 p-5 sm:p-10 w-full animate-reveal">
             <div className="size-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
             <h2 className="font-display text-xl font-semibold text-foreground">
               Validando acceso...
@@ -244,7 +244,7 @@ export function KioskClient() {
         )}
 
         {status === "GRANTED" && memberInfo && (
-          <div className="w-full surface-elevated border-2 border-success/40 rounded-2xl p-8 text-center space-y-6 animate-reveal">
+          <div className="w-full surface-elevated border-2 border-success/40 rounded-2xl p-5 sm:p-8 text-center space-y-6 animate-reveal">
             <div className="size-20 bg-success-subtle border border-success/30 rounded-full flex items-center justify-center mx-auto">
               <CheckCircle2 className="size-10 text-success" />
             </div>
@@ -274,7 +274,7 @@ export function KioskClient() {
         )}
 
         {(status === "DENIED" || status === "NOT_FOUND") && (
-          <div className="w-full surface-elevated border-2 border-danger/40 rounded-2xl p-8 text-center space-y-6 animate-reveal">
+          <div className="w-full surface-elevated border-2 border-danger/40 rounded-2xl p-5 sm:p-8 text-center space-y-6 animate-reveal">
             <div className="size-20 bg-danger-subtle border border-danger/30 rounded-full flex items-center justify-center mx-auto">
               <XCircle className="size-10 text-danger" />
             </div>

@@ -85,7 +85,7 @@ export function StatCard({
             <div
               className={cn(
                 "font-display font-semibold tabular-nums text-foreground leading-none",
-                hero ? "text-5xl" : "text-3xl"
+                hero ? "text-3xl sm:text-4xl lg:text-5xl" : "text-2xl sm:text-3xl"
               )}
             >
               {value}

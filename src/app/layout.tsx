@@ -5,6 +5,7 @@ import "./globals.css";
 import { cn } from "@/lib/utils";
 import { Toaster } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { PwaProvider } from "@/components/shared/PwaProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -24,23 +25,35 @@ const archivo = Archivo({
 });
 
 export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f6f8" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0c10" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f8fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#08090c" },
   ],
 };
 
 export const metadata: Metadata = {
   title: "GymOS | Gestión Operativa de Gimnasios",
-  description: "Sistema integral de gestión operativa, membresías, asistencia y finanzas para gimnasios.",
-  manifest: "/manifest.json",
+  description:
+    "Sistema integral de gestión operativa, membresías, asistencia y finanzas para gimnasios.",
+  applicationName: "GymOS",
+  formatDetection: {
+    telephone: false,
+  },
   appleWebApp: {
     capable: true,
-    statusBarStyle: "default",
+    statusBarStyle: "black-translucent",
     title: "GymOS",
   },
   icons: {
-    apple: "/icons/icon-192x192.png",
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
   },
 };
 
@@ -71,6 +84,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-background text-foreground" suppressHydrationWarning>
         <TooltipProvider>
           <NuqsAdapter>{children}</NuqsAdapter>
+          <PwaProvider />
         </TooltipProvider>
         <Toaster position="top-right" richColors />
       </body>

@@ -15,6 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import { cn, getUserRole } from "@/lib/utils";
+import { GymOSLogo } from "@/components/shared/GymOSLogo";
 import { createClient } from "@/lib/supabase/client";
 import { useUser } from "@/hooks/use-user";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -94,7 +95,7 @@ export function PortalSidebar({
             {gymLogo ? (
               <Image src={gymLogo} alt={gymName} fill sizes="36px" className="object-cover" />
             ) : (
-              <Dumbbell className="size-4 text-primary-foreground" />
+              <GymOSLogo className="size-4 text-primary-foreground" />
             )}
           </div>
           <div className="min-w-0">

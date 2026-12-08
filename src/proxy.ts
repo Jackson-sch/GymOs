@@ -99,7 +99,8 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/auth/confirm") ||
     pathname.startsWith("/checkin") ||
     pathname.startsWith("/kiosk") ||
-    pathname.startsWith("/join");
+    pathname.startsWith("/join") ||
+    pathname.startsWith("/offline");
 
   const isPortalPage = pathname.startsWith("/portal");
   const isRoot = pathname === "/";

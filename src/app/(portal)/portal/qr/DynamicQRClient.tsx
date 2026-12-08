@@ -4,9 +4,9 @@ import React, { useState, useEffect } from "react";
 import {
   User,
   CheckCircle2,
-  Lock,
-  Dumbbell
+  Lock
 } from "lucide-react";
+import { GymOSLogo } from "@/components/shared/GymOSLogo";
 import Image from "next/image";
 import QRCode from "qrcode";
 import { ActivityRing, LivePulse, SpotlightCard } from "@/components/app";
@@ -105,7 +105,7 @@ export function DynamicQRClient({ member }: { member: MemberPortalInfo }) {
         <div className="relative flex items-center justify-between border-b border-border pb-4">
           <div className="flex items-center gap-3 text-left">
             <div className="size-10 rounded-xl bg-brand shadow-glow flex items-center justify-center shrink-0">
-              <Dumbbell className="size-4 text-primary-foreground" />
+              <GymOSLogo className="size-5 text-primary-foreground" />
             </div>
             <div>
               <p className="font-display font-semibold text-sm text-foreground leading-none">

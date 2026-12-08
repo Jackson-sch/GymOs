@@ -92,7 +92,7 @@ export function DashboardKpis({
         ) : (
           <div className="flex items-end justify-between gap-4">
             <div className="space-y-1.5 min-w-0">
-              <div className="font-display text-4xl font-semibold tabular-nums text-foreground leading-none">
+              <div className="font-display text-3xl sm:text-4xl font-semibold tabular-nums text-foreground leading-none">
                 {stats?.attendanceToday !== undefined ? (
                   <NumberTicker value={stats.attendanceToday} />
                 ) : (

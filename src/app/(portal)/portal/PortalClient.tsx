@@ -104,7 +104,7 @@ export function PortalClient({ data }: { data: any }) {
             </div>
             <div className="flex items-center justify-between gap-4">
               <div>
-                <p className="font-display text-4xl font-semibold text-foreground leading-none flex items-baseline gap-2">
+                <p className="font-display text-3xl sm:text-4xl font-semibold text-foreground leading-none flex items-baseline gap-2">
                   <NumberTicker value={daysLeft} />
                   <span className="text-xs font-sans font-medium text-muted-foreground uppercase tracking-wider">
                     Días
@@ -198,7 +198,7 @@ export function PortalClient({ data }: { data: any }) {
               <span className="text-xs uppercase tracking-wider font-semibold">Entrenamientos</span>
             </div>
             <div>
-              <p className="font-display text-4xl font-semibold text-foreground leading-none flex items-baseline gap-2">
+              <p className="font-display text-3xl sm:text-4xl font-semibold text-foreground leading-none flex items-baseline gap-2">
                 <NumberTicker value={12} />
                 <span className="text-xs font-sans font-medium text-muted-foreground uppercase tracking-wider">
                   Sesiones

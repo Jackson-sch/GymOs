@@ -358,7 +358,7 @@ export function ClassDetailsDialog({ classId, onClose }: ClassDetailsDialogProps
             </div>
           </div>
         ) : (
-          <div className="p-8 text-center text-danger text-sm">
+          <div className="p-4 sm:p-8 text-center text-danger text-sm">
             Error al cargar la clase
           </div>
         )}
