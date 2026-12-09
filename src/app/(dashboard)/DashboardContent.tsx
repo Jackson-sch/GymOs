@@ -116,8 +116,8 @@ export function DashboardContent({
                 <Menu className="size-4" />
               </button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-72 bg-sidebar border-sidebar-border p-0">
-              <SheetHeader className="p-4 text-left border-b border-sidebar-border">
+            <SheetContent side="left" className="w-72 bg-sidebar border-sidebar-border p-0 flex flex-col">
+              <SheetHeader className="p-4 text-left border-b border-sidebar-border shrink-0">
                 <SheetTitle className="flex items-center gap-2.5">
                   <div className="bg-brand shadow-glow rounded-lg overflow-hidden flex items-center justify-center size-8 shrink-0 relative">
                     {gymLogo ? (
@@ -129,7 +129,7 @@ export function DashboardContent({
                   <span className="font-display text-base font-semibold truncate">{gymName}</span>
                 </SheetTitle>
               </SheetHeader>
-              <div className="p-2 overflow-y-auto max-h-[calc(100vh-4.5rem)]">
+              <div className="flex-1 min-h-0 flex flex-col p-2">
                 <Sidebar
                   isMobile
                   branding={branding}

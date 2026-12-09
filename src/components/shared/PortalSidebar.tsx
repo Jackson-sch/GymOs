@@ -186,7 +186,12 @@ export function PortalSidebar({
         </div>
       </nav>
 
-      <div className="p-3 shrink-0">
+      <div
+        className={cn(
+          "p-3 shrink-0",
+          isMobile && "border-t border-sidebar-border safe-bottom"
+        )}
+      >
         <div className="p-2.5 rounded-xl bg-surface-2 border border-border ring-highlight flex items-center gap-2.5">
           <Avatar className="size-8 ring-2 ring-primary/30 ring-offset-2 ring-offset-surface-2 shrink-0">
             <AvatarImage src={session?.user?.image || ""} />

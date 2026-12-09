@@ -131,6 +131,7 @@ export function Sidebar({
     } catch (err) {
       console.error("Error al cerrar sesión:", err);
     } finally {
+      onNavigate?.();
       push("/login");
     }
   };
@@ -144,7 +145,7 @@ export function Sidebar({
         !isMobile &&
           "fixed top-3 bottom-3 left-3 z-40 hidden md:flex flex-col rounded-2xl bg-sidebar border border-sidebar-border shadow-2 transition-[width] duration-300 ease-out-expo",
         !isMobile && (isSidebarOpen ? "w-64" : "w-16"),
-        isMobile && "w-full flex flex-col"
+        isMobile && "w-full h-full flex flex-col min-h-0"
       )}
     >
       {!isMobile && (
@@ -259,84 +260,98 @@ export function Sidebar({
         </TooltipProvider>
       </nav>
 
-      {!isMobile && (
-        <div className="p-2.5 shrink-0">
-          <div
-            className={cn(
-              "rounded-xl border border-border bg-surface-2 p-2 ring-highlight",
-              expanded ? "flex items-center gap-2.5" : "flex flex-col items-center gap-2"
-            )}
-          >
-            {isPending ? (
-              <>
-                <div className="size-8 rounded-full bg-muted animate-pulse shrink-0" />
-                {expanded && (
-                  <div className="flex-1 space-y-1.5 min-w-0">
-                    <div className="h-3 w-20 bg-muted rounded animate-pulse" />
-                    <div className="h-2.5 w-14 bg-muted rounded animate-pulse" />
-                  </div>
-                )}
-              </>
-            ) : (
-              <>
-                <Avatar className="size-8 ring-2 ring-primary/30 ring-offset-2 ring-offset-surface-2 shrink-0">
-                  <AvatarImage src={session?.user?.image || ""} />
-                  <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">
-                    {session?.user?.name?.substring(0, 2).toUpperCase() ||
-                      gymName.substring(0, 2).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
+      <div
+        className={cn(
+          "p-2.5 shrink-0",
+          isMobile && "border-t border-sidebar-border safe-bottom space-y-2"
+        )}
+      >
+        <div
+          className={cn(
+            "rounded-xl border border-border bg-surface-2 p-2 ring-highlight",
+            expanded ? "flex items-center gap-2.5" : "flex flex-col items-center gap-2"
+          )}
+        >
+          {isPending ? (
+            <>
+              <div className="size-8 rounded-full bg-muted animate-pulse shrink-0" />
+              {expanded && (
+                <div className="flex-1 space-y-1.5 min-w-0">
+                  <div className="h-3 w-20 bg-muted rounded animate-pulse" />
+                  <div className="h-2.5 w-14 bg-muted rounded animate-pulse" />
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <Avatar className="size-8 ring-2 ring-primary/30 ring-offset-2 ring-offset-surface-2 shrink-0">
+                <AvatarImage src={session?.user?.image || ""} />
+                <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">
+                  {session?.user?.name?.substring(0, 2).toUpperCase() ||
+                    gymName.substring(0, 2).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
 
-                {expanded && (
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold text-foreground truncate">
-                      {session?.user?.name || "Invitado"}
-                    </p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {role === "SUPER_ADMIN"
-                        ? "Super Admin"
-                        : role === "TRAINER"
-                          ? "Entrenador"
-                          : role === "MEMBER"
-                            ? "Socio"
-                            : role === "RECEPTIONIST"
-                              ? "Recepción"
-                              : "Admin"}
-                    </p>
-                  </div>
-                )}
+              {expanded && (
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-semibold text-foreground truncate">
+                    {session?.user?.name || "Invitado"}
+                  </p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {role === "SUPER_ADMIN"
+                      ? "Super Admin"
+                      : role === "TRAINER"
+                        ? "Entrenador"
+                        : role === "MEMBER"
+                          ? "Socio"
+                          : role === "RECEPTIONIST"
+                            ? "Recepción"
+                            : "Admin"}
+                  </p>
+                </div>
+              )}
 
-                {expanded ? (
-                  <button
-                    type="button"
-                    aria-label="Cerrar sesión"
-                    onClick={handleLogout}
-                    className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-danger-subtle transition-colors"
-                  >
-                    <LogOut className="size-4" />
-                  </button>
-                ) : (
-                  <TooltipProvider>
-                    <Tooltip delayDuration={0}>
-                      <TooltipTrigger asChild>
-                        <button
-                          type="button"
-                          aria-label="Cerrar sesión"
-                          onClick={handleLogout}
-                          className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-danger-subtle transition-colors"
-                        >
-                          <LogOut className="size-4" />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent side="right">Cerrar sesión</TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                )}
-              </>
-            )}
-          </div>
+              {expanded ? (
+                <button
+                  type="button"
+                  aria-label="Cerrar sesión"
+                  onClick={handleLogout}
+                  className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-danger-subtle transition-colors"
+                >
+                  <LogOut className="size-4" />
+                </button>
+              ) : (
+                <TooltipProvider>
+                  <Tooltip delayDuration={0}>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label="Cerrar sesión"
+                        onClick={handleLogout}
+                        className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-danger-subtle transition-colors"
+                      >
+                        <LogOut className="size-4" />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent side="right">Cerrar sesión</TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
+            </>
+          )}
         </div>
-      )}
+
+        {isMobile && (
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full h-10 px-3 rounded-xl border border-danger/30 bg-danger-subtle text-danger hover:brightness-110 transition-all flex items-center justify-center gap-2 text-xs font-semibold"
+          >
+            <LogOut className="size-4" />
+            <span>Cerrar sesión</span>
+          </button>
+        )}
+      </div>
     </aside>
   );
 }
