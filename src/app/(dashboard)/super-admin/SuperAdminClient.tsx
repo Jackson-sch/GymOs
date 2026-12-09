@@ -14,7 +14,7 @@ import {
   Power,
   Loader2,
   Sparkles,
-  DollarSign,
+  Banknote,
   Mail,
   User,
   Lock,
@@ -446,9 +446,9 @@ export function SuperAdminClient({
                           <SelectValue placeholder="Seleccionar plan..." />
                         </SelectTrigger>
                         <SelectContent className="bg-popover border-border text-foreground rounded-lg">
-                          <SelectItem value="STARTER">Starter ($49/mes - Hasta 150 socios)</SelectItem>
-                          <SelectItem value="PRO">Pro Performance ($99/mes - Hasta 500 socios)</SelectItem>
-                          <SelectItem value="ENTERPRISE">Enterprise Multi-Branch ($199/mes - Ilimitado)</SelectItem>
+                          <SelectItem value="STARTER">Starter (S/ 49/mes - Hasta 150 socios)</SelectItem>
+                          <SelectItem value="PRO">Pro Performance (S/ 99/mes - Hasta 500 socios)</SelectItem>
+                          <SelectItem value="ENTERPRISE">Enterprise Multi-Branch (S/ 199/mes - Ilimitado)</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -554,13 +554,16 @@ export function SuperAdminClient({
           value={
             <NumberTicker
               value={stats.estimatedMRR}
-              format={(n) => `$${n.toLocaleString("en-US")}`}
+              decimals={2}
+              format={(n) =>
+                `S/ ${n.toLocaleString("es-PE", { minimumFractionDigits: 2 })}`
+              }
             />
           }
           delta="SaaS Activo"
           deltaTone="success"
           hint="Suma mensual de suscripciones"
-          icon={DollarSign}
+          icon={Banknote}
         />
         <StatCard
           className="xl:col-span-3"
@@ -702,9 +705,9 @@ export function SuperAdminClient({
                                 <SelectValue placeholder="Plan..." />
                               </SelectTrigger>
                               <SelectContent className="bg-popover border-border text-foreground rounded-lg">
-                                <SelectItem value="STARTER">Starter ($49/mo)</SelectItem>
-                                <SelectItem value="PRO">Pro ($99/mo)</SelectItem>
-                                <SelectItem value="ENTERPRISE">Enterprise ($199/mo)</SelectItem>
+                                <SelectItem value="STARTER">Starter (S/ 49/mes)</SelectItem>
+                                <SelectItem value="PRO">Pro (S/ 99/mes)</SelectItem>
+                                <SelectItem value="ENTERPRISE">Enterprise (S/ 199/mes)</SelectItem>
                               </SelectContent>
                             </Select>
                           </td>
@@ -815,7 +818,7 @@ export function SuperAdminClient({
 
                       <div className="pt-1">
                         <span className="text-3xl font-semibold font-mono tabular-nums text-foreground">
-                          ${plan.price}
+                          S/ {plan.price}
                         </span>
                         <span className="text-xs text-muted-foreground">
                           {" "}
@@ -958,9 +961,9 @@ export function SuperAdminClient({
                       <SelectValue placeholder="Seleccionar plan..." />
                     </SelectTrigger>
                     <SelectContent className="bg-popover border-border text-foreground rounded-lg">
-                      <SelectItem value="STARTER">Starter ($49/mes)</SelectItem>
-                      <SelectItem value="PRO">Pro Performance ($99/mes)</SelectItem>
-                      <SelectItem value="ENTERPRISE">Enterprise Multi-Branch ($199/mes)</SelectItem>
+                      <SelectItem value="STARTER">Starter (S/ 49/mes)</SelectItem>
+                      <SelectItem value="PRO">Pro Performance (S/ 99/mes)</SelectItem>
+                      <SelectItem value="ENTERPRISE">Enterprise Multi-Branch (S/ 199/mes)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

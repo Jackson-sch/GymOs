@@ -7,6 +7,12 @@ import { revalidatePath } from "next/cache";
 import { serialize } from "@/lib/utils";
 import crypto from "crypto";
 
+const SAAS_TIER_LIMITS = {
+  STARTER: { maxMembers: 150, maxTrainers: 3, monthlyPrice: 49.00 },
+  PRO: { maxMembers: 500, maxTrainers: 10, monthlyPrice: 99.00 },
+  ENTERPRISE: { maxMembers: 99999, maxTrainers: 999, monthlyPrice: 199.00 },
+} as const;
+
 /**
  * Obtiene métricas ejecutivas globales del SaaS para el Super Admin
  */
@@ -125,11 +131,7 @@ export async function createOrganizationAction(data: {
     }
 
     const tier = data.planTier || "PRO";
-    const tierLimits = {
-      STARTER: { maxMembers: 150, maxTrainers: 3, monthlyPrice: 49.00 },
-      PRO: { maxMembers: 500, maxTrainers: 10, monthlyPrice: 99.00 },
-      ENTERPRISE: { maxMembers: 99999, maxTrainers: 999, monthlyPrice: 199.00 },
-    }[tier];
+    const tierLimits = SAAS_TIER_LIMITS[tier];
 
     // 1. Crear Organización en la BD
     const organization = await prisma.organization.create({
@@ -199,11 +201,7 @@ export async function updateOrganizationPlanTierAction(
   try {
     await verifySession(["SUPER_ADMIN"]);
 
-    const tierLimits = {
-      STARTER: { maxMembers: 150, maxTrainers: 3, monthlyPrice: 49.00 },
-      PRO: { maxMembers: 500, maxTrainers: 10, monthlyPrice: 99.00 },
-      ENTERPRISE: { maxMembers: 99999, maxTrainers: 999, monthlyPrice: 199.00 },
-    }[planTier];
+    const tierLimits = SAAS_TIER_LIMITS[planTier];
 
     const updated = await prisma.organization.update({
       where: { id: organizationId },
@@ -218,7 +216,7 @@ export async function updateOrganizationPlanTierAction(
     revalidatePath("/super-admin");
     return {
       success: true,
-      message: `Plan SaaS actualizado a ${planTier} ($${tierLimits.monthlyPrice}/mes)`,
+      message: `Plan SaaS actualizado a ${planTier} (S/ ${tierLimits.monthlyPrice}/mes)`,
       data: serialize(updated),
     };
   } catch (error: any) {
@@ -261,6 +259,15 @@ export async function updateOrganizationDetailsAction(data: {
       return { success: false, error: `El slug '${cleanSlug}' ya pertenece a otro gimnasio` };
     }
 
+    const tierData = data.planTier
+      ? {
+          planTier: data.planTier,
+          maxMembers: SAAS_TIER_LIMITS[data.planTier].maxMembers,
+          maxTrainers: SAAS_TIER_LIMITS[data.planTier].maxTrainers,
+          monthlyPrice: SAAS_TIER_LIMITS[data.planTier].monthlyPrice,
+        }
+      : {};
+
     const updated = await prisma.organization.update({
       where: { id: data.id },
       data: {
@@ -271,7 +278,7 @@ export async function updateOrganizationDetailsAction(data: {
         phone: data.phone,
         address: data.address,
         logo: data.logo,
-        ...(data.planTier ? { planTier: data.planTier } : {}),
+        ...tierData,
       }
     });
 
