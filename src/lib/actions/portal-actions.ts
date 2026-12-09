@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { serialize } from "@/lib/utils";
-import { differenceInDays } from "date-fns";
+import { differenceInDays, startOfMonth } from "date-fns";
 import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/security";
 import { capitalizeProperName } from "@/lib/formats";
@@ -38,14 +38,23 @@ export async function getPortalDashboardData() {
 
   const activeMembership = member.memberships[0];
   const daysLeft = activeMembership ? differenceInDays(activeMembership.endDate, new Date()) : 0;
+  const monthStart = startOfMonth(new Date());
 
-  const plans = await prisma.plan.findMany({
-    where: {
-      isActive: true,
-      ...(member.organizationId ? { organizationId: member.organizationId } : {}),
-    },
-    orderBy: { price: "asc" },
-  });
+  const [plans, monthlyAttendances] = await Promise.all([
+    prisma.plan.findMany({
+      where: {
+        isActive: true,
+        ...(member.organizationId ? { organizationId: member.organizationId } : {}),
+      },
+      orderBy: { price: "asc" },
+    }),
+    prisma.attendance.count({
+      where: {
+        memberId: member.id,
+        checkIn: { gte: monthStart },
+      },
+    }),
+  ]);
 
   return {
     success: true,
@@ -53,6 +62,7 @@ export async function getPortalDashboardData() {
       member,
       membership: activeMembership,
       daysLeft,
+      monthlyAttendances,
       nextClass: member.classBookings[0],
       plans,
       weightHistory: member.bodyMetrics.reverse().map(m => ({

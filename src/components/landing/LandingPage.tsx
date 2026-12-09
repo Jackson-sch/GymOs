@@ -77,12 +77,12 @@ const PLANS = [
   {
     name: "Starter",
     badge: "1 Sede",
-    price: "S/ 149",
+    price: "S/ 49",
     period: "/ mes",
     description: "Ideal para boxes, estudios boutique y gimnasios independientes.",
     highlight: false,
     features: [
-      "Hasta 300 socios activos",
+      "Hasta 150 socios y 3 entrenadores",
       "Check-in QR, PIN y Modo Kiosco",
       "Portal PWA instalable para socios",
       "Control de membresías, caja y egresos",
@@ -92,12 +92,12 @@ const PLANS = [
   {
     name: "Pro Pulse",
     badge: "Recomendado",
-    price: "S/ 299",
+    price: "S/ 99",
     period: "/ mes",
     description: "Potencia completa para gimnasios en crecimiento con clases y tienda.",
     highlight: true,
     features: [
-      "Hasta 1,200 socios activos",
+      "Hasta 500 socios y 10 entrenadores",
       "CRM de prospectos + Pases de prueba",
       "POS de suplementos, inventario y cierres",
       "App para entrenadores, rutinas y progreso",
@@ -105,14 +105,14 @@ const PLANS = [
     ],
   },
   {
-    name: "Multi-Sede",
-    badge: "Empresarial",
-    price: "S/ 549",
+    name: "Enterprise",
+    badge: "Multi-Sede",
+    price: "S/ 199",
     period: "/ mes",
     description: "Consolidado financiero y control operativo para cadenas fitness.",
     highlight: false,
     features: [
-      "Socios y sucursales ilimitadas",
+      "Socios, entrenadores y sedes ilimitadas",
       "Consolidado de caja y aforo por sede",
       "Reglas de acceso cruzado por plan",
       "Auditoría completa y roles granulares",

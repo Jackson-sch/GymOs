@@ -47,7 +47,10 @@ export function PortalClient({ data }: { data: any }) {
     }
   }, []);
 
-  const { member, membership, daysLeft, nextClass, plans = [] } = data;
+  const { member, membership, daysLeft, nextClass, plans = [], monthlyAttendances = 0 } = data;
+  const monthlyGoal = 15;
+  const attendanceCount = Number(monthlyAttendances) || 0;
+  const monthlyProgress = Math.min(100, Math.round((attendanceCount / monthlyGoal) * 100));
   const weightHistory = member.bodyMetrics.map((m: any) => ({
     name: mounted ? format(new Date(m.measuredAt), "MMM d", { locale: es }) : "...",
     value: m.weight
@@ -199,7 +202,7 @@ export function PortalClient({ data }: { data: any }) {
             </div>
             <div>
               <p className="font-display text-3xl sm:text-4xl font-semibold text-foreground leading-none flex items-baseline gap-2">
-                <NumberTicker value={12} />
+                <NumberTicker value={attendanceCount} />
                 <span className="text-xs font-sans font-medium text-muted-foreground uppercase tracking-wider">
                   Sesiones
                 </span>
@@ -209,13 +212,13 @@ export function PortalClient({ data }: { data: any }) {
           </div>
           <div className="pt-4 border-t border-border space-y-3">
             <div className="flex justify-between items-center text-xs text-muted-foreground font-medium">
-              <span>Meta: 15 sesiones</span>
-              <span className="text-success font-semibold font-mono tabular-nums">80%</span>
+              <span>Meta: {monthlyGoal} sesiones</span>
+              <span className="text-success font-semibold font-mono tabular-nums">{monthlyProgress}%</span>
             </div>
             <div className="w-full h-2 bg-surface-2 rounded-full overflow-hidden">
               <div
                 className="h-full bg-success rounded-full transition-[width] duration-700"
-                style={{ width: "80%" }}
+                style={{ width: `${monthlyProgress}%` }}
               />
             </div>
           </div>
