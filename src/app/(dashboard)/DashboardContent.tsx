@@ -21,7 +21,11 @@ import { GymOSLogo } from "@/components/shared/GymOSLogo";
 import { NotificationCenter } from "@/components/shared/NotificationCenter";
 import { BranchSwitcher } from "@/components/shared/BranchSwitcher";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
+import { UserProvider } from "@/components/shared/UserProvider";
 import { CommandPalette, LivePulse } from "@/components/app";
+import type { SessionUser } from "@/lib/security";
+import type { Branch } from "@/store/use-branch-store";
+import type { NotificationItem } from "@/store/use-notifications-store";
 import { cn } from "@/lib/utils";
 import { useUIStore } from "@/store/use-ui-store";
 import {
@@ -36,10 +40,16 @@ export function DashboardContent({
   children,
   branding,
   userRole,
+  initialUser = null,
+  initialBranches,
+  initialNotifications,
 }: {
   children: React.ReactNode;
   branding?: Record<string, string>;
   userRole?: string;
+  initialUser?: SessionUser | null;
+  initialBranches?: Branch[];
+  initialNotifications?: NotificationItem[];
 }) {
   const pathname = usePathname();
   const { isSidebarOpen } = useUIStore();
@@ -61,7 +71,7 @@ export function DashboardContent({
             { label: "Asistencia", href: "/attendance", icon: UserCheck, exact: false },
           ]
         : [
-            { label: "Inicio", href: "/", icon: LayoutDashboard, exact: true },
+            { label: "Inicio", href: "/dashboard", icon: LayoutDashboard, exact: true },
             { label: "Socios", href: "/members", icon: Users, exact: false },
             { label: "Asistencia", href: "/attendance", icon: UserCheck, exact: false },
             { label: "POS", href: "/pos", icon: ShoppingBag, exact: false },
@@ -71,7 +81,8 @@ export function DashboardContent({
   const gymLogo = branding?.["GYM_LOGO"];
 
   return (
-    <div className="relative flex min-h-screen bg-background overflow-x-hidden">
+    <UserProvider initialUser={initialUser}>
+      <div className="relative flex min-h-screen bg-background overflow-x-hidden">
       <div aria-hidden className="pointer-events-none fixed inset-0 z-0 bg-mesh" />
       <div aria-hidden className="pointer-events-none fixed inset-0 z-0 bg-noise" />
 
@@ -92,9 +103,9 @@ export function DashboardContent({
 
         <div className="flex items-center gap-1.5 min-w-0 shrink-0">
           <CommandPalette />
-          {showBranchSwitcher && <BranchSwitcher />}
+          {showBranchSwitcher && <BranchSwitcher initialBranches={initialBranches} />}
           <ThemeToggle />
-          <NotificationCenter />
+          <NotificationCenter initialNotifications={initialNotifications} />
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
               <button
@@ -144,6 +155,7 @@ export function DashboardContent({
             <div className="flex items-center gap-2 min-w-0 shrink-0">
               {showBranchSwitcher ? (
                 <BranchSwitcher
+                  initialBranches={initialBranches}
                   fallback={
                     <div className="inline-flex items-center rounded-xl border border-border bg-surface-2/80 px-3 py-1.5 ring-highlight max-w-44">
                       <LivePulse tone="primary" label={gymName} />
@@ -173,7 +185,7 @@ export function DashboardContent({
                 </Link>
               )}
               <ThemeToggle />
-              <NotificationCenter />
+              <NotificationCenter initialNotifications={initialNotifications} />
             </div>
           </header>
         </div>
@@ -218,5 +230,6 @@ export function DashboardContent({
         </button>
       </nav>
     </div>
+    </UserProvider>
   );
 }

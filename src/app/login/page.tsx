@@ -20,7 +20,7 @@ function getRedirectPath(user?: { role?: string; mustChangePassword?: boolean })
   if (user?.role === "SUPER_ADMIN") return "/super-admin";
   if (user?.role === "MEMBER") return "/portal";
   if (user?.role === "TRAINER") return "/portal/trainer";
-  return "/";
+  return "/dashboard";
 }
 
 export default function LoginPage() {

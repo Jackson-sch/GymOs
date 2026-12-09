@@ -223,7 +223,7 @@ export async function createMemberAction(data: MemberInput) {
 
     revalidatePath("/members");
     revalidatePath("/payments");
-    revalidatePath("/");
+    revalidatePath("/dashboard");
 
     await createAuditLog({
       action: "CREATE",

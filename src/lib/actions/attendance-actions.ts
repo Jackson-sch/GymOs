@@ -10,6 +10,7 @@ import { getConfigMap } from "@/lib/config";
 import { createAuditLog } from "@/lib/audit";
 import { capitalizeProperName } from "@/lib/formats";
 import { nextInvoiceNumber } from "@/lib/invoice-sequence";
+import { sendPushToOrganizationStaff } from "@/lib/push";
 import type { PaymentMethod } from "@prisma/client";
 
 const DAY_PASS_METHODS: ReadonlySet<string> = new Set([
@@ -241,6 +242,17 @@ export async function registerAttendanceAction(
 
     revalidatePath("/attendance");
     revalidatePath(`/members/${member.id}`);
+    revalidatePath("/dashboard");
+
+    if (member.organizationId) {
+      sendPushToOrganizationStaff(member.organizationId, {
+        title: "Check-in registrado",
+        body: `${member.fullName} ingresó al gimnasio (${method}).`,
+        url: "/attendance",
+        tag: `gymos-checkin-${member.id}`,
+      }).catch(() => {});
+    }
+
     return { success: true, data: serialize(newAttendance) };
   } catch (error) {
     console.error("Error registering attendance:", error);
@@ -352,7 +364,16 @@ export async function processKioskCheckInAction(code: string) {
 
     revalidatePath("/attendance");
     revalidatePath(`/members/${member.id}`);
-    revalidatePath("/");
+    revalidatePath("/dashboard");
+
+    if (member.organizationId) {
+      sendPushToOrganizationStaff(member.organizationId, {
+        title: "Check-in Kiosco",
+        body: `${member.fullName} ingresó (${activeMembership.plan.name}).`,
+        url: "/attendance",
+        tag: `gymos-checkin-${member.id}`,
+      }).catch(() => {});
+    }
 
     return {
       success: true,
@@ -502,7 +523,7 @@ export async function registerCheckoutAction(attendanceId: string) {
 
     revalidatePath("/attendance");
     revalidatePath(`/members/${existing.memberId}`);
-    revalidatePath("/");
+    revalidatePath("/dashboard");
     return { success: true };
   } catch (error) {
     console.error("Error registering checkout:", error);
@@ -592,7 +613,7 @@ export async function registerDayPassAction(input: {
     revalidatePath("/attendance");
     revalidatePath("/payments");
     revalidatePath("/members");
-    revalidatePath("/");
+    revalidatePath("/dashboard");
 
     return { success: true, data: result };
   } catch (error) {

@@ -8,8 +8,10 @@ import { Calendar, CreditCard, LayoutDashboard, Menu, QrCode, User } from "lucid
 import { PortalSidebar } from "@/components/shared/PortalSidebar";
 import { NotificationCenter } from "@/components/shared/NotificationCenter";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
+import { UserProvider } from "@/components/shared/UserProvider";
 import { GymOSLogo } from "@/components/shared/GymOSLogo";
 import { LivePulse } from "@/components/app";
+import type { SessionUser } from "@/lib/security";
 import { cn } from "@/lib/utils";
 import {
   Sheet,
@@ -30,9 +32,11 @@ const MOBILE_TABS = [
 export function PortalShell({
   children,
   branding,
+  initialUser = null,
 }: {
   children: React.ReactNode;
   branding?: Record<string, string>;
+  initialUser?: SessionUser | null;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
@@ -40,7 +44,8 @@ export function PortalShell({
   const gymLogo = branding?.["GYM_LOGO"];
 
   return (
-    <div className="relative flex min-h-screen bg-background overflow-x-hidden">
+    <UserProvider initialUser={initialUser}>
+      <div className="relative flex min-h-screen bg-background overflow-x-hidden">
       <div aria-hidden className="pointer-events-none fixed inset-0 z-0 bg-mesh" />
       <div aria-hidden className="pointer-events-none fixed inset-0 z-0 bg-noise" />
 
@@ -170,5 +175,6 @@ export function PortalShell({
         })}
       </nav>
     </div>
+    </UserProvider>
   );
 }

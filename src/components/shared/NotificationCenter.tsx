@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { Bell, Info, AlertTriangle, CheckCircle, XCircle } from "lucide-react";
-import { 
-  getNotifications, 
-  markNotificationAsRead 
-} from "@/lib/actions/notification-actions";
+import {
+  useNotificationsStore,
+  type NotificationItem,
+} from "@/store/use-notifications-store";
 import {
   Popover,
   PopoverContent,
@@ -16,6 +16,11 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
+import { PushNotificationToggle } from "@/components/shared/PushNotificationToggle";
+
+let activeMounts = 0;
+let pollTimer: ReturnType<typeof setInterval> | null = null;
+let lastHydratedRef: NotificationItem[] | undefined;
 
 const getTypeIcon = (type: string) => {
   switch (type) {
@@ -26,32 +31,55 @@ const getTypeIcon = (type: string) => {
   }
 };
 
-export function NotificationCenter() {
-  const [notifications, setNotifications] = useState<any[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-
-  const fetchNotifications = async () => {
-    const res = await getNotifications();
-    if (res.success) {
-      const data = res.data || [];
-      setNotifications(data);
-      setUnreadCount(data.filter((n: any) => !n.read).length);
-    }
-  };
+export function NotificationCenter({
+  initialNotifications,
+}: {
+  initialNotifications?: NotificationItem[];
+} = {}) {
+  const {
+    notifications: storeNotifications,
+    unreadCount: storeUnreadCount,
+    initialized,
+    hydrate,
+    fetchNotifications,
+    markAsRead,
+  } = useNotificationsStore();
 
   useEffect(() => {
-    fetchNotifications();
-    // In a real app, you might use Pusher or similar for real-time
-    const interval = setInterval(fetchNotifications, 30000); // 30s poll
-    return () => clearInterval(interval);
-  }, []);
+    if (initialNotifications !== undefined) {
+      if (initialNotifications !== lastHydratedRef) {
+        lastHydratedRef = initialNotifications;
+        hydrate(initialNotifications);
+      }
+    } else if (!useNotificationsStore.getState().initialized) {
+      void fetchNotifications();
+    }
+
+    activeMounts++;
+    if (!pollTimer) {
+      pollTimer = setInterval(() => {
+        void useNotificationsStore.getState().fetchNotifications();
+      }, 30000);
+    }
+
+    return () => {
+      activeMounts = Math.max(0, activeMounts - 1);
+      if (activeMounts === 0 && pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    };
+  }, [initialNotifications, hydrate, fetchNotifications]);
+
+  const notifications = initialized
+    ? storeNotifications
+    : (initialNotifications ?? storeNotifications);
+  const unreadCount = initialized
+    ? storeUnreadCount
+    : notifications.filter((n) => !n.read).length;
 
   const handleMarkRead = async (id: string) => {
-    const res = await markNotificationAsRead(id);
-    if (res.success) {
-      setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
-      setUnreadCount(prev => Math.max(0, prev - 1));
-    }
+    await markAsRead(id);
   };
 
   return (
@@ -77,6 +105,7 @@ export function NotificationCenter() {
             </Badge>
           )}
         </div>
+        <PushNotificationToggle />
         <div className="max-h-[400px] overflow-y-auto">
           {notifications.length > 0 ? (
             notifications.map((n) => (

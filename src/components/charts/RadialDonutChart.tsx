@@ -14,10 +14,57 @@ interface DataItem {
   color: string;
 }
 
+const PULSE_PALETTE = [
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+];
+
+const SEMANTIC_COLOR_MAP: Record<string, string> = {
+  primary: "var(--chart-1)",
+  volt: "var(--chart-1)",
+  lime: "var(--chart-1)",
+  emerald: "var(--success)",
+  green: "var(--success)",
+  success: "var(--success)",
+  blue: "var(--chart-2)",
+  sky: "var(--chart-2)",
+  cyan: "var(--chart-2)",
+  info: "var(--chart-2)",
+  amber: "var(--chart-3)",
+  yellow: "var(--chart-3)",
+  orange: "var(--chart-3)",
+  warning: "var(--chart-3)",
+  purple: "var(--chart-4)",
+  violet: "var(--chart-4)",
+  indigo: "var(--chart-4)",
+  rose: "var(--danger)",
+  red: "var(--danger)",
+  danger: "var(--danger)",
+};
+
+const DARK_BLACKLIST = new Set(["#000", "#000000", "#09090b", "#08090c", "#111", "#111111"]);
+
+function resolveChartColor(raw: string | undefined, index: number): string {
+  const cleaned = (raw || "").trim().toLowerCase();
+  if (!cleaned) return PULSE_PALETTE[index % PULSE_PALETTE.length];
+  if (SEMANTIC_COLOR_MAP[cleaned]) return SEMANTIC_COLOR_MAP[cleaned];
+  if (
+    !DARK_BLACKLIST.has(cleaned) &&
+    (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(cleaned) ||
+      /^(oklch|rgb|rgba|hsl|hsla|var)\(/i.test(cleaned))
+  ) {
+    return raw!.trim();
+  }
+  return PULSE_PALETTE[index % PULSE_PALETTE.length];
+}
+
 const defaultData: DataItem[] = [
-  { label: "Premium", value: 45, color: "oklch(70% 0.15 280)" },
-  { label: "Estándar", value: 30, color: "oklch(60% 0.12 250)" },
-  { label: "Básico", value: 25, color: "oklch(50% 0.1 220)" },
+  { label: "Premium", value: 45, color: "var(--chart-1)" },
+  { label: "Estándar", value: 30, color: "var(--chart-2)" },
+  { label: "Básico", value: 25, color: "var(--chart-3)" },
 ];
 
 export function RadialDonutChart({ data = defaultData }: { data?: DataItem[] }) {
@@ -40,7 +87,7 @@ export function RadialDonutChart({ data = defaultData }: { data?: DataItem[] }) 
   
   const pieGenerator = pie<DataItem>()
     .value((d) => d.value)
-    .padAngle(0.06);
+    .padAngle(data.length > 1 ? 0.05 : 0);
 
   const arcGenerator = arc<any>()
     .innerRadius(radius - thickness)
@@ -63,20 +110,23 @@ export function RadialDonutChart({ data = defaultData }: { data?: DataItem[] }) 
               {/* Background Track */}
               <circle r={radius - thickness / 2} fill="none" stroke="var(--border)" strokeOpacity="0.5" strokeWidth={thickness} />
 
-              {arcs.map((d, i) => (
-                <Tooltip key={(d.data as any)?.label || (d.data as any)?.name || (d.data as any)?.id || `arc-${i}`} delayDuration={0}>
-                  <TooltipTrigger asChild>
-                    <path
-                      d={arcGenerator(d)!}
-                      fill={data[i]?.color || "var(--chart-1)"}
-                      className="opacity-90 hover:opacity-100 transition-opacity cursor-pointer"
-                    />
-                  </TooltipTrigger>
-                  <TooltipContent className="bg-popover border-border text-popover-foreground font-medium">
-                    {data[i].label}: {data[i].value} ({total > 0 ? Math.round((data[i].value / total) * 100) : 0}%)
-                  </TooltipContent>
-                </Tooltip>
-              ))}
+              {arcs.map((d, i) => {
+                const resolvedColor = resolveChartColor(data[i]?.color, i);
+                return (
+                  <Tooltip key={(d.data as any)?.label || (d.data as any)?.name || (d.data as any)?.id || `arc-${i}`} delayDuration={0}>
+                    <TooltipTrigger asChild>
+                      <path
+                        d={arcGenerator(d)!}
+                        fill={resolvedColor}
+                        className="opacity-95 hover:opacity-100 transition-opacity cursor-pointer"
+                      />
+                    </TooltipTrigger>
+                    <TooltipContent className="bg-popover border-border text-popover-foreground font-medium">
+                      {data[i].label}: {data[i].value} ({total > 0 ? Math.round((data[i].value / total) * 100) : 0}%)
+                    </TooltipContent>
+                  </Tooltip>
+                );
+              })}
 
               {/* Inner clean circle */}
               <circle r={radius - thickness - 6} fill="var(--surface)" />
@@ -103,12 +153,13 @@ export function RadialDonutChart({ data = defaultData }: { data?: DataItem[] }) 
         <div className="grid grid-cols-3 @[360px]:grid-cols-1 gap-3 @[360px]:gap-4 w-full @[360px]:w-auto">
           {data.map((item, i) => {
             const pct = total > 0 ? Math.round((item.value / total) * 100) : 0;
+            const resolvedColor = resolveChartColor(item.color, i);
             return (
               <div key={item.label || i} className="flex flex-col gap-1 min-w-0">
                 <div className="flex items-center gap-2.5">
                   <div
                     className="w-1.5 h-6 rounded-full shrink-0"
-                    style={{ backgroundColor: item.color }}
+                    style={{ backgroundColor: resolvedColor }}
                   />
                   <div className="min-w-0">
                     <p className="text-xs text-muted-foreground font-medium truncate">

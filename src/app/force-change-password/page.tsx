@@ -14,7 +14,7 @@ function getRedirectPath(role?: string) {
   if (role === "SUPER_ADMIN") return "/super-admin";
   if (role === "MEMBER") return "/portal";
   if (role === "TRAINER") return "/portal/trainer";
-  return "/";
+  return "/dashboard";
 }
 
 function formatUpdateError(message?: string) {

@@ -24,5 +24,9 @@ export default async function PortalLayout({
 
   const branding = await getConfigMap(["GYM_NAME", "GYM_LOGO"]);
 
-  return <PortalShell branding={branding}>{children}</PortalShell>;
+  return (
+    <PortalShell branding={branding} initialUser={session.user}>
+      {children}
+    </PortalShell>
+  );
 }

@@ -64,7 +64,7 @@ export async function createExpenseAction(data: ExpenseInput) {
     });
     revalidatePath("/expenses");
     revalidatePath("/reports");
-    revalidatePath("/");
+    revalidatePath("/dashboard");
     
     return { 
       success: true, 
@@ -89,7 +89,7 @@ export async function deleteExpenseAction(id: string) {
     });
     revalidatePath("/expenses");
     revalidatePath("/reports");
-    revalidatePath("/");
+    revalidatePath("/dashboard");
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };

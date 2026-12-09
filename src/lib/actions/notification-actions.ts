@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { serialize } from "@/lib/utils";
 import { revalidatePath } from "next/cache";
 import { getServerSession, requireTenant, tenantWhere } from "@/lib/security";
+import { sendPushToUser } from "@/lib/push";
 
 export async function getNotifications() {
   const session = await getServerSession();
@@ -52,7 +53,7 @@ export async function markNotificationAsRead(id: string) {
       where: { id },
       data: { read: true }
     });
-    revalidatePath("/");
+    revalidatePath("/dashboard");
     return { success: true };
   } catch (error) {
     return { success: false, error: "Error al actualizar" };
@@ -67,7 +68,7 @@ export async function createNotification(memberId: string, title: string, messag
     const tenant = await requireTenant(["ADMIN", "SUPER_ADMIN", "TRAINER"]);
     const member = await prisma.member.findFirst({
       where: { id: memberId, ...tenantWhere(tenant) },
-      select: { id: true, organizationId: true },
+      select: { id: true, userId: true, organizationId: true },
     });
     if (!member) return { success: false, error: "Socio no encontrado" };
 
@@ -80,6 +81,16 @@ export async function createNotification(memberId: string, title: string, messag
         organizationId: member.organizationId ?? tenant.organizationId ?? null,
       }
     });
+
+    if (member.userId) {
+      sendPushToUser(member.userId, {
+        title,
+        body: message,
+        url: "/portal",
+        tag: `gymos-member-${member.id}`,
+      }).catch(() => {});
+    }
+
     return { success: true, data: serialize(notification) };
   } catch (error) {
     console.error("Error creating notification:", error);

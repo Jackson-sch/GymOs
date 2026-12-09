@@ -20,6 +20,7 @@ export interface SessionUser {
 
 export interface ServerSession {
   user: SessionUser;
+  organization?: { isActive: boolean; name: string } | null;
 }
 
 /**
@@ -55,6 +56,12 @@ export const getServerSession = cache(async (): Promise<ServerSession | null> =>
       branchId: true,
       isActive: true,
       mustChangePassword: true,
+      organization: {
+        select: {
+          isActive: true,
+          name: true,
+        },
+      },
     },
   });
 
@@ -62,20 +69,40 @@ export const getServerSession = cache(async (): Promise<ServerSession | null> =>
     return null;
   }
 
-  return { user: dbUser };
+  const { organization, ...user } = dbUser;
+  return { user, organization };
 });
 
 /**
  * Checks whether the authenticated user and their organization are active.
  * SUPER_ADMIN accounts bypass organization suspension checks.
  */
-export async function checkActiveAccess(session: { user?: Partial<SessionUser> | null } | null) {
+export async function checkActiveAccess(
+  session: {
+    user?: Partial<SessionUser> | null;
+    organization?: { isActive: boolean; name: string } | null;
+  } | null
+) {
   if (!session?.user?.id) {
     return { ok: false as const, reason: "UNAUTHENTICATED" as const };
   }
 
   const role = getUserRole(session);
   if (role === "SUPER_ADMIN") {
+    return { ok: true as const };
+  }
+
+  if (typeof session.user.isActive === "boolean" && "organization" in session) {
+    if (!session.user.isActive) {
+      return { ok: false as const, reason: "USER_SUSPENDED" as const };
+    }
+    if (session.user.organizationId && session.organization && !session.organization.isActive) {
+      return {
+        ok: false as const,
+        reason: "ORG_SUSPENDED" as const,
+        orgName: session.organization.name,
+      };
+    }
     return { ok: true as const };
   }
 

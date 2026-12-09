@@ -8,7 +8,7 @@ import { GymOSLogo } from "@/components/shared/GymOSLogo";
 
 export default function OfflinePage() {
   const handleRetry = () => {
-    window.location.assign("/");
+    window.location.assign("/dashboard");
   };
 
   return (

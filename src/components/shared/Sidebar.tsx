@@ -66,7 +66,7 @@ const menuGroups: MenuGroup[] = [
   {
     title: "Operación",
     items: [
-      { label: "Command Center", icon: LayoutDashboard, href: "/", roles: ["ADMIN", "RECEPTIONIST"], exact: true },
+      { label: "Command Center", icon: LayoutDashboard, href: "/dashboard", roles: ["ADMIN", "RECEPTIONIST"], exact: true },
       { label: "Panel Principal", icon: LayoutDashboard, href: "/portal/trainer", roles: ["TRAINER"], exact: true },
       { label: "Socios", icon: Users, href: "/members", roles: ["ADMIN", "RECEPTIONIST"] },
       { label: "Mis Alumnos", icon: Users, href: "/portal/trainer/members", roles: ["TRAINER"] },

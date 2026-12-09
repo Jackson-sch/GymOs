@@ -1,4 +1,4 @@
-const CACHE_NAME = "gymos-pwa-v1";
+const CACHE_NAME = "gymos-pwa-v2";
 const OFFLINE_URL = "/offline";
 const PRECACHE_ASSETS = [
   OFFLINE_URL,
@@ -63,4 +63,65 @@ self.addEventListener("fetch", (event) => {
       )
     );
   }
+});
+
+// Web Push Nativo (Android & iOS 16.4+ PWA)
+self.addEventListener("push", (event) => {
+  let payload = {
+    title: "GymOS",
+    body: "Tienes una nueva actualización operativa.",
+    url: "/dashboard",
+    tag: "gymos-notification",
+  };
+
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      payload = {
+        title: parsed.title || payload.title,
+        body: parsed.body || payload.body,
+        url: parsed.url || payload.url,
+        tag: parsed.tag || payload.tag,
+      };
+    } catch {
+      payload.body = event.data.text() || payload.body;
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: "/icons/icon-192x192.png",
+      badge: "/icons/icon-192x192.png",
+      vibrate: [120, 60, 120],
+      tag: payload.tag,
+      renotify: true,
+      data: { url: payload.url },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetPath = (event.notification.data && event.notification.data.url) || "/dashboard";
+  const targetUrl = new URL(targetPath, self.location.origin).href;
+
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ("focus" in client && client.url.startsWith(self.location.origin)) {
+          return client.focus().then(() => {
+            if ("navigate" in client) {
+              return client.navigate(targetUrl);
+            }
+            return undefined;
+          });
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
+    })
+  );
 });

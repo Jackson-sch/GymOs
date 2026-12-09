@@ -35,6 +35,7 @@ model User {
   productSales      ProductSale[]
   stockMovements    StockMovement[]
   campaignsCreated  Campaign[]
+  pushSubscriptions PushSubscription[]
 
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id])
@@ -522,6 +523,7 @@ model Organization {
   stockMovements      StockMovement[]
   campaigns           Campaign[]
   electronicDocuments ElectronicDocument[]
+  pushSubscriptions   PushSubscription[]
 
   @@map("organizations")
 }
@@ -1157,4 +1159,23 @@ model ElectronicDocument {
   @@unique([organizationId, series, correlative])
   @@index([organizationId, issuedAt])
   @@map("electronic_documents")
+}
+
+model PushSubscription {
+  id             String   @id @default(uuid())
+  userId         String   @db.Uuid
+  organizationId String?
+  endpoint       String   @unique
+  p256dh         String
+  auth           String
+  userAgent      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([organizationId])
+  @@map("push_subscriptions")
 }

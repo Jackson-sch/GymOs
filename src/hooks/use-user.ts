@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { UserContext } from "@/components/shared/UserProvider";
 import type { SessionUser } from "@/lib/security";
 
 export function useUser() {
+  const context = useContext(UserContext);
   const [user, setUser] = useState<SessionUser | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -25,6 +27,7 @@ export function useUser() {
   }, []);
 
   useEffect(() => {
+    if (context) return;
     refresh();
     const supabase = createClient();
     const {
@@ -45,7 +48,7 @@ export function useUser() {
     return () => {
       subscription.unsubscribe();
     };
-  }, [refresh]);
+  }, [context, refresh]);
 
-  return { user, loading, refresh };
+  return context ?? { user, loading, refresh };
 }

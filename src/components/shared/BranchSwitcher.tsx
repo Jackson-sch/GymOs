@@ -2,7 +2,7 @@
 
 import React, { useEffect } from "react";
 import { MapPin, Globe, ChevronDown, Check, Building2 } from "lucide-react";
-import { useBranchStore } from "@/store/use-branch-store";
+import { useBranchStore, type Branch } from "@/store/use-branch-store";
 import { getBranchesAction } from "@/lib/actions/branch-actions";
 import { useUser } from "@/hooks/use-user";
 import {
@@ -15,32 +15,47 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 
+let branchFetchInFlight: Promise<void> | null = null;
+let lastSyncedBranches: Branch[] | undefined;
+
 interface BranchSwitcherProps {
   fallback?: React.ReactNode;
+  initialBranches?: Branch[];
 }
 
-export function BranchSwitcher({ fallback = null }: BranchSwitcherProps) {
+export function BranchSwitcher({
+  fallback = null,
+  initialBranches,
+}: BranchSwitcherProps) {
   const { user } = useUser();
   const { selectedBranchId, branches, setSelectedBranchId, setBranches } = useBranchStore();
   const isSuperAdmin = user?.role === "SUPER_ADMIN";
 
   useEffect(() => {
     if (isSuperAdmin) return;
-    let isCancelled = false;
-    async function loadBranches() {
-      if (branches.length === 0) {
-        const res = await getBranchesAction();
-        if (isCancelled) return;
-        if (res.success && res.data) {
-          setBranches(res.data);
-        }
+
+    if (initialBranches !== undefined) {
+      if (initialBranches !== lastSyncedBranches) {
+        lastSyncedBranches = initialBranches;
+        setBranches(initialBranches);
       }
+      return;
     }
-    loadBranches();
-    return () => {
-      isCancelled = true;
-    };
-  }, [branches.length, setBranches, isSuperAdmin]);
+
+    if (branches.length > 0) return;
+
+    if (!branchFetchInFlight) {
+      branchFetchInFlight = getBranchesAction()
+        .then((res) => {
+          if (res.success && res.data) {
+            setBranches(res.data);
+          }
+        })
+        .finally(() => {
+          branchFetchInFlight = null;
+        });
+    }
+  }, [branches.length, initialBranches, setBranches, isSuperAdmin]);
 
   useEffect(() => {
     if (branches.length === 1 && selectedBranchId !== "ALL") {

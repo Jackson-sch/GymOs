@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "GymOS",
     description:
       "Accede a tu credencial QR, reserva clases, consulta tus pagos y gestiona la operación del gimnasio en tiempo real.",
-    start_url: "/",
+    start_url: "/dashboard",
     scope: "/",
     display: "standalone",
     display_override: ["window-controls-overlay", "standalone"],

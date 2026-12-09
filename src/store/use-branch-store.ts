@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-interface Branch {
+export interface Branch {
   id: string;
   name: string;
   slug: string;

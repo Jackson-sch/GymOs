@@ -94,7 +94,9 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/login") ||
     pathname.startsWith("/reset-password") ||
     pathname.startsWith("/register");
+  const isRoot = pathname === "/";
   const isPublicPage =
+    isRoot ||
     isAuthPage ||
     pathname.startsWith("/auth/confirm") ||
     pathname.startsWith("/checkin") ||
@@ -103,7 +105,6 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/offline");
 
   const isPortalPage = pathname.startsWith("/portal");
-  const isRoot = pathname === "/";
 
   // 1. Redirect unauthenticated users to login
   if (!userId && !isPublicPage) {
@@ -111,6 +112,11 @@ export async function proxy(request: NextRequest) {
       NextResponse.redirect(new URL("/login", request.url)),
       supabaseResponse
     );
+  }
+
+  // Skip page-redirect DB lookup for authenticated Server Action POSTs
+  if (userId && request.method === "POST" && request.headers.has("next-action")) {
+    return applySecurityHeaders(supabaseResponse);
   }
 
   // 2. Handle authenticated users
@@ -163,14 +169,32 @@ export async function proxy(request: NextRequest) {
         );
       }
       return copySupabaseCookies(
-        NextResponse.redirect(new URL("/", request.url)),
+        NextResponse.redirect(new URL("/dashboard", request.url)),
         supabaseResponse
       );
     }
 
-    if (isRoot && role === "SUPER_ADMIN") {
+    if (isRoot) {
+      if (role === "SUPER_ADMIN") {
+        return copySupabaseCookies(
+          NextResponse.redirect(new URL("/super-admin", request.url)),
+          supabaseResponse
+        );
+      }
+      if (role === "MEMBER") {
+        return copySupabaseCookies(
+          NextResponse.redirect(new URL("/portal", request.url)),
+          supabaseResponse
+        );
+      }
+      if (role === "TRAINER") {
+        return copySupabaseCookies(
+          NextResponse.redirect(new URL("/portal/trainer", request.url)),
+          supabaseResponse
+        );
+      }
       return copySupabaseCookies(
-        NextResponse.redirect(new URL("/super-admin", request.url)),
+        NextResponse.redirect(new URL("/dashboard", request.url)),
         supabaseResponse
       );
     }
@@ -188,7 +212,7 @@ export async function proxy(request: NextRequest) {
 
     if (pathname.startsWith("/super-admin") && role !== "SUPER_ADMIN") {
       return copySupabaseCookies(
-        NextResponse.redirect(new URL("/", request.url)),
+        NextResponse.redirect(new URL("/dashboard", request.url)),
         supabaseResponse
       );
     }
@@ -212,7 +236,7 @@ export async function proxy(request: NextRequest) {
 
     if (role === "RECEPTIONIST" && isSuperAdminRoute) {
       return copySupabaseCookies(
-        NextResponse.redirect(new URL("/", request.url)),
+        NextResponse.redirect(new URL("/dashboard", request.url)),
         supabaseResponse
       );
     }

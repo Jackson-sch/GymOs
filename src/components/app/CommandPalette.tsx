@@ -58,7 +58,7 @@ interface MemberSearchResult {
 const NAV_COMMANDS: NavCommandItem[] = [
   {
     label: "Command Center",
-    href: "/",
+    href: "/dashboard",
     group: "Operación",
     icon: LayoutDashboard,
     roles: ["ADMIN", "RECEPTIONIST"],
