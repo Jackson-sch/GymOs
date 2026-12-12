@@ -3,15 +3,10 @@
 import { prisma } from "@/lib/prisma";
 import { verifySession } from "@/lib/security";
 import { capitalizeProperName } from "@/lib/formats";
+import { SAAS_TIER_LIMITS } from "@/lib/saas-plans";
 import { revalidatePath } from "next/cache";
 import { serialize } from "@/lib/utils";
 import crypto from "crypto";
-
-const SAAS_TIER_LIMITS = {
-  STARTER: { maxMembers: 150, maxTrainers: 3, monthlyPrice: 49.00 },
-  PRO: { maxMembers: 500, maxTrainers: 10, monthlyPrice: 99.00 },
-  ENTERPRISE: { maxMembers: 99999, maxTrainers: 999, monthlyPrice: 199.00 },
-} as const;
 
 /**
  * Obtiene métricas ejecutivas globales del SaaS para el Super Admin

@@ -222,7 +222,7 @@ export default function LoginPage() {
 
             <div className="pt-1 text-center">
               <p className="text-xs text-muted-foreground font-medium">
-                ¿No eres socio aún?{" "}
+                ¿Quieres activar tu gimnasio en GymOS?{" "}
                 <Link href="/register" className="text-primary hover:underline font-semibold">
                   Regístrate aquí
                 </Link>

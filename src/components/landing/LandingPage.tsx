@@ -27,6 +27,7 @@ import {
 } from "@/components/app";
 import { GymOSLogo } from "@/components/shared/GymOSLogo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
+import { SAAS_PLANS } from "@/lib/saas-plans";
 
 const MODULES = [
   {
@@ -70,54 +71,6 @@ const MODULES = [
       "Embudo Kanban comercial, pases de prueba de 3 días, conversión directa a socio y campañas segmentadas.",
     icon: Users,
     tag: "Crecimiento",
-  },
-];
-
-const PLANS = [
-  {
-    name: "Starter",
-    badge: "1 Sede",
-    price: "S/ 49",
-    period: "/ mes",
-    description: "Ideal para boxes, estudios boutique y gimnasios independientes.",
-    highlight: false,
-    features: [
-      "Hasta 150 socios y 3 entrenadores",
-      "Check-in QR, PIN y Modo Kiosco",
-      "Portal PWA instalable para socios",
-      "Control de membresías, caja y egresos",
-      "Notificaciones push en Android & iOS",
-    ],
-  },
-  {
-    name: "Pro Pulse",
-    badge: "Recomendado",
-    price: "S/ 99",
-    period: "/ mes",
-    description: "Potencia completa para gimnasios en crecimiento con clases y tienda.",
-    highlight: true,
-    features: [
-      "Hasta 500 socios y 10 entrenadores",
-      "CRM de prospectos + Pases de prueba",
-      "POS de suplementos, inventario y cierres",
-      "App para entrenadores, rutinas y progreso",
-      "Alertas push instantáneas en tiempo real",
-    ],
-  },
-  {
-    name: "Enterprise",
-    badge: "Multi-Sede",
-    price: "S/ 199",
-    period: "/ mes",
-    description: "Consolidado financiero y control operativo para cadenas fitness.",
-    highlight: false,
-    features: [
-      "Socios, entrenadores y sedes ilimitadas",
-      "Consolidado de caja y aforo por sede",
-      "Reglas de acceso cruzado por plan",
-      "Auditoría completa y roles granulares",
-      "Soporte prioritario e onboarding guiado",
-    ],
   },
 ];
 
@@ -433,9 +386,9 @@ export function LandingPage() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
-            {PLANS.map((plan) => (
+            {SAAS_PLANS.map((plan) => (
               <SpotlightCard
-                key={plan.name}
+                key={plan.tier}
                 className={
                   plan.highlight
                     ? "p-5 sm:p-7 flex flex-col justify-between border-primary/50 ring-1 ring-primary/20"
@@ -455,7 +408,7 @@ export function LandingPage() {
 
                   <div className="flex items-baseline gap-1.5">
                     <span className="font-display text-3xl sm:text-4xl font-semibold tabular-nums text-foreground">
-                      {plan.price}
+                      {plan.priceLabel}
                     </span>
                     <span className="text-xs text-muted-foreground font-mono">{plan.period}</span>
                   </div>
@@ -477,7 +430,7 @@ export function LandingPage() {
                   variant={plan.highlight ? "default" : "outline"}
                   className="w-full h-10 rounded-xl mt-6 font-semibold text-xs sm:text-sm"
                 >
-                  <Link href="/register">
+                  <Link href={`/register?plan=${plan.tier}`}>
                     Elegir {plan.name}
                     <ArrowRight className="size-4 ml-1.5" />
                   </Link>
